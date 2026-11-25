@@ -242,7 +242,7 @@ Maxing one car ≈ $158k. The garage turns the car slowly after every purchase [
 
 ### Pace notes [D12]
 
-- Icons + short text, top centre: the current call and the next one. Corner grades 1 (hairpin) to 6 (flat out), with modifiers: long, tightens, opens, don't cut, crest, jump, bridge, Caution!.
+- Icons + short text, top centre: the current call and the next one. Corner grades 1 (hairpin) to 6 (flat out), with modifiers: long, tightens, opens, into, don't cut, crest, jump, bridge, tunnel, Caution! [D79: into; D80: tunnel].
 - Generated from the stage spline: curvature → grade, length → long/short, elevation → crest/jump. Called ~3 s ahead at current speed.
 - Hungover co-driver (heroic III) delays calls by one corner; Lost page removes them for ~20 s.
 
@@ -361,6 +361,8 @@ Avoid: <e.g. "puddles, leaves, perspective, borders">
 - Width never below drivable minimum for the surface.
 - Every corner gets a pace-note grade.
 - No jump lands on a corner of grade ≤ 2.
+
+**Fun checks** (both directions, thresholds *tune*) [D79]: longest gap without a call, never 3 calls inside 2 s, grade mix and share, no long runs of identical calls or plain left-right swaps, at least 2 big brakes, rest after hard blocks, per-country counts (jumps, hairpins, crests hiding a corner). Of up to 8 layouts passing everything, the most varied one is kept. Each country adds one set piece type: Italy walled village chicane, Poland signature jump, Mexico watersplash, France switchbacks, Sweden lake edge.
 
 ## 16. Out of scope for v1
 

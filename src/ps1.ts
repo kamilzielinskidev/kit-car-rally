@@ -122,6 +122,23 @@ export const textures = {
     const n = (r() - 0.5) * 36 + (k < 0.05 ? 45 : k < 0.1 ? -35 : 0)
     return [...vary([122, 100, 72], n), 255]
   }),
+  tarmac: texture(64, 64, 5, (_x, _y, r) => [...vary([80, 80, 84], (r() - 0.5) * 22 + (r() < 0.04 ? 30 : 0)), 255]),
+  // Packed snow with two darker wheel ruts (u spans the road width).
+  snowRoad: texture(64, 64, 6, (x, _y, r) => {
+    const rut = Math.abs(x - 25) < 2.5 || Math.abs(x - 39) < 2.5
+    return [...vary(rut ? [158, 164, 176] : [200, 206, 216], (r() - 0.5) * 16), 255]
+  }),
+  snow: texture(64, 64, 7, (_x, _y, r) => [...vary([228, 233, 240], (r() - 0.5) * 14), 255]),
+  dirt: texture(64, 64, 9, (_x, _y, r) => [...vary([176, 112, 62], (r() - 0.5) * 34 + (r() < 0.06 ? -30 : 0)), 255]),
+  sand: texture(64, 64, 10, (_x, _y, r) => [...vary([198, 150, 96], (r() - 0.5) * 26), 255]),
+  ice: texture(64, 64, 11, (x, y, r) => [...vary((x + y * 2) % 23 < 2 ? [236, 244, 252] : [168, 196, 220], (r() - 0.5) * 12), 255]),
+  water: texture(64, 64, 15, (x, y, r) => [...vary((x * 3 + y * 5) % 29 < 3 ? [150, 190, 220] : [60, 110, 160], (r() - 0.5) * 14), 255]),
+  metal: texture(16, 16, 12, (_x, y, r) => [...vary(y % 8 < 2 ? [120, 124, 130] : [172, 176, 182], (r() - 0.5) * 10), 255]),
+  // Dry-stone wall: offset courses of blocks with darker joints.
+  stone: texture(32, 32, 8, (x, y, r) => {
+    const joint = y % 8 === 0 || (x + ((y >> 3) % 2) * 8) % 16 === 0
+    return [...vary(joint ? [92, 86, 76] : [150, 138, 118], (r() - 0.5) * 24), 255]
+  }),
   grass: texture(64, 64, 2, (_x, _y, r) => [...vary([72, 108, 48], (r() - 0.5) * 40 - (r() < 0.08 ? 25 : 0)), 255]),
   tree: texture(32, 64, 3, (x, y, r) => {
     const dx = Math.abs(x - 15.5)
@@ -129,6 +146,20 @@ export const textures = {
     const tier = 15 - ((y - 6) % 16)
     const half = ((64 - y) / 58) * 14 * (0.75 + tier / 40)
     if (y >= 6 && dx < half) return [...vary([34, 78, 44], (r() - 0.5) * 30 - (dx > half - 2 ? 12 : 0)), 255]
+    return [0, 0, 0, 0]
+  }),
+  birch: texture(32, 64, 13, (x, y, r) => {
+    const dx = Math.abs(x - 15.5)
+    if (dx < 1.5 && y < 40) return r() < 0.2 ? [40, 40, 36, 255] : [226, 224, 214, 255]
+    const half = Math.max(0, 12 - Math.abs(y - 44) * 0.6)
+    if (y >= 22 && dx < half) return [...vary([108, 150, 64], (r() - 0.5) * 36), 255]
+    return [0, 0, 0, 0]
+  }),
+  cactus: texture(32, 64, 14, (x, y, r) => {
+    const col = vary([70, 128, 70], (r() - 0.5) * 24)
+    if (Math.abs(x - 15.5) < 3.5 && y < 60) return [...col, 255]
+    if ((Math.abs(x - 7) < 2.5 && y > 24 && y < 46) || (x > 7 && x < 13 && y > 24 && y < 29)) return [...col, 255]
+    if ((Math.abs(x - 24) < 2.5 && y > 30 && y < 52) || (x > 18 && x < 24 && y > 30 && y < 35)) return [...col, 255]
     return [0, 0, 0, 0]
   }),
   shadow: texture(16, 16, 4, (x, y) => {

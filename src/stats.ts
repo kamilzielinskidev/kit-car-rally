@@ -22,7 +22,7 @@ export class Stats {
     this.gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
   }
 
-  frame(now: number, cpuMs: number, kmh: number) {
+  frame(now: number, cpuMs: number, drive: string) {
     const f = this.frames
     f.push(now)
     while (f[0] < now - 60000) f.shift()
@@ -46,7 +46,7 @@ export class Stats {
     this.el.textContent =
       `FPS ${fps} / ${this.target}   worst 1s ${worst === Infinity ? '-' : worst}   drops ${drops} in ${secs}s\n` +
       `cpu ${(this.cpu / this.cpuN).toFixed(1)} ms   ${w.width}x${w.height}   tris ${(info.triangles / 1000).toFixed(1)}k   calls ${info.calls}\n` +
-      `${Math.round(kmh)} km/h\n${this.device}\n${this.gpu}`
+      `${drive}\n${this.device}\n${this.gpu}`
     this.cpu = this.cpuN = 0
   }
 }

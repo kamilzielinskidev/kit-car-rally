@@ -44,3 +44,4 @@ Before installing a third-party skill, read its SKILL.md on skills.sh. Skills ar
 - Vehicle physics / racing: best hits have under 400 installs or target Godot/Unreal. Plan: custom arcade physics, no skill.
 - Game narrative: all hits under 200 installs. Plan: `creative-writing-muse`.
 - PS1 / retro shader: no dedicated skill with real usage. Plan: `threejs-shaders` + art bible in step 2.
+- Fun stage / track design (searched 2026-11-25, step 5): `gamedev-skills/awesome-gamedev-agent-skills@procedural-gen` (16.6K installs, same repo as the core set) covers seeded RNG, dungeons, noise and seed sweeps, not what makes a road fun; `thedivergentai/game-dev-agentic-skills@godot-genre-racing` (336) is Godot laps/checkpoints; `jammyfu/open-game-skills@racing-design` (7) is race rules only. Plan: installed `level-design` (pacing) + web research.

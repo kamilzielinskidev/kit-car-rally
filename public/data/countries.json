@@ -1,0 +1,792 @@
+[
+  {
+    "id": "italy",
+    "name": "Italy",
+    "surface": "tarmac",
+    "offroad": "grass",
+    "width": [
+      6,
+      7
+    ],
+    "radius": [
+      14,
+      120
+    ],
+    "angle": [
+      30,
+      170
+    ],
+    "straight": [
+      10,
+      70
+    ],
+    "straightShare": 0.2,
+    "hills": 20,
+    "maxGrade": 0.1,
+    "trees": {
+      "density": 0.3,
+      "map": "pine",
+      "height": 8
+    },
+    "rocks": 0.15,
+    "edge": {
+      "type": "wall",
+      "share": 0.15,
+      "run": [
+        40,
+        200
+      ]
+    },
+    "pieces": {
+      "kind": "village",
+      "count": [
+        1,
+        1
+      ]
+    },
+    "counts": {
+      "hairpin": [
+        1,
+        12
+      ]
+    },
+    "maxGap": 12,
+    "maxShare": 0.5,
+    "stages": [
+      {
+        "id": "italy-01",
+        "seed": 101,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "italy-02",
+        "seed": 102,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "italy-03",
+        "seed": 103,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "italy-04",
+        "seed": 104,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "italy-05",
+        "seed": 105,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "italy-06",
+        "seed": 106,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "italy-07",
+        "seed": 107,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "italy-08",
+        "seed": 108,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "italy-09",
+        "seed": 109,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "italy-10",
+        "seed": 110,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "italy-11",
+        "seed": 111,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "italy-12",
+        "seed": 112,
+        "time": [
+          80,
+          100
+        ]
+      }
+    ]
+  },
+  {
+    "id": "poland",
+    "name": "Poland",
+    "surface": "gravel",
+    "offroad": "grass",
+    "width": [
+      5,
+      6
+    ],
+    "radius": [
+      25,
+      250
+    ],
+    "angle": [
+      20,
+      110
+    ],
+    "straight": [
+      20,
+      160
+    ],
+    "straightShare": 0.35,
+    "hills": 8,
+    "maxGrade": 0.06,
+    "bumps": {
+      "gap": [
+        90,
+        260
+      ],
+      "height": [
+        0.8,
+        2.2
+      ]
+    },
+    "trees": {
+      "density": 0.7,
+      "map": "birch",
+      "height": 9
+    },
+    "rocks": 0.05,
+    "pieces": {
+      "kind": "jump",
+      "count": [
+        1,
+        2
+      ]
+    },
+    "counts": {
+      "jump": [
+        2,
+        12
+      ],
+      "crestCorner": [
+        1,
+        99
+      ]
+    },
+    "maxGap": 12,
+    "stages": [
+      {
+        "id": "poland-01",
+        "seed": 201,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "poland-02",
+        "seed": 202,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "poland-03",
+        "seed": 203,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "poland-04",
+        "seed": 204,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "poland-05",
+        "seed": 205,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "poland-06",
+        "seed": 206,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "poland-07",
+        "seed": 207,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "poland-08",
+        "seed": 208,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "poland-09",
+        "seed": 209,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "poland-10",
+        "seed": 210,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "poland-11",
+        "seed": 211,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "poland-12",
+        "seed": 212,
+        "time": [
+          80,
+          100
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mexico",
+    "name": "Mexico",
+    "surface": "dirt",
+    "offroad": "sand",
+    "width": [
+      6,
+      8
+    ],
+    "radius": [
+      25,
+      260
+    ],
+    "angle": [
+      20,
+      120
+    ],
+    "straight": [
+      40,
+      300
+    ],
+    "straightShare": 0.4,
+    "hills": 40,
+    "maxGrade": 0.08,
+    "bumps": {
+      "gap": [
+        300,
+        700
+      ],
+      "height": [
+        0.6,
+        1.4
+      ]
+    },
+    "trees": {
+      "density": 0.12,
+      "map": "cactus",
+      "height": 4
+    },
+    "rocks": 0.5,
+    "pieces": {
+      "kind": "splash",
+      "count": [
+        1,
+        2
+      ]
+    },
+    "maxGap": 14,
+    "counts": {
+      "crestCorner": [
+        1,
+        99
+      ]
+    },
+    "stages": [
+      {
+        "id": "mexico-01",
+        "seed": 301,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "mexico-02",
+        "seed": 302,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "mexico-03",
+        "seed": 303,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "mexico-04",
+        "seed": 304,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "mexico-05",
+        "seed": 305,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "mexico-06",
+        "seed": 306,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "mexico-07",
+        "seed": 307,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "mexico-08",
+        "seed": 308,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "mexico-09",
+        "seed": 309,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "mexico-10",
+        "seed": 310,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "mexico-11",
+        "seed": 311,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "mexico-12",
+        "seed": 312,
+        "time": [
+          80,
+          100
+        ]
+      }
+    ]
+  },
+  {
+    "id": "france",
+    "name": "France",
+    "surface": "tarmac",
+    "offroad": "grass",
+    "width": [
+      5.5,
+      6.5
+    ],
+    "radius": [
+      11,
+      140
+    ],
+    "angle": [
+      30,
+      160
+    ],
+    "straight": [
+      15,
+      90
+    ],
+    "straightShare": 0.25,
+    "hairpins": 0.1,
+    "hills": 30,
+    "maxGrade": 0.1,
+    "edge": {
+      "type": "rail",
+      "share": 0.2,
+      "run": [
+        40,
+        200
+      ]
+    },
+    "patches": {
+      "surface": [
+        "snow",
+        "ice"
+      ],
+      "share": 0.35,
+      "run": [
+        15,
+        60
+      ]
+    },
+    "trees": {
+      "density": 0.25,
+      "map": "pine",
+      "height": 10
+    },
+    "rocks": 0.2,
+    "pieces": {
+      "kind": "switchbacks",
+      "count": [
+        1,
+        1
+      ]
+    },
+    "counts": {
+      "hairpin": [
+        3,
+        24
+      ]
+    },
+    "maxShare": 0.6,
+    "stages": [
+      {
+        "id": "france-01",
+        "seed": 401,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "france-02",
+        "seed": 402,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "france-03",
+        "seed": 403,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "france-04",
+        "seed": 404,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "france-05",
+        "seed": 405,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "france-06",
+        "seed": 406,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "france-07",
+        "seed": 407,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "france-08",
+        "seed": 408,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "france-09",
+        "seed": 409,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "france-10",
+        "seed": 410,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "france-11",
+        "seed": 411,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "france-12",
+        "seed": 412,
+        "time": [
+          80,
+          100
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sweden",
+    "name": "Sweden",
+    "surface": "snow",
+    "offroad": "deepSnow",
+    "width": [
+      7,
+      9
+    ],
+    "radius": [
+      35,
+      350
+    ],
+    "angle": [
+      15,
+      100
+    ],
+    "straight": [
+      40,
+      260
+    ],
+    "straightShare": 0.35,
+    "hills": 15,
+    "maxGrade": 0.06,
+    "bumps": {
+      "gap": [
+        250,
+        600
+      ],
+      "height": [
+        0.6,
+        1.5
+      ]
+    },
+    "edge": {
+      "type": "bank",
+      "share": 0.85,
+      "run": [
+        80,
+        300
+      ]
+    },
+    "trees": {
+      "density": 0.5,
+      "map": "pine",
+      "height": 11
+    },
+    "rocks": 0,
+    "pieces": {
+      "kind": "lake",
+      "count": [
+        1,
+        1
+      ]
+    },
+    "maxGap": 14,
+    "counts": {
+      "jump": [
+        1,
+        10
+      ],
+      "crestCorner": [
+        1,
+        99
+      ]
+    },
+    "stages": [
+      {
+        "id": "sweden-01",
+        "seed": 501,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "sweden-02",
+        "seed": 502,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "sweden-03",
+        "seed": 503,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "sweden-04",
+        "seed": 504,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "sweden-05",
+        "seed": 513,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "sweden-06",
+        "seed": 506,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "sweden-07",
+        "seed": 507,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "sweden-08",
+        "seed": 508,
+        "time": [
+          65,
+          80
+        ]
+      },
+      {
+        "id": "sweden-09",
+        "seed": 509,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "sweden-10",
+        "seed": 510,
+        "time": [
+          80,
+          100
+        ]
+      },
+      {
+        "id": "sweden-11",
+        "seed": 511,
+        "time": [
+          100,
+          112
+        ]
+      },
+      {
+        "id": "sweden-12",
+        "seed": 512,
+        "time": [
+          80,
+          100
+        ]
+      }
+    ]
+  }
+]

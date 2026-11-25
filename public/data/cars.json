@@ -1,0 +1,6 @@
+[
+  { "id": "golf", "name": "Volksmobil Wolf GTi", "drive": "front", "power": 3, "grip": 3, "weight": 4, "toughness": 5 },
+  { "id": "civic", "name": "Hondo Civil VTi", "drive": "front", "power": 4, "grip": 3, "weight": 2, "toughness": 2 },
+  { "id": "ae86", "name": "Toyama Kurolla 86", "drive": "rear", "power": 3, "grip": 2, "weight": 3, "toughness": 3 },
+  { "id": "skoda", "name": "Skodek Felicity Kit", "drive": "front", "power": 2, "grip": 4, "weight": 3, "toughness": 3 }
+]

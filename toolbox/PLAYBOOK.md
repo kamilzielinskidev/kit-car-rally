@@ -1,6 +1,6 @@
 # Rally PS1 Roguelike — Playbook
 
-Status (2026-11-25): step 0 (grilling) done, D0–D69 in `toolbox/decisions.md`; step 1 (skills) done, D7. Step 2 (design doc) done, D70. Step 3 (tech spike) in progress, D71.
+Status (2026-11-25): step 0 (grilling) done, D0–D69 in `toolbox/decisions.md`; step 1 (skills) done, D7. Step 2 (design doc) done, D70. Step 3 (tech spike) done on desktop, phone check deferred, D71–D73. Step 4 (driving feel) done, D74–D75. Step 5 (stages + pace notes) in progress.
 
 ## Goal
 
@@ -108,3 +108,7 @@ Run this before presenting any deliverable.
 | `toolbox/skills.md` | Skills found for this project, with install commands and status | At the start of each step |
 | `toolbox/design.md` | Game design doc incl. art bible, texture brief template, audio direction | Steps 3–9; source for all content and numbers |
 | `toolbox/ideas-review.md` | Feature ideas and design risks from an independent review, with adoption status | When deciding scope; adopted items become D-rows in `decisions.md` |
+| `toolbox/gen-stages.mjs` | Stage generator runner (`npm run stages`): builds `public/data/stages/<country>.json` from `public/data/countries.json` and prints the acceptance check; a country with a failing stage is not written | Step 5; after any change to country rules or `src/stage/` |
+| `toolbox/codex-brief-cars.md` | Codex brief for the car models, liveries and sticker sheets, with the run command | When (re)running the car batch; template for later Codex batches |
+| `toolbox/stage-maps.html` | Map sheet of all stages, 6 per row: road from above, set pieces, patches, hairpins, jumps, crests, height profile and numbers; rewritten by `npm run stages` | Reviewing and approving stages and tracks (step 5) |
+| `toolbox/import-cars.mjs` | Car import (`npm run cars`): approved Codex cars from `assets/incoming/cars/` into `public/data/cars/` and `public/textures/`, mirroring x into game space and checking triangle budgets | After any approved change to a car model or livery |

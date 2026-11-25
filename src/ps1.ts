@@ -1,0 +1,138 @@
+import * as THREE from 'three'
+
+// PS1 look (design.md §13): vertex snapping, affine UVs, Gouraud light, per-vertex fog,
+// 15-bit colour with 4x4 Bayer dither. The canvas itself is the low-res target (CSS scales it up, pixelated).
+
+export const shared = {
+  uRes: { value: new THREE.Vector2(320, 240) },
+  uLightDir: { value: new THREE.Vector3(0.5, 0.8, 0.3).normalize() },
+  uLightColor: { value: new THREE.Color(0.72, 0.7, 0.62) },
+  uAmbient: { value: new THREE.Color(0.45, 0.48, 0.55) },
+  uFogColor: { value: new THREE.Color(0.68, 0.78, 0.88) },
+  uFog: { value: new THREE.Vector2(80, 240) },
+}
+
+const vertexShader = /* glsl */ `
+uniform vec2 uRes;
+uniform vec3 uLightDir, uLightColor, uAmbient;
+uniform vec2 uFog;
+varying vec3 vUvw;
+varying vec3 vColor;
+varying float vFog;
+
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+#ifdef UNLIT
+  vColor = vec3(1.0);
+  vFog = 0.0;
+#else
+  vec3 n = normalize(mat3(modelMatrix) * normal);
+  vColor = uAmbient + uLightColor * max(dot(n, uLightDir), 0.0);
+  vFog = clamp((-mv.z - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
+#endif
+#ifdef USE_COLOR
+  vColor *= color;
+#endif
+  vec4 clip = projectionMatrix * mv;
+  if (clip.w > 0.0) {
+    vec2 grid = uRes * 0.5;
+    clip.xy = floor(clip.xy / clip.w * grid + 0.5) / grid * clip.w;
+  }
+  gl_Position = clip;
+  // GLSL ES 3.00 has no noperspective: interpolate uv*w and w, divide per fragment.
+  vUvw = vec3(uv * clip.w, clip.w);
+}
+`
+
+const fragmentShader = /* glsl */ `
+uniform sampler2D map;
+uniform vec3 uFogColor;
+varying vec3 vUvw;
+varying vec3 vColor;
+varying float vFog;
+
+float bayer4(vec2 p) {
+  ivec2 q = ivec2(p) & 3;
+  const float m[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
+  return (m[q.x + q.y * 4] + 0.5) / 16.0;
+}
+
+void main() {
+  vec4 tex = vec4(1.0);
+#ifdef HAS_MAP
+  tex = texture2D(map, vUvw.xy / vUvw.z);
+#endif
+#ifndef BLEND
+  if (tex.a < 0.5) discard;
+#endif
+  vec3 c = mix(tex.rgb * vColor, uFogColor, vFog);
+  c = floor(clamp(c, 0.0, 1.0) * 31.0 + bayer4(gl_FragCoord.xy)) / 31.0;
+#ifdef BLEND
+  gl_FragColor = vec4(c, tex.a);
+#else
+  gl_FragColor = vec4(c, 1.0);
+#endif
+}
+`
+
+type Opts = { map?: THREE.Texture; vertexColors?: boolean; unlit?: boolean; blend?: boolean; side?: THREE.Side }
+
+export function ps1Material(o: Opts = {}): THREE.ShaderMaterial {
+  const defines: Record<string, string> = {}
+  if (o.map) defines.HAS_MAP = ''
+  if (o.unlit) defines.UNLIT = ''
+  if (o.blend) defines.BLEND = ''
+  return new THREE.ShaderMaterial({
+    uniforms: { ...shared, map: { value: o.map ?? null } },
+    vertexShader,
+    fragmentShader,
+    defines,
+    vertexColors: !!o.vertexColors,
+    transparent: !!o.blend,
+    depthWrite: !o.blend,
+    side: o.side ?? THREE.FrontSide,
+  })
+}
+
+export function rng(seed: number): () => number {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+// Placeholder textures until the Codex batches (D42). Row 0 is the bottom of the image (v = 0).
+function texture(w: number, h: number, seed: number, px: (x: number, y: number, r: () => number) => number[]): THREE.DataTexture {
+  const r = rng(seed)
+  const data = new Uint8Array(w * h * 4)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data.set(px(x, y, r), (y * w + x) * 4)
+  const t = new THREE.DataTexture(data, w, h)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.needsUpdate = true
+  return t
+}
+
+const vary = (base: number[], n: number) => base.map((c) => Math.max(0, Math.min(255, c + n)))
+
+export const textures = {
+  gravel: texture(64, 64, 1, (_x, _y, r) => {
+    const k = r()
+    const n = (r() - 0.5) * 36 + (k < 0.05 ? 45 : k < 0.1 ? -35 : 0)
+    return [...vary([122, 100, 72], n), 255]
+  }),
+  grass: texture(64, 64, 2, (_x, _y, r) => [...vary([72, 108, 48], (r() - 0.5) * 40 - (r() < 0.08 ? 25 : 0)), 255]),
+  tree: texture(32, 64, 3, (x, y, r) => {
+    const dx = Math.abs(x - 15.5)
+    if (y < 10 && dx < 1.5) return [92, 64, 40, 255]
+    const tier = 15 - ((y - 6) % 16)
+    const half = ((64 - y) / 58) * 14 * (0.75 + tier / 40)
+    if (y >= 6 && dx < half) return [...vary([34, 78, 44], (r() - 0.5) * 30 - (dx > half - 2 ? 12 : 0)), 255]
+    return [0, 0, 0, 0]
+  }),
+  shadow: texture(16, 16, 4, (x, y) => {
+    const d = Math.hypot((x - 7.5) / 8, (y - 7.5) / 8)
+    return [0, 0, 0, Math.max(0, 1 - d * d) * 150]
+  }),
+}

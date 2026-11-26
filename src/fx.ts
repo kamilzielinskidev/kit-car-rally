@@ -147,12 +147,12 @@ export class Fx {
     const rate = car.air ? 0 : loose ? Math.min(1, sp / 25) * (0.6 + slide * 3) : slide > 0.15 && sp > 6 ? 0.8 : 0
     const col = DUST[surf] ?? DUST.gravel, light = Math.min(1.2, shared.uAmbient.value.r + shared.uLightColor.value.r * 0.6)
     for (const sd of [-0.7, 0.7])
-      if (Math.random() < rate * dt * 40) {
+      if (Math.random() < rate * dt * (surf.includes('snow') || surf === 'ice' ? 22 : 40)) {
         const x = car.pos.x - s * 1.3 + c * sd, z = car.pos.z - c * 1.3 - s * sd
         const snow = surf.includes('snow') || surf === 'ice'
         this.dust.emit({
           x, y: car.pos.y + 0.15, z, vx: -s * sp * 0.15 + (Math.random() - 0.5) * 2, vy: 1 + Math.random() * (snow ? 2.5 : 1.5), vz: -c * sp * 0.15 + (Math.random() - 0.5) * 2,
-          max: snow ? 0.7 : loose ? 1.4 : 1, size: snow ? 0.22 : 0.4, grow: snow ? 0.8 : loose ? 1.9 : 2.2, gravity: snow || surf === 'water' ? 6 : 0.4,
+          max: snow ? 0.7 : loose ? 1.4 : 1, size: snow ? 0.14 : 0.4, grow: snow ? 0.45 : loose ? 1.9 : 2.2, gravity: snow || surf === 'water' ? 6 : 0.4,
           r: Math.min(1, col[0] * light * 1.2), g: Math.min(1, col[1] * light * 1.2), b: Math.min(1, col[2] * light * 1.2),
         })
       }

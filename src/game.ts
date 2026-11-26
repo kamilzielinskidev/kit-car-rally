@@ -284,7 +284,7 @@ export class Game {
       const node = tr.map[r][i], st = this.data.stages.get(node.stage)!, f = run.forecasts[r][i]
       const country = this.data.countries.find((c) => c.id === st.country)!
       const name = country.stages.find((d) => d.id === st.id)?.name ?? st.id
-      const pb = this.save.pb[variantKey(node.stage, node.rev)]
+      const pb = run.save.pb[variantKey(node.stage, node.rev)]
       const reward = node.type === 'voucher' && run.heroic >= 2 ? t('node.voucher.reward2') : t(`node.${node.type}.reward`, { win: Math.round(run.rules.bet.win * run.trackMult), lose: Math.round(run.rules.bet.lose * run.trackMult) })
       el.querySelector('#nodeinfo')!.innerHTML = html`<h3>${t(`node.${node.type}`)}: ${esc(name)}${node.rev ? ` <small>(${t('map.reversed')})</small>` : ''}</h3>
         <p>${t(`surface.${country.surface}`)} · ${t('intro.km', { km: ((st.length - 120) / 1000).toFixed(1) })} · ${f.kind === 'dry' ? t('weather.dry') : t('forecast', { p: Math.round(f.chance * 100), w: t(`weather.${f.kind}`) })}</p>
@@ -360,7 +360,7 @@ export class Game {
     let story = ''
     if (run.row === 0 && STORY.includes(run.track.no)) {
       story = `<div class="story">${portrait(this.def.crew[0], 'small')}${portrait(this.def.crew[1], 'small')}<p>${t(`story.${this.carId}.${run.track.no}`)}</p></div>`
-      if (!this.save.beats.includes(run.track.no)) this.save.beats.push(run.track.no)
+      if (!run.save.beats.includes(run.track.no)) run.save.beats.push(run.track.no)
     }
     const el = screen(html`<div class="intro">
       <p class="kicker">${esc(run.track.name)} · ${t('intro.ss', { n: run.row + 1, total: run.track.rows })}</p>

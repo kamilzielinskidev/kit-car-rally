@@ -93,7 +93,9 @@ export class Session {
     const ev = o.conditions.event
     if (ev) {
       this.eventS = a + ev.at * (b - a)
-      if (ev.kind === 'hazard' || ev.kind === 'tree') this.notes.push({ s: this.eventS - 30, to: this.eventS, grade: 0, dir: 0, mods: ['Caution!'] })
+      // Roof light pod levels 2–3 (Golf, design.md §3) spot hazards sooner.
+      const warn = 1 + (o.fx.warn ?? 0)
+      if (ev.kind === 'hazard' || ev.kind === 'tree') this.notes.push({ s: this.eventS - 30 * warn, to: this.eventS, grade: 0, dir: 0, mods: ['Caution!'] })
       this.notes.sort((x, y) => x.s - y.s)
       if (ev.kind === 'tree') this.fallenTree()
       if (ev.kind === 'hazard') this.placeHazard()
@@ -147,7 +149,7 @@ export class Session {
     if (!h || h.done) return
     const i = Math.round(h.s / STEP), p = this.track.pts[i], f = this.track.fwd[i], half = this.track.half[i]
     if (!h.on) {
-      if (this.car.s < h.s - 75) return
+      if (this.car.s < h.s - 75 * (1 + (this.o.fx.warn ?? 0) * 0.5)) return
       h.on = true
       h.lat = -h.dir * (half + 5)
       h.mesh.visible = true

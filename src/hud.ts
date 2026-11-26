@@ -18,8 +18,8 @@ export class Hud {
   private root = $('hud')
   private minimap = new Minimap($('map') as HTMLCanvasElement)
   private last = { clock: '', calls: '', speed: '', dmg: '', bar: -1 }
-  private msgTimer = 0
-  private boardTimer = 0
+  private msgLeft = 0 // s; HUD timers run on game time, so they wait through a card pick
+  private boardLeft = 0
   private field: { name: string; time: number }[] = []
   private rival = -1
   private span = { from: 0, len: 1 } // stage start and length along the road, m
@@ -33,7 +33,7 @@ export class Hud {
     this.rival = session.o.rival
     const tr = session.track
     this.span = { from: tr.startIdx * STEP, len: (tr.finishIdx - tr.startIdx) * STEP }
-    clearTimeout(this.boardTimer)
+    this.boardLeft = 0
     $('h-board').hidden = true
     $('h-bar').innerHTML = session.shares.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
     session.splits.forEach((sp) => this.mark(sp))
@@ -86,19 +86,21 @@ export class Hud {
       })
       .join('')
     el.hidden = false
-    clearTimeout(this.boardTimer)
-    this.boardTimer = window.setTimeout(() => (el.hidden = true), 6000)
+    this.boardLeft = 6
   }
 
   message(text: string, seconds = 2.5) {
     const el = $('h-msg')
     el.textContent = text
     el.hidden = !text
-    clearTimeout(this.msgTimer)
-    if (text) this.msgTimer = window.setTimeout(() => (el.hidden = true), seconds * 1000)
+    this.msgLeft = text ? seconds : 0
   }
 
-  frame(session: Session, car: Car) {
+  frame(session: Session, car: Car, dt: number) {
+    if (!session.frozen) {
+      if (this.boardLeft > 0 && (this.boardLeft -= dt) <= 0) $('h-board').hidden = true
+      if (this.msgLeft > 0 && (this.msgLeft -= dt) <= 0) $('h-msg').hidden = true
+    }
     const c = clock(Math.max(0, session.clock))
     if (c !== this.last.clock) $('h-clock').textContent = this.last.clock = c
     this.calls(session.calls)

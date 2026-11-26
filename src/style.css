@@ -238,7 +238,8 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 .cards-overlay .panel { background: transparent; border: 0; box-shadow: none; max-width: 98vw; padding: 0.5em; align-items: center; }
 .picks { display: flex; flex-direction: column; align-items: center; gap: 0.5em; }
 .picks h2 { margin: 0; text-shadow: 3px 3px 0 #000; }
-.picks .row { display: flex; gap: 0.7em; flex-wrap: nowrap; justify-content: center; }
+.picks .row { display: flex; gap: 0.7em; flex-wrap: wrap; justify-content: center; }
+.picks .row.four .pick { width: 8.6em; }
 .pick { position: relative; width: 10.5em; min-height: 12em; display: flex; flex-direction: column; align-items: center; gap: 0.35em; padding: 0.9em 0.6em 0.6em; text-transform: none; border: 3px solid #000; box-shadow: 6px 6px 0 #000; background: linear-gradient(#34405e, #232b40); transition: transform 0.1s; }
 .pick b { font-family: 'Racing', sans-serif; font-size: 1.15em; color: #fff; text-align: center; line-height: 1.05; }
 .pick small { color: var(--muted); }

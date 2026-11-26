@@ -117,7 +117,6 @@
   "money.pb": "Rekord",
   "money.podium": "Premia za podium",
   "money.rival": "Pokonany rywal",
-  "money.repay": "Spłata pożyczki",
 
   "zone.body": "Nadwozie",
   "zone.engine": "Silnik",
@@ -204,6 +203,7 @@
   "story.skoda.12": "Auto trzyma się na taśmie i nadziei. Głównie na taśmie.",
   "story.skoda.15": "Na metę przyszła cała wieś. Żadnej presji.",
 
+  "loading": "Wczytywanie…",
   "title.resume": "Wznów rajd",
   "tracks.minutes": "ok. {n} min",
   "tracks.splits": "Międzyczasy: {n}",
@@ -261,7 +261,6 @@
   "card.no-sump-guard": "Bez osłony miski",
   "card.lightened-shell": "Odchudzone nadwozie",
   "card.nitrous-bottle": "Butla podtlenku",
-  "card.borrowed-money": "Pożyczka",
   "card.sleepy-co-driver": "Śpiący pilot",
   "card.duct-tape": "Taśma",
   "card.spare-wheel": "Koło zapasowe",
@@ -300,8 +299,6 @@
   "fx.grudge": "{v} prędkości, gdy rywal prowadzi",
   "fx.cleanStreak": "{v} prędkości maks. za czysty międzyczas, maks. +5%",
   "fx.secondWind": "Przetrwaj jedno rozbicie z 15% nadwozia",
-  "fx.loan": "+{m} teraz",
-  "fx.repay": "oddaj {m} na mecie",
   "fx.noteLate": "Opisy przychodzą za późno",
   "fx.bullBar": "Brak uszkodzeń przy uderzeniach poniżej {n} m/s",
   "fx.highRev": "{v} kopnięcia na obrotach",

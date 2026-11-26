@@ -235,7 +235,8 @@ export class Run {
   take(id: string): Card {
     const c = this.card(id)
     if (!c.repair) this.cards[id] = (this.cards[id] ?? 0) + 1
-    if (c.fx?.loan && this.cards[id] === 1) this.money += c.fx.loan
+    // A repair also lowers the mark the next split's clean check compares against.
+    else for (const z of Object.keys(this.lastDamage) as (keyof Damage)[]) this.lastDamage[z] = Math.max(0, this.lastDamage[z] - (c.repair[z] ?? 0))
     return c
   }
 
@@ -253,8 +254,8 @@ export class Run {
   }
 
   // Race end (design.md §5, §10): the finish pays by final position, plus the podium and rival
-  // bonuses and a personal best; a borrowed loan is repaid. A wreck or a retirement keeps the split
-  // money (D123). Everything goes to the car's wallet; unlocks and records go on the car save.
+  // bonuses and a personal best. A wreck or a retirement keeps the split money (D123). Everything
+  // goes to the car's wallet; unlocks and records go on the car save.
   end(res: StageResult): RunEnd {
     const rules = this.rules, fx = this.fx(), mult = this.mult
     this.done = true
@@ -285,7 +286,6 @@ export class Run {
         s.pb[this.track.id] = res.time
       }
     }
-    if (fx.repay) add('money.repay', -fx.repay)
     const earned = this.money + money.reduce((a, m) => a + m.amount, 0)
     const banked = Math.max(0, earned)
     s.wallet += banked

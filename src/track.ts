@@ -453,7 +453,7 @@ export class Track {
       for (let tb = 0; tb < h - 1; tb += TILE) {
         let any = false
         for (let a = ta; a < Math.min(ta + TILE, w - 1) && !any; a++)
-          for (let b = tb; b < Math.min(tb + TILE, h - 1) && !any; b++) any = !Number.isNaN(y[b * w + a])
+          for (let b = tb; b < Math.min(tb + TILE, h - 1) && !any; b++) any = [0, 1, w, w + 1].every((d) => !Number.isNaN(y[b * w + a + d])) // a whole cell
         if (any) this.tiles.push({ a: ta, b: tb, box: [x0 + ta * CELL, z0 + tb * CELL, x0 + (ta + TILE) * CELL, z0 + (tb + TILE) * CELL] })
       }
   }
@@ -542,6 +542,7 @@ export class Track {
           // Tape hangs from thin posts every 4 m (even samples, so pieces agree).
           if (kind === 'tape')
             for (let j = i + (i % 2); j <= e; j += 2) {
+              if (j === e && edge[e + 1] === edge[e]) continue // the run goes on: its next chunk has this post
               const f = this.fwd[j], lat = side * (this.half[j] + gap), [x, z] = this.at(j, lat), y = this.pts[j].y
               const a: V = [x - f.x * 0.05, y - 0.25, z - f.z * 0.05], b: V = [x + f.x * 0.05, y - 0.25, z + f.z * 0.05]
               quad(posts, a, b, [b[0], y + 1.1, b[2]], [a[0], y + 1.1, a[2]], [0.3, 0.3, 0.32], [x - f.z * side, y, z + f.x * side])

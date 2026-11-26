@@ -324,6 +324,7 @@ export class Game {
     }
     this.carId = r.car
     this.run = new Run(this.data, track, this.def, structuredClone(this.save), r.heroic, r.seed)
+    for (const id of Object.keys(r.run.cards)) if (!this.data.cards.some((c) => c.id === id)) delete r.run.cards[id] // a card since removed
     this.run.restore(r.run)
     await loadRoad(this.data, track.road)
     this.drive(r.session)
@@ -354,9 +355,16 @@ export class Game {
     on(el, '[data-start]', () => this.drive())
   }
 
-  // Drive the race; `resume` puts it back at a split (D129).
+  // Drive the race; `resume` puts it back at a split (D129). A loading frame first: building a long
+  // road's terrain takes a moment on a phone.
   private drive(resume?: SessionSave) {
-    const run = this.run!, stage = run.road
+    screen(html`<div class="intro"><h1>${t('loading')}</h1></div>`, null, 'run')
+    requestAnimationFrame(() => setTimeout(() => this.start(resume), 0))
+  }
+
+  private start(resume?: SessionSave) {
+    if (!this.run) return
+    const run = this.run, stage = run.road
     hideScreen()
     this.garageView.leave()
     this.clearDebris()
@@ -388,7 +396,7 @@ export class Game {
     this.world.scene.add(this.car.mesh, this.car.shadow, this.fx.group)
     this.fx.fit(this.car, this.models[this.carId])
     this.fx.flames = this.save.up.engine >= 5
-    this.fx.setWeather(run.conditions.weather)
+    this.fx.setWeather(resume?.showered ? 'rain' : run.conditions.weather)
     const s = this.session
     this.car.onLand = (vy) => vy > 4 && s.hit(Math.min(0.6, (vy - 4) / 8))
     this.hud.show(s, run.splits.length ? `P${run.splits[run.splits.length - 1].position}` : 'P-')
@@ -445,7 +453,7 @@ export class Game {
     this.world.mode = {
       update: (dt, now) => {
         s.update(dt, now)
-        this.hud.frame(s, this.car)
+        this.hud.frame(s, this.car, dt)
         this.updateDebris(dt)
         this.fx.update(s.frozen ? 0 : dt, this.car, this.world.camera, s.throttle, s.brake)
         audio.engine(this.car, s.state, s.throttle)
@@ -477,10 +485,11 @@ export class Game {
       </button>`
     }
     const o = openOverlay(html`<div class="picks"><h2>${t(run.splits[k]?.ahead ? 'cards.ahead' : better ? 'cards.better' : 'cards.title')}</h2>
-      <div class="row">${offers.map(card).join('')}</div>
+      <div class="row ${offers.length > 3 ? 'four' : ''}">${offers.map(card).join('')}</div>
       ${run.rerolls ? `<button data-reroll>${t('cards.reroll', { n: run.rerolls })}</button>` : ''}
       ${this.held()}</div>`, () => {})
     o.classList.add('cards-overlay')
+    if (this.auto) setTimeout(() => o.querySelector<HTMLElement>('[data-card="0"]')?.click(), 300) // browser checks drive on
     on(o, '[data-card]', (b) => {
       const c = run.take(offers[Number(b.dataset.card)])
       if (c.repair) {
@@ -516,7 +525,7 @@ export class Game {
     return Object.entries(c.fx ?? {})
       .map(([key, v]) => {
         const x = v * k, pct = Math.round(Math.abs(x) * 100)
-        return t(`fx.${key}`, { v: `${x < 0 ? '−' : '+'}${pct}%`, n: Math.round(x), m: money(x * this.run!.trackMult) })
+        return t(`fx.${key}`, { v: `${x < 0 ? '−' : '+'}${pct}%`, n: Math.round(x), m: money(key === 'sponsorDecal' ? x * this.run!.trackMult : x) })
       })
       .join(', ')
   }
@@ -560,6 +569,9 @@ export class Game {
 
   private finished(res: StageResult) {
     const s = this.session!
+    // Over: a tab closed before the newspaper must not replay the last sector.
+    this.profile.race = undefined
+    this.persist()
     audio.sfx(res.wrecked ? 'crash' : res.retired ? 'fail' : 'finish')
     if (!res.wrecked && !res.retired) audio.sfx('cheer', 0.7)
     if (res.wrecked) this.hud.message(t('hud.wreck'), 3)
@@ -705,6 +717,7 @@ export class Game {
       fresh.settings = s
       this.profile.cars = fresh.cars
       this.profile.tips = []
+      this.profile.race = undefined
       this.persist()
       this.run = undefined
       this.title()

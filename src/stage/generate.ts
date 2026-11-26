@@ -665,7 +665,7 @@ export function pace(st: Stage, c: Country) {
 // Long road (D130): `def.sectors` sectors, each laid out and checked like a stage and kept clear of
 // the sectors before it, chained end to start (every sector ends heading straight on, so a plain
 // shift joins them) with the heights blended over the join. Every third sector carries the
-// country's set piece. Splits sit at the joins, mid-straight; notes and the reference time are
+// country's set piece. Splits sit on the straight at each join; notes and the reference time are
 // worked out on the whole road.
 export function generateRoad(c: Country, def: RoadDef) {
   const mu = SURFACES[c.surface].mu * REF.grip
@@ -753,7 +753,8 @@ export function generateRoad(c: Country, def: RoadDef) {
     notesRev: [],
     ref: 0,
     refRev: 0,
-    splits: starts.slice(1).map((j) => round(at[j])),
+    // 35 m before the join, so the whole card moment (D121) stays on the 120 m straight.
+    splits: starts.slice(1).map((j) => round(at[j] - 35)),
   }
   const road = sampleRoad(st.points, st.width)
   st.length = road.length

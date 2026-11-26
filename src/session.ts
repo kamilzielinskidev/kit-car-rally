@@ -168,6 +168,8 @@ export class Session {
     const loc = this.track.locate(c.pos.x, c.pos.z, c.idx)
     Object.assign(c, { idx: loc.idx, lateral: loc.lateral, s: loc.s })
     if (r.showered) this.shower()
+    const last = r.splits[r.splits.length - 1]
+    if (last) c.boost = last.time > last.field[this.o.rival] ? this.o.fx.grudge ?? 0 : 0
   }
 
   dispose() {

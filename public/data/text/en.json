@@ -117,7 +117,6 @@
   "money.pb": "Personal best",
   "money.podium": "Podium bonus",
   "money.rival": "Beat your rival",
-  "money.repay": "Loan repaid",
 
   "zone.body": "Body",
   "zone.engine": "Engine",
@@ -204,6 +203,7 @@
   "story.skoda.12": "The car is held together by tape and hope. Mostly tape.",
   "story.skoda.15": "The whole village has come to the finish. No pressure.",
 
+  "loading": "Loading…",
   "title.resume": "Resume race",
   "tracks.minutes": "about {n} min",
   "tracks.splits": "{n} splits",
@@ -261,7 +261,6 @@
   "card.no-sump-guard": "No sump guard",
   "card.lightened-shell": "Lightened shell",
   "card.nitrous-bottle": "Nitrous bottle",
-  "card.borrowed-money": "Borrowed money",
   "card.sleepy-co-driver": "Sleepy co-driver",
   "card.duct-tape": "Duct tape",
   "card.spare-wheel": "Spare wheel",
@@ -300,8 +299,6 @@
   "fx.grudge": "{v} speed while the rival is ahead",
   "fx.cleanStreak": "{v} top speed per clean split, max +5%",
   "fx.secondWind": "Survive one wreck at 15% body",
-  "fx.loan": "+{m} now",
-  "fx.repay": "repay {m} at the finish",
   "fx.noteLate": "Pace notes come late",
   "fx.bullBar": "No damage from hits under {n} m/s",
   "fx.highRev": "{v} high-rev kick",

@@ -46,9 +46,9 @@ const KINDS: Edge[] = ['wall', 'bank', 'rail', 'tunnel', 'tape']
 // harm: share of impact damage (D43): snowbanks and tape are forgiving, walls are not.
 // back: hard edges are solid from behind too, this thick, with a post at each end (D115).
 const EDGES: Record<Edge, { gap: number; bounce: number; friction: number; harm: number; back?: number; profile: number[][]; map: THREE.Texture }> = {
-  wall: { gap: 0.5, bounce: 0.2, friction: 0.5, harm: 1, back: 0.4, profile: [[0, -0.15], [0, 1.1], [0.4, 1.1]], map: textures.stone },
-  bank: { gap: 0.4, bounce: 0.05, friction: 0.15, harm: 0.3, profile: [[-0.4, -0.1], [0.3, 0.9], [1.3, 1.1], [2.6, 0.2]], map: textures.snow },
-  rail: { gap: 0.6, bounce: 0.3, friction: 0.25, harm: 0.8, back: 0.1, profile: [[0, 0.2], [0, 0.75], [0.1, 0.75]], map: textures.metal },
+  wall: { gap: 0.5, bounce: 0.2, friction: 0.5, harm: 1, back: 0.4, profile: [[0, -0.15], [0, 1.1], [0.4, 1.1], [0.4, -0.15]], map: textures.stone },
+  bank: { gap: 0.4, bounce: 0.05, friction: 0.15, harm: 0.3, profile: [[-0.4, -0.1], [0.3, 0.9], [1.3, 1.1], [2.6, 0.2], [2.6, -0.1]], map: textures.snow },
+  rail: { gap: 0.6, bounce: 0.3, friction: 0.25, harm: 0.8, back: 0.1, profile: [[0, 0.2], [0, 0.75], [0.1, 0.75], [0.1, 0.2]], map: textures.metal },
   tunnel: { gap: 0.5, bounce: 0.2, friction: 0.5, harm: 1, back: 0.5, profile: [], map: textures.stone },
   // Spectator tape: well off the road, soft, and it holds the car back from the crowd behind it.
   tape: { gap: 4, bounce: 0.05, friction: 0.6, harm: 0.1, profile: [[0, 0.8], [0, 1.05]], map: textures.tape },
@@ -538,7 +538,25 @@ export class Track {
               for (let k = 0; k < rows - 1; k++) index.push(a + k, b + k, a + k + 1, b + k, b + k + 1, a + k + 1)
             }
           }
-          group.add(new THREE.Mesh(geometry(pos, uv, index), mat))
+          // A run's true ends get a cap over the cross-section, textured across it, so the end is solid.
+          // Its vertices take the lighting of the wall's top edge there, not their own (a cap facing away
+          // from the sun would be a black block).
+          const caps: [number, number][] = [] // cap's first vertex, the matching top-edge vertex of the face
+          if (rows > 2)
+            for (const j of [i, e]) {
+              if (edge[j + (j === i ? -1 : 1)] === edge[j]) continue
+              const first = pos.length / 3
+              profile.forEach(([o, h]) => {
+                const [x, z] = this.at(j, side * (this.half[j] + gap + o))
+                pos.push(x, this.pts[j].y + h, z)
+                uv.push(o / 3, h / 3)
+              })
+              for (let k = 1; k < rows - 1; k++) index.push(first, first + k, first + k + 1)
+              caps.push([first, (j - i) * rows + 1])
+            }
+          const g = geometry(pos, uv, index), nor = g.attributes.normal as THREE.BufferAttribute
+          for (const [first, top] of caps) for (let k = 0; k < rows; k++) nor.setXYZ(first + k, nor.getX(top), nor.getY(top), nor.getZ(top))
+          group.add(new THREE.Mesh(g, mat))
           // Tape hangs from thin posts every 4 m (even samples, so pieces agree).
           if (kind === 'tape')
             for (let j = i + (i % 2); j <= e; j += 2) {

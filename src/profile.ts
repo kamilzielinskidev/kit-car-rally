@@ -62,8 +62,18 @@ export async function saveProfile(p: Profile) {
   }
 }
 
+// Testing: localStorage "dev" = "true" keeps every car's wallet at $1,000,000 or more.
+const devMoney = (() => {
+  try {
+    return localStorage.getItem('dev') === 'true'
+  } catch {
+    return false
+  }
+})()
+
 export function carSave(p: Profile, id: string) {
   const c = (p.cars[id] ??= newCar())
   c.shop ??= {} // saves from before the shop
+  if (devMoney) c.wallet = Math.max(c.wallet, 1_000_000)
   return c
 }

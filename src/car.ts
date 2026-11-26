@@ -35,6 +35,9 @@ const LOOSE = new Set(['gravel', 'dirt', 'loose sand', 'grass', 'water']), SNOWY
 
 // Sim-cade model (D33): two-axle bicycle model with tyre force from slip angle, longitudinal weight
 // transfer, a friction circle per axle and an automatic gearbox. All numbers *tune* (step 9).
+// In the air the car falls at 1.6 g (D142): true 1 g reads floaty and straight-lined behind a chase
+// camera, so flights are shorter and visibly curve down, as in arcade rally games.
+const AIR_G = 1.6 * 9.81
 const G = 9.81, WHEELBASE = 2.45, CG_H = 0.5, WHEEL_R = 0.3, CDA = 0.9
 const GEARS = [3.4, 2.1, 1.5, 1.15, 0.92], FINAL = 4.1
 const IDLE = 900, REDLINE = 7000, UPSHIFT = 6700, DOWNSHIFT = 3000, KICKDOWN = 3800, SHIFT_TIME = 0.15
@@ -387,14 +390,14 @@ export class Car {
     this.idx = loc.idx
     this.lateral = loc.lateral
     this.s = loc.s
-    // Leave the ground where the road bends down over a crest faster than gravity can follow at this
-    // speed (its bend × speed² beyond g), or where it drops away (a cliff edge); then fly until the
+    // Leave the ground where the road bends down over a crest faster than the car can fall at this
+    // speed (its bend × speed² beyond AIR_G), or where it drops away (a cliff edge); then fly until the
     // ground comes back up (D140). On the ground the car rises and falls with the road's slope.
     const f = this.track.fwd[loc.idx], along = this.vel.x * f.x + this.vel.y * f.z
-    const vy = this.vy - G * dt, y = this.pos.y + vy * dt
+    const vy = this.vy - AIR_G * dt, y = this.pos.y + vy * dt
     const wasAir = this.air
     const onRoad = Math.abs(loc.lateral) < this.track.half[loc.idx] + VERGE_REACH
-    if (!wasAir) this.air = y > loc.y + 0.05 || (onRoad && along > 5 && -this.track.bend(loc.idx) * along * along > 1.1 * G)
+    if (!wasAir) this.air = y > loc.y + 0.05 || (onRoad && along > 5 && -this.track.bend(loc.idx) * along * along > AIR_G)
     else this.air = y > loc.y
     // Hard landings hurt the suspension; every landing dips the body.
     if (wasAir && !this.air) {

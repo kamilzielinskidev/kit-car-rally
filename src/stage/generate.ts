@@ -758,6 +758,12 @@ export function generateRoad(c: Country, def: RoadDef) {
   }
   const road = sampleRoad(st.points, st.width)
   st.length = road.length
+  // A sector checked its trees against its own road only; one standing on another sector's road goes.
+  const index = new RoadIndex(road), n = road.pts.length
+  st.props = st.props.filter(([s, lat]) => {
+    const i = Math.min(n - 1, Math.round(s / STEP)), p = road.pts[i], f = road.fwd[i], x = p.x - f.z * lat, z = p.z + f.x * lat
+    return index.near(x, z, 12).every((j) => Math.hypot(road.pts[j].x - x, road.pts[j].z - z) > road.half[j] + 2.5)
+  })
   const d = drive(road, st, c, mu)
   Object.assign(st, { notes: d.notes, ref: d.ref, refRev: d.ref })
   return { road: st, reports }

@@ -30,7 +30,7 @@ export type CarSpec = { id: string; name: string; drive: 'front' | 'rear'; power
 
 // Damage tuning (design.md §7, public/data/rules.json): impact speed under `free` m/s costs nothing,
 // `half` % of the body at `free + full` m/s, growing with the square.
-export type DamageRules = { free: number; full: number; half: number; front: number[]; rear: number[]; side: number[]; landing: number; landingPct: number; puncture: [number, number] }
+export type DamageRules = { free: number; full: number; half: number; power: number; front: number[]; rear: number[]; side: number[]; landing: number; landingPct: number; puncture: [number, number] }
 const LOOSE = new Set(['gravel', 'dirt', 'loose sand', 'grass', 'water']), SNOWY = new Set(['snow', 'ice', 'deep snow'])
 
 // Sim-cade model (D33): two-axle bicycle model with tyre force from slip angle, longitudinal weight
@@ -123,6 +123,7 @@ export class Car {
   slip = 0 // body slip angle, rad (drift score, skid sounds)
   onDamage?: (zone: Damage, localX: number, localZ: number, speed: number) => void
   onLand?: (vy: number) => void
+  onReset?: () => void // put back on the road mid-race
   private hbTime = 0
   private stuckTime = 0
   private lookId = ''
@@ -404,6 +405,7 @@ export class Car {
     if (Math.abs(this.lateral) > 16 || this.stuckTime > 3 || this.track.inCrowd(this.idx, this.s, this.lateral)) {
       this.reset()
       this.blink = 1.5
+      this.onReset?.()
     }
   }
 
@@ -419,11 +421,12 @@ export class Car {
     if (vn >= 0) return
     const r = this.dmgRules
     if (r) {
-      // Impact damage grows with the square of the closing speed; scraping along costs a little.
+      // Impact damage grows steeply with the closing speed (D136): knocks are cheap, a fast tree is not;
+      // scraping along costs a little.
       const eff = Math.max(0, -vn - r.free) * h.harm
       const fwd = Math.abs(h.nx * Math.sin(this.heading) + h.nz * Math.cos(this.heading)) > 0.6
       const split = !fwd ? r.side : localZ > 0 ? r.front : r.rear
-      const pct = -vn < p.bullBar ? 0 : r.half * (eff / r.full) ** 2
+      const pct = -vn < p.bullBar ? 0 : r.half * (eff / r.full) ** r.power
       const scrape = Math.abs(vx * -h.nz + vz * h.nx) * dt * 0.03 * h.harm
       // Contact point in car space (mesh +x is world (cos, -sin) of the heading).
       const lx = -(h.nx * Math.cos(this.heading) - h.nz * Math.sin(this.heading)) * BODY_R

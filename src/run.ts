@@ -4,8 +4,8 @@ import type { CarSave } from './profile'
 import type { Split } from './session'
 
 // One run = one attempt at one track (D120): a single long road with the field timed at every
-// split, money paid at the splits and the finish (D124), cards picked at the splits (D122) and the
-// race end. No DOM and no meshes, so the autopilot can drive whole races headless. Randomness comes
+// split, a money pot that grows while driving clean and is banked at the splits (D137), position money
+// at the finish, cards picked at the splits (D122) and the race end. No DOM and no meshes, so the autopilot can drive whole races headless. Randomness comes
 // only from the run seed (D16): same seed, same weather, events, field noise and card offers.
 
 export type Zone = 'body' | 'engine' | 'susp' | 'tyres'
@@ -49,7 +49,10 @@ const hash = (...k: (string | number)[]) => k.join('|').split('').reduce((h, c) 
 const EVENTS: [EventKind, number][] = [['hazard', 0.35], ['tree', 0.2], ['fogbank', 0.15], ['shower', 0.15], ['lostpage', 0.15]]
 
 export class Run {
-  money = 0 // earned this race
+  money = 0 // earned this race (banked)
+  pot = 0 // on the road, not yet banked; a hit loses it (D137)
+  clean = 0 // s since the last hit
+  private rate = 1 // pot money multiplier from track, tier, cards and perks
   cards: Record<string, number> = {} // card id → level
   splits: SplitReport[] = []
   rerolls: number
@@ -90,6 +93,7 @@ export class Run {
       events.push({ kind, at: 0.06 + (0.88 * (k + 0.2 + 0.6 * r())) / n })
     }
     this.conditions = { weather, tod, events }
+    this.refresh()
     // Head start (D125): free common cards before the start.
     for (let k = 0; k < this.shop('head-start'); k++) {
       const pool = data.cards.filter((c) => c.kind === 'shared' && c.rarity === 1 && !c.night && !c.surface && !this.cards[c.id])
@@ -157,8 +161,31 @@ export class Run {
     return out
   }
 
-  // A split (D124): position against the field there, money for it, clean-driving and style bonuses,
-  // and the patch-up the pit crew and spare parts give (% per zone, applied by the caller).
+  // The pot (D137): money per km driven, ×1 more for every `step` s without a hit, up to `max`.
+  get potMult() {
+    return Math.min(this.rules.pot.max, 1 + Math.floor(this.clean / this.rules.pot.step))
+  }
+
+  drive(metres: number, dt: number) {
+    this.clean += dt
+    if (metres > 0) this.pot += (metres / 1000) * this.rules.pot.perKm * this.potMult * this.rate
+  }
+
+  // A dent or a trip back onto the road: the pot is gone and the multiplier starts again.
+  hit() {
+    this.pot = 0
+    this.clean = 0
+  }
+
+  // Money from the road scales with the track, the tier, money cards and Sponsor deal, and
+  // Underdog while outside the top 3 at the last split.
+  private refresh() {
+    const fx = this.fx(), last = this.splits[this.splits.length - 1]
+    this.rate = this.mult * (1 + (fx.money ?? 0) + this.per('sponsor-deal') + (last && last.position > 3 ? fx.underdog ?? 0 : 0))
+  }
+
+  // A split (D124, D137): position against the field there, the pot banked, style bonuses, and the
+  // patch-up the pit crew and spare parts give (% per zone, applied by the caller).
   split(sp: Split, damage: Damage, smoke: number, vmax: number): SplitReport {
     const { k, time, share } = sp, fx = this.fx(), field = this.fieldTimes().map((t) => t * share)
     const position = 1 + field.filter((t) => t < time).length
@@ -167,12 +194,10 @@ export class Run {
       amount = Math.round(amount)
       if (amount) money.push({ label, amount })
     }
-    add('money.split', this.rules.positionMoney[position - 1] * this.rules.splitMoney * this.mult * (1 + (fx.money ?? 0) + this.per('sponsor-deal') + (position > 3 ? fx.underdog ?? 0 : 0)))
+    add('money.pot', this.pot)
+    this.pot = 0
     const clean = !Object.keys(damage).some((z) => damage[z as keyof Damage] > this.lastDamage[z as keyof Damage] + 0.5)
-    if (clean) {
-      this.cleanSplits++
-      add('money.clean', this.rules.cleanBonus * this.trackMult)
-    }
+    if (clean) this.cleanSplits++
     if (fx.sponsorDecal && position <= 5) add('money.decal', fx.sponsorDecal * this.trackMult)
     if (fx.smokeShow && smoke > this.lastSmoke) add('money.smoke', Math.min(400, fx.smokeShow * (smoke - this.lastSmoke)))
     this.lastSmoke = smoke
@@ -184,6 +209,7 @@ export class Run {
     const own = (trig === 'clean' && clean) || (trig === 'speed' && sp.top >= vmax * 0.9) || (trig === 'drift' && sp.drift >= 60 * sp.km) || (trig === 'thrift' && damage.body < 20)
     const report = { k, time, position, ahead, better: ahead || own, money, patch }
     this.splits.push(report)
+    this.refresh()
     return report
   }
 
@@ -225,6 +251,7 @@ export class Run {
     if (!c.repair) this.cards[id] = (this.cards[id] ?? 0) + 1
     // A repair also lowers the mark the next split's clean check compares against.
     else for (const z of Object.keys(this.lastDamage) as (keyof Damage)[]) this.lastDamage[z] = Math.max(0, this.lastDamage[z] - (c.repair[z] ?? 0))
+    this.refresh()
     return c
   }
 
@@ -242,8 +269,8 @@ export class Run {
   }
 
   // Race end (design.md §5, §10): the finish pays by final position, plus the podium and rival
-  // bonuses and a personal best. A wreck or a retirement keeps the split money (D123). Everything
-  // goes to the car's wallet; unlocks and records go on the car save.
+  // bonuses and a personal best. A wreck or a retirement keeps the banked money (D123) and loses the
+  // pot. Everything goes to the car's wallet; unlocks and records go on the car save.
   end(res: StageResult): RunEnd {
     const rules = this.rules, fx = this.fx(), mult = this.mult
     this.done = true

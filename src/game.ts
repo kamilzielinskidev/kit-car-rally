@@ -328,7 +328,7 @@ export class Game {
       <p class="cond">${t(`weather.${c.weather}`)} · ${t(`tod.${c.tod}`)}</p>
       <div class="jab">${portrait(`rival_${tr.country}`, 'small')}<p>${esc(variants(`rival.${tr.country}.ahead`)[0])}<small>${esc(rival.name)}</small></p></div>
       ${story}
-      ${this.tip('notes')}${this.tip('cards')}
+      ${this.tip('notes')}${this.tip('cards')}${this.tip('pot')}
       <div class="row"><button class="primary big" data-start>${t('intro.start')}</button><button data-back>${t('back')}</button></div>
     </div>`, () => {
       this.run = undefined
@@ -376,6 +376,12 @@ export class Game {
     this.fx.setWeather(run.conditions.weather)
     const s = this.session
     this.car.onLand = (vy) => vy > 4 && s.hit(Math.min(0.6, (vy - 4) / 8))
+    // The pot is lost on a dent or a trip back onto the road (D137).
+    const lose = () => {
+      if (run.pot > 1) this.hud.potLost()
+      run.hit()
+    }
+    this.car.onReset = lose
     this.hud.show(s)
     if (run.track.no === 1 && !this.profile.tips.includes('controls')) {
       this.profile.tips.push('controls')
@@ -408,11 +414,15 @@ export class Game {
     let crossed = 0
     let scraped = 0
     this.car.onDamage = (add, lx, lz, speed) => {
-      if (add.body > 0 && add.body <= 0.6 && performance.now() - scraped > 400) {
+      // A hit: a dent's worth of damage, or any body damage from closing at 4 m/s or more (with the
+      // steep curve (D136) a 30 km/h knock costs little but is still a hit); slower is a scrape.
+      const hit = add.body > 0.6 || (add.body > 0 && speed > 4)
+      if (add.body > 0 && !hit && performance.now() - scraped > 400) {
         scraped = performance.now()
         audio.sfx('scrape', 0.5)
       }
-      if (add.body > 0.6) {
+      if (hit) {
+        lose()
         this.car.dent(lx * 0.9, lz, Math.min(0.14, add.body / 120))
         s.hit(Math.min(1, add.body / 25))
         audio.sfx(add.body > 8 ? 'crash' : 'hit', Math.min(1, speed / 20))
@@ -427,10 +437,13 @@ export class Game {
       const ap = new Autopilot(s.track, this.car, SKILLS[this.auto] ?? SKILLS.good, (0.8 + 0.1 * this.def.grip) * this.car.weatherGrip.tarmac)
       s.input = () => ap.input(1 / 60)
     }
-    let punctured = false, wet = false
+    let punctured = false, wet = false, lastS = this.car.s
     this.world.mode = {
       update: (dt, now) => {
         s.update(dt, now)
+        if (s.state === 'run' && !s.frozen) run.drive(this.car.s - lastS, dt * s.scale)
+        lastS = this.car.s
+        this.hud.pot(run.pot, run.potMult)
         this.hud.frame(s, this.car, dt)
         this.updateDebris(dt)
         this.fx.update(s.frozen ? 0 : dt, this.car, this.world.camera, s.throttle, s.brake)

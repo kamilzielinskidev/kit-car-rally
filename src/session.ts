@@ -206,9 +206,11 @@ export class Session {
     this.calls = { notes: near ? this.notes.slice(from, from + 2 + Math.round(fx.notesAhead ?? 0)) : [], lost: false }
   }
 
+  scale = 1 // game time per real time this frame (the card moment slows it)
+
   update(dt: number, now: number) {
     const car = this.car
-    const scale = this.timeScale(dt)
+    const scale = (this.scale = this.timeScale(dt))
     this.acc += dt * scale
     const inp = this.input?.() ?? readInput()
     // Before the start and after the finish the handbrake holds the car (the brake pedal at a standstill

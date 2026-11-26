@@ -50,11 +50,17 @@ function drive(road, country, def, run, skill, fx = run?.fx() ?? {}, weather = r
   const grip = (0.8 + 0.1 * def.grip) * (1 + (fx.grip ?? 0)) * car.weatherGrip.tarmac
   const ap = new Autopilot(track, car, SKILLS[skill] ?? skill, grip)
   const p = pace(road, country), splits = road.splits ?? []
+  // The pot (D137): lost on a hit (as in the game) or a trip back onto the road.
+  if (run) {
+    car.onDamage = (add, lx, lz, speed) => (add.body > 0.6 || (add.body > 0 && speed > 4)) && run.hit()
+    car.onReset = () => run.hit()
+  }
   let t = 0, top = 0, drift = 0, resets = 0, k = 0, sector = { top: 0, drift: 0 }, from = track.startIdx * STEP
   const end = track.finishIdx * STEP
   while (t < 2400 && !car.wrecked) {
-    const lat = Math.abs(car.lateral)
+    const lat = Math.abs(car.lateral), s0 = car.s
     car.step(DT, ap.input(DT))
+    run?.drive(car.s - s0, DT)
     if (lat > 15 && Math.abs(car.lateral) < 2) resets++
     t += DT
     top = Math.max(top, car.speed)

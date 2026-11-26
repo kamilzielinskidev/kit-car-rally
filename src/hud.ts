@@ -17,7 +17,7 @@ const $ = (id: string) => document.getElementById(id)!
 export class Hud {
   private root = $('hud')
   private minimap = new Minimap($('map') as HTMLCanvasElement)
-  private last = { clock: '', calls: '', speed: '', dmg: '', bar: -1 }
+  private last = { clock: '', calls: '', speed: '', dmg: '', bar: -1, pot: '', mult: '' }
   private msgLeft = 0 // s; runs on game time, so it waits through a card pick
   private cash = { shown: 0, target: 0 } // race money, counted up towards the target
   private field: { name: string; time: number }[] = []
@@ -37,7 +37,7 @@ export class Hud {
     this.cash = { shown: 0, target: 0 }
     $('h-cash').textContent = money(0)
     $('h-bar').innerHTML = session.shares.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
-    this.last = { clock: '', calls: '', speed: '', dmg: '', bar: -1 }
+    this.last = { clock: '', calls: '', speed: '', dmg: '', bar: -1, pot: '', mult: '' }
     $('h-count').textContent = ''
     this.message('')
   }
@@ -68,6 +68,21 @@ export class Hud {
 
   position(text: string) {
     $('h-pos').textContent = text
+  }
+
+  // The pot on the road (D137): ticks up, flashes red when a hit loses it.
+  pot(value: number, mult: number) {
+    const text = `${Math.floor(value)}`
+    if (text !== this.last.pot) $('h-pot').textContent = this.last.pot = text
+    const m = mult > 1 ? `×${mult}` : ''
+    if (m !== this.last.mult) $('h-mult').textContent = this.last.mult = m
+  }
+
+  potLost() {
+    const el = $('h-potbox')
+    el.classList.remove('lost')
+    void el.offsetWidth
+    el.classList.add('lost')
   }
 
   // Race money: the counter runs up to it.

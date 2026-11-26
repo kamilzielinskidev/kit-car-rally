@@ -199,6 +199,12 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 #hud .bc { position: absolute; bottom: max(8px, var(--sb)); left: 50%; transform: translateX(-50%); display: flex; align-items: baseline; gap: 0.3em; font-size: 1.4em; }
 #hud .bc small { font-family: 'Chakra', sans-serif; font-size: 0.55em; color: var(--muted); }
 #h-gear { margin-left: 0.6em; color: var(--yellow); }
+/* money pot (D137): above the speed, ticking up; red flash when a hit loses it */
+#h-potbox { position: absolute; bottom: calc(max(8px, var(--sb)) + 2.2em); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.3em; font-size: 1.4em; }
+#h-potbox .coin { display: grid; place-items: center; width: 1.1em; height: 1.1em; border-radius: 50%; background: var(--yellow); color: #3a2a00; font-size: 0.8em; border: 2px solid #000; text-shadow: none; }
+#h-mult { font-style: normal; color: var(--yellow); font-size: 0.8em; }
+#h-potbox.lost { animation: potlost 0.8s ease-out; }
+@keyframes potlost { 0%, 40% { color: #ff3b2a; transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
 #h-count { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%) scale(0.4); font-size: 5em; color: var(--yellow); opacity: 0; }
 #h-count.on { animation: count 0.9s ease-out forwards; }
 @keyframes count { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.5); } 60% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }

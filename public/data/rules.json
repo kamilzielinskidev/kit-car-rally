@@ -5,9 +5,8 @@
   "podiumBonus": [1200, 800, 500],
   "rivalBonus": 500,
   "pbBonus": 100,
-  "splitMoney": 0.6,
   "finishMoney": 3,
-  "cleanBonus": 60,
+  "pot": { "perKm": 70, "step": 30, "max": 3 },
   "heroic": [{ "pace": 1, "money": 1 }, { "pace": 0.97, "money": 1.5 }, { "pace": 0.945, "money": 2 }, { "pace": 0.92, "money": 3 }],
   "heroicLevel": [null, 4, 4.5, 5],
   "fieldNoise": 0.015,
@@ -26,7 +25,7 @@
     }
   },
   "events": [3, 4],
-  "damage": { "free": 3, "full": 22, "half": 26, "front": [1, 0.5, 0.2, 0.1], "rear": [1, 0.15, 0.2, 0.1], "side": [1, 0.05, 0.5, 0.3], "landing": 6, "landingPct": 2.5, "puncture": [0.02, 0.3] },
+  "damage": { "free": 3, "full": 22, "half": 72, "power": 3.3, "front": [1, 0.5, 0.2, 0.1], "rear": [1, 0.15, 0.2, 0.1], "side": [1, 0.05, 0.5, 0.3], "landing": 6, "landingPct": 2.5, "puncture": [0.02, 0.3] },
   "upgrades": {
     "lines": ["engine", "gearbox", "suspension", "tyres", "body"],
     "price": [3240, 5180, 8300, 13270, 21240],

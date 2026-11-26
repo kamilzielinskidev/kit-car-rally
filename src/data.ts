@@ -34,9 +34,8 @@ export type Rules = {
   podiumBonus: number[]
   rivalBonus: number
   pbBonus: number
-  splitMoney: number // a split pays the position money × this
   finishMoney: number // the finish pays the position money × this
-  cleanBonus: number // per split without new damage
+  pot: { perKm: number; step: number; max: number } // money on the road (D137): $ per km, ×1 more per `step` s clean, up to `max`
   heroic: { pace: number; money: number }[]
   heroicLevel: (number | null)[]
   fieldNoise: number
@@ -49,7 +48,7 @@ export type Rules = {
     odds: Record<string, Partial<Record<Weather, number>>>
   }
   events: [number, number] // road events per race
-  damage: { free: number; full: number; half: number; front: number[]; rear: number[]; side: number[]; landing: number; landingPct: number; puncture: [number, number] }
+  damage: { free: number; full: number; half: number; power: number; front: number[]; rear: number[]; side: number[]; landing: number; landingPct: number; puncture: [number, number] }
   upgrades: { lines: Line[]; price: number[]; uniquePrice: number[]; fx: Record<Line, [string, number[]]> }
 }
 export type Line = 'engine' | 'gearbox' | 'suspension' | 'tyres' | 'body'

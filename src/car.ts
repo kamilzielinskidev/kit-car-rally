@@ -125,6 +125,8 @@ export class Car {
   onLand?: (vy: number) => void
   private hbTime = 0
   private stuckTime = 0
+  private stuckS = 0
+  rand = Math.random // the stage session seeds it from the run seed, so punctures repeat with the run
   private ax = 0 // smoothed longitudinal acceleration, drives weight transfer
   private shift = 0
   readonly mesh = new THREE.Group()
@@ -387,9 +389,13 @@ export class Car {
     this.vy = this.air ? vy : this.track.slope[loc.idx] * (this.vel.x * f.x + this.vel.y * f.z)
     this.pos.y = this.air ? y : loc.y
     this.groundY = loc.y
-    // Off the road: too far out, or wedged between trees and not moving for 3 s → back on the road.
+    // Off the road: too far out, or off it and getting nowhere along it for 3 s (wedged between trees,
+    // bouncing on a trunk) → back on the road.
     const off = Math.abs(this.lateral) > this.track.half[this.idx] + 1.5
-    this.stuckTime = off && speed < 1.5 && (inp.throttle > 0 || inp.brake > 0) ? this.stuckTime + dt : 0
+    if (!off || Math.abs(this.s - this.stuckS) > 2 || !(inp.throttle > 0 || inp.brake > 0)) {
+      this.stuckTime = 0
+      this.stuckS = this.s
+    } else this.stuckTime += dt
     if (Math.abs(this.lateral) > 16 || this.stuckTime > 3) this.reset()
   }
 
@@ -414,7 +420,7 @@ export class Car {
       // Contact point in car space (mesh +x is world (cos, -sin) of the heading).
       const lx = -(h.nx * Math.cos(this.heading) - h.nz * Math.sin(this.heading)) * BODY_R
       if (pct > 0.05 || scrape > 0) this.harm(pct * split[0] + scrape, pct * split[1], pct * split[2], pct * split[3], lx, localZ, -vn)
-      if (eff > 0 && !this.punctured && Math.random() < (r.puncture[0] + (r.puncture[1] * this.damage.tyres) / 100) * p.puncture * Math.min(1, eff / 10)) this.punctured = true
+      if (eff > 0 && !this.punctured && this.rand() < (r.puncture[0] + (r.puncture[1] * this.damage.tyres) / 100) * p.puncture * Math.min(1, eff / 10)) this.punctured = true
     }
     const tx = -h.nz, tz = h.nx
     const an = rz * h.nx - rx * h.nz, at = rz * tx - rx * tz

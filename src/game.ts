@@ -402,6 +402,7 @@ export class Game {
       rival: times[run.track.rival],
       weatherGrip: (w) => ({ tarmac: rules.weather.grip[w], loose: rules.weather.loose[w] }),
       useOnce: (key) => run.useOnce(key),
+      seed: run.seed * 31 + run.row,
     })
     this.world.scene.add(this.car.mesh, this.car.shadow, this.fx.group)
     this.fx.fit(this.car, this.models[this.carId])

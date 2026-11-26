@@ -55,6 +55,7 @@ export class Run {
   perks: ActivePerk[] = []
   lastChance = false
   repairSpend = 0
+  paidRepair = 0 // repairs paid from run money so far (Shoestring trigger needs none)
   cleanStages = 0
   conditions: Conditions = { weather: 'dry', tod: 'day' }
   forecasts: Forecast[][]
@@ -232,7 +233,7 @@ export class Run {
       (trig === 'clean' && !newDamage) ||
       (trig === 'speed' && res.top >= vmax * rules.offer.topSpeed) ||
       (trig === 'drift' && res.drift >= rules.offer.driftPerKm * (this.stage.length / 1000)) ||
-      (trig === 'thrift' && this.repairSpend <= (this.save.tracks[this.track.id]?.minRepair ?? 0))
+      (trig === 'thrift' && this.repairSpend <= (this.save.tracks[this.track.id]?.minRepair ?? Infinity) && this.paidRepair === 0 && res.damage.body < 20)
     this.better = report.better = (res.time <= lead * rules.offer.targetTime ? 1 : 0) + (own ? 1 : 0) + (node.type === 'shakedown' ? 1 : 0)
     if (!newDamage) this.cleanStages++
     this.voucher = node.type === 'voucher'
@@ -279,6 +280,7 @@ export class Run {
       }
       this.money = Math.max(0, Math.round(this.money))
       this.repairSpend += cost
+      this.paidRepair += cost
     }
     this.perks = this.perks.filter((p) => this.perk(p.id).dur !== 'service') // Village mechanic is used up
     return { free, paid, cost: Math.round(cost), covered: Math.round(covered), left: { ...this.damage }, repairStop, noRepair }
@@ -290,7 +292,10 @@ export class Run {
     const r = rng(hash(this.seed, 'offer', this.row))
     const o = this.rules.offer, boost = this.better >= 2 ? 2 : 1
     const taken = new Set(this.perks.filter((p) => p.left === Infinity).map((p) => p.id))
-    const pool = this.data.perks.filter((p) => (p.kind === 'shared' || p.kind === 'devil' || p.kind === this.car.id) && !taken.has(p.id) && (!p.night || this.heroic >= 1))
+    // Tyre compounds only where their upside applies: sticky on tarmac rallies, studs on snow.
+    const surface = this.data.countries.find((c) => c.id === this.track.country)?.surface
+    const fits = (p: Perk) => (p.id === 'sticky-compound' ? surface === 'tarmac' : p.id === 'studded-tyres' ? surface === 'snow' || this.track.country === 'france' : true)
+    const pool = this.data.perks.filter((p) => (p.kind === 'shared' || p.kind === 'devil' || p.kind === this.car.id) && !taken.has(p.id) && (!p.night || this.heroic >= 1) && fits(p))
     const weight = (p: Perk) => (p.kind === 'devil' ? o.devilWeight * boost : p.kind === this.car.id ? o.carWeight * boost : 1)
     const out: string[] = []
     for (let n = this.better ? 4 : 3; n > 0 && pool.length; n--) {

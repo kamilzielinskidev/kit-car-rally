@@ -78,6 +78,7 @@ export class Autopilot {
     let throttle = v < want - 0.5 ? 1 : v < want ? 0.4 : 0
     const brake = v > want + 1.5 ? Math.min(1, (v - want) / 4) : 0
     if (brake) throttle = 0
+    if (Math.abs(car.slip) > 0.1) throttle = Math.min(throttle, 0.3) // ease off in a slide, as a driver would
     // Stuck against something: back off for a moment.
     this.stuck = v < 1 && throttle ? this.stuck + dt : 0
     if (this.stuck > 1.5) {

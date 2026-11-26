@@ -17,13 +17,17 @@ const TRACKS = [
 // per recommended level. Set in step 9 from the autopilot (D97): a decent phone player (the "good"
 // autopilot plus 6% for touch steering) at the recommended level drives about 3% under the leader,
 // which is around the rival, so a podium needs a clean run.
-const PACE = [1.142, 1.125, 1.11, 1.095]
+const PACE = [1.125, 1.108, 1.093, 1.079]
 // The reference (an ideal grip-limited lap) sits closer to what a driver can do in some countries than
-// others: snow is harder to drive near the limit. Measured with the autopilot in step 9.
-const COUNTRY_PACE = { italy: 0.99, poland: 1, mexico: 0.995, france: 0.995, sweden: 1.017 }
-// Field of 9 (design.md §5): the leader at the track's pace, the slowest about 12% behind. The rival is
+// others: snow is harder to drive near the limit, and Italy's walls cost time in real runs. Measured
+// with the autopilot in step 9.
+const COUNTRY_PACE = { italy: 1.02, poland: 1, mexico: 0.995, france: 0.995, sweden: 1.022 }
+// The first rallies teach the game (D44): a slower field there, so a new player is not stuck early.
+const EASE = { 1: 1.03, 2: 1.015, 3: 1.02, 4: 1.01 }
+// Field of 9 (design.md §5): the leader at the track's pace, the slowest 17% behind (spread widened in
+// the step 9 review so one touch tier or upgrade level moves a few places, not podium or nothing). The rival is
 // the third fastest, so beating the rival over the run is about a podium (D58).
-const SKILL = [1, 1.012, 1.025, 1.04, 1.055, 1.07, 1.085, 1.1, 1.12]
+const SKILL = [1, 1.02, 1.04, 1.06, 1.08, 1.1, 1.12, 1.14, 1.17]
 const RIVAL = 2
 
 // Fictional drivers; the rival of each country comes first and appears on all three of its tracks.
@@ -125,7 +129,7 @@ const tracks = TRACKS.map(([id, name, country, rows, level], k) => {
   if (new Set(nodes.map((n) => `${n.stage}${n.rev}`)).size !== nodes.length) problems.push(`${id}: a stage variant repeats`)
   if (map.slice(0, -1).some((row) => row.some((n) => !n.next.length))) problems.push(`${id}: dead end`)
   console.log(`${String(k + 1).padStart(2)} ${name.padEnd(24)} rows ${rows}  nodes ${nodes.length}  ${map.map((row) => row.map((n) => n.type[0]).join('')).join(' ')}`)
-  return { id, no: k + 1, name, country, rows, level, pace: Math.round(PACE[level] * COUNTRY_PACE[country] * 1000) / 1000, rival: RIVAL, field, map }
+  return { id, no: k + 1, name, country, rows, level, pace: Math.round(PACE[level] * COUNTRY_PACE[country] * (EASE[k + 1] ?? 1) * 1000) / 1000, rival: RIVAL, field, map }
 })
 
 if (problems.length) {

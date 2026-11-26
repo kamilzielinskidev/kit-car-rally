@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { shared } from './ps1'
+import { rng, shared } from './ps1'
 import { FOG, type LookMaps } from './look'
 import { Track } from './track'
 import { type Country, type Note, STEP, type Stage } from './stage/road'
@@ -35,6 +35,7 @@ export type SessionOpts = {
   rival?: number // rival's stage time, s
   weatherGrip: (w: Weather) => { tarmac: number; loose: number }
   useOnce: (key: string) => boolean // consume a once-per-run perk
+  seed: number // run seed and stage row: punctures repeat with the run (D16)
   practice?: boolean // dev drive: no clock limit, keys switch stages
 }
 
@@ -84,6 +85,7 @@ export class Session {
     car.idx = this.track.startIdx
     car.damage = { ...o.damage }
     car.weatherGrip = o.weatherGrip(o.conditions.weather)
+    car.rand = rng(o.seed)
     car.reset()
     this.pace = pace(o.stage, o.country)
     this.vmax = this.pace.vmax

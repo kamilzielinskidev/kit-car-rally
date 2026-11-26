@@ -38,20 +38,23 @@ const TREES = { pine: textures.tree, birch: textures.birch, cactus: textures.cac
 // drawn by the tube itself (D80).
 type Edge = EdgeType | 'tunnel' | 'tape'
 const KINDS: Edge[] = ['wall', 'bank', 'rail', 'tunnel', 'tape']
-const EDGES: Record<Edge, { gap: number; bounce: number; friction: number; profile: number[][]; map: THREE.Texture }> = {
-  wall: { gap: 0.5, bounce: 0.2, friction: 0.5, profile: [[0, -0.15], [0, 1.1], [0.4, 1.1]], map: textures.stone },
-  bank: { gap: 0.4, bounce: 0.05, friction: 0.15, profile: [[-0.4, -0.1], [0.3, 0.9], [1.3, 1.1], [2.6, 0.2]], map: textures.snow },
-  rail: { gap: 0.6, bounce: 0.3, friction: 0.25, profile: [[0, 0.2], [0, 0.75], [0.1, 0.75]], map: textures.metal },
-  tunnel: { gap: 0.5, bounce: 0.2, friction: 0.5, profile: [], map: textures.stone },
+// harm: share of impact damage (D43): snowbanks and tape are forgiving, walls are not.
+const EDGES: Record<Edge, { gap: number; bounce: number; friction: number; harm: number; profile: number[][]; map: THREE.Texture }> = {
+  wall: { gap: 0.5, bounce: 0.2, friction: 0.5, harm: 1, profile: [[0, -0.15], [0, 1.1], [0.4, 1.1]], map: textures.stone },
+  bank: { gap: 0.4, bounce: 0.05, friction: 0.15, harm: 0.3, profile: [[-0.4, -0.1], [0.3, 0.9], [1.3, 1.1], [2.6, 0.2]], map: textures.snow },
+  rail: { gap: 0.6, bounce: 0.3, friction: 0.25, harm: 0.8, profile: [[0, 0.2], [0, 0.75], [0.1, 0.75]], map: textures.metal },
+  tunnel: { gap: 0.5, bounce: 0.2, friction: 0.5, harm: 1, profile: [], map: textures.stone },
   // Spectator tape: well off the road, soft, and it holds the car back from the crowd behind it.
-  tape: { gap: 4, bounce: 0.05, friction: 0.6, profile: [[0, 0.8], [0, 1.05]], map: textures.tape },
+  tape: { gap: 4, bounce: 0.05, friction: 0.6, harm: 0.1, profile: [[0, 0.8], [0, 1.05]], map: textures.tape },
 }
 const PERSON = { h: 1.75, w: 0.8, spacing: 0.9, row: 1.1 } // spectator card size and spacing, m
 // Tunnel cross-section from the left road edge round to the right one: [side, metres beyond the road edge, height].
 const TUBE = [[-1, 0, -0.02], [-1, 0.5, -0.15], [-1, 0.5, 4.2], [0, 0, 5.6], [1, 0.5, 4.2], [1, 0.5, -0.15], [1, 0, -0.02]]
 
 export type Location = { idx: number; lateral: number; y: number; s: number }
-export type Contact = { nx: number; nz: number; depth: number; bounce: number; friction: number }
+export type Contact = { nx: number; nz: number; depth: number; bounce: number; friction: number; harm: number }
+// Something moving on the road (road hazards, design.md §8): a round solid the stage session moves.
+export type Obstacle = { x: number; z: number; y: number; r: number; harm: number }
 type Prop = { x: number; z: number; r: number; y0: number; y1: number } // y0..y1: height it stands over
 
 export class Track {
@@ -71,6 +74,7 @@ export class Track {
   private lake: Int8Array // side of a lake edge set piece per sample (-1 left, 1 right, 0 none)
   private off: Surface
   private grid = { x0: 0, z0: 0, w: 0, h: 0, y: new Float32Array(0) }
+  obstacles: Obstacle[] = []
 
   constructor(readonly stage: Stage, country: Country, private maps: LookMaps = {}) {
     const road = sampleRoad(stage.points, stage.width, stage.length)
@@ -653,20 +657,24 @@ export class Track {
     for (const [side, edge] of [[1, this.edgeR], [-1, this.edgeL]] as const) {
       const kind = KINDS[edge[idx] - 1]
       if (!kind) continue
-      const { gap, bounce, friction } = EDGES[kind], lim = this.half[idx] + gap, l = side * lateral
+      const { gap, bounce, friction, harm } = EDGES[kind], lim = this.half[idx] + gap, l = side * lateral
       // Only from the road side: a car that got behind an edge is not pulled through it.
-      if (l + r > lim && l < lim + 0.5) out.push({ nx: side * f.z, nz: -side * f.x, depth: l + r - lim, bounce, friction })
+      if (l + r > lim && l < lim + 0.5) out.push({ nx: side * f.z, nz: -side * f.x, depth: l + r - lim, bounce, friction, harm })
     }
     const end = (this.pts.length - 1) * STEP
-    if (s < r) out.push({ nx: f.x, nz: f.z, depth: r - s, bounce: 0.2, friction: 0.5 })
-    if (s > end - r) out.push({ nx: -f.x, nz: -f.z, depth: s - end + r, bounce: 0.2, friction: 0.5 })
+    if (s < r) out.push({ nx: f.x, nz: f.z, depth: r - s, bounce: 0.2, friction: 0.5, harm: 0 })
+    if (s > end - r) out.push({ nx: -f.x, nz: -f.z, depth: s - end + r, bounce: 0.2, friction: 0.5, harm: 0 })
+    for (const q of this.obstacles) {
+      const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz)
+      if (d < r + q.r && d > 1e-6 && Math.abs(y - q.y) < 3) out.push({ nx: dx / d, nz: dz / d, depth: r + q.r - d, bounce: 0.25, friction: 0.4, harm: q.harm })
+    }
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL)
     for (let a = cx - 1; a <= cx + 1; a++)
       for (let b = cz - 1; b <= cz + 1; b++)
         for (const q of this.props.get(`${a},${b}`) ?? []) {
           if (y < q.y0 - 1 || y > q.y1) continue
           const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz)
-          if (d < r + q.r && d > 1e-6) out.push({ nx: dx / d, nz: dz / d, depth: r + q.r - d, bounce: 0.3, friction: 0.3 })
+          if (d < r + q.r && d > 1e-6) out.push({ nx: dx / d, nz: dz / d, depth: r + q.r - d, bounce: 0.3, friction: 0.3, harm: 1 })
         }
     return out
   }

@@ -1,0 +1,5 @@
+Delivered all nine upgrade meshes in [parts.json](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/parts/parts.json), with a [textured preview](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/parts/preview.png), the [64 × 64 atlas](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/parts/parts.png), and its [×4 enlargement](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/parts/parts_x4.png).
+
+Every mesh meets its triangle budget. All UVs are in range, and the atlas uses exactly 16 opaque colours. The short mud flap spans x = −0.18 to +0.18 m to give it the requested centered 0.36 m width. [Build notes](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/parts/notes.md)
+
+Fit was checked against the Golf reference geometry. In-game fit across all four cars remains unverified.

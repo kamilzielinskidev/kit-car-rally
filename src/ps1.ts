@@ -13,12 +13,19 @@ export const shared = {
   // How much of the PS1's affine texture warp to keep: 1 = full swim on big polygons near the camera,
   // 0 = perspective-correct. A little keeps the look without the swimming (D85).
   uAffine: { value: 0.25 },
+  // Car headlights (graphics plan §5): the road and roadside ahead of the car are lit per vertex.
+  uHeadPos: { value: new THREE.Vector3() },
+  uHeadDir: { value: new THREE.Vector3(0, 0, 1) },
+  uHeadOn: { value: 0 }, // 0 off, 1 full (night); half at dawn, dusk and in fog
+  uHeadRange: { value: 55 }, // m
 }
 
 const vertexShader = /* glsl */ `
 uniform vec2 uRes;
 uniform vec3 uLightDir, uLightColor, uAmbient;
 uniform vec2 uFog;
+uniform vec3 uHeadPos, uHeadDir;
+uniform float uHeadOn, uHeadRange;
 varying vec3 vUvw;
 varying vec2 vUv;
 varying vec3 vColor;
@@ -40,6 +47,14 @@ void main() {
   vec3 n = normalize(mat3(modelMatrix) * normal);
   vColor = uAmbient + uLightColor * max(dot(n, uLightDir), 0.0);
   vFog = clamp((-mv.z - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
+  if (uHeadOn > 0.0) {
+    vec3 d = (modelMatrix * vec4(position, 1.0)).xyz - uHeadPos;
+    float dist = length(d);
+    float cone = smoothstep(0.82, 0.97, dot(d / max(dist, 0.001), uHeadDir));
+    float lit = uHeadOn * cone * clamp(1.0 - dist / uHeadRange, 0.0, 1.0) * clamp(dist / 3.0, 0.0, 1.0);
+    vColor += vec3(1.0, 0.95, 0.8) * lit * 1.4;
+    vFog *= 1.0 - 0.6 * lit;
+  }
 #endif
 #ifdef USE_COLOR
   vColor *= color;

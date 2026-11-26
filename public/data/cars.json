@@ -1,6 +1,14 @@
 [
-  { "id": "golf", "name": "Volksmobil Wolf GTi", "drive": "front", "power": 3, "grip": 3, "weight": 4, "toughness": 5 },
-  { "id": "civic", "name": "Hondo Civil VTi", "drive": "front", "power": 4, "grip": 3, "weight": 2, "toughness": 2 },
-  { "id": "ae86", "name": "Toyama Kurolla 86", "drive": "rear", "power": 3, "grip": 2, "weight": 3, "toughness": 3 },
-  { "id": "skoda", "name": "Skodek Felicity Kit", "drive": "front", "power": 2, "grip": 4, "weight": 3, "toughness": 3 }
+  { "id": "golf", "name": "Volksmobil Wolf GTi", "drive": "front", "power": 3, "grip": 3, "weight": 4, "toughness": 5, "stars": 1, "crew": ["jurgen", "heike"],
+    "trait": { "dmgBody": -0.3 }, "trigger": "clean",
+    "unique": [{ "lights": 0.3 }, { "lights": 0.3, "warn": 0.5 }, { "lights": 0.5, "warn": 1 }] },
+  { "id": "civic", "name": "Hondo Civil VTi", "drive": "front", "power": 4, "grip": 3, "weight": 2, "toughness": 2, "stars": 2, "crew": ["kenji", "tom"],
+    "trait": { "highRev": 0.08 }, "trigger": "speed",
+    "unique": [{ "highRevBand": -0.05 }, { "highRevBand": -0.1 }, { "highRevBand": -0.15 }] },
+  { "id": "ae86", "name": "Toyama Kurolla 86", "drive": "rear", "power": 3, "grip": 2, "weight": 3, "toughness": 3, "stars": 3, "crew": ["yui", "goro"],
+    "trait": { "drift": 0.7 }, "trigger": "drift",
+    "unique": [{ "drift": 0.08, "slideGrip": 0.04 }, { "drift": 0.15, "slideGrip": 0.08 }, { "drift": 0.2, "slideGrip": 0.12 }] },
+  { "id": "skoda", "name": "Skodek Felicity Kit", "drive": "front", "power": 2, "grip": 4, "weight": 3, "toughness": 3, "stars": 2, "crew": ["pavel", "marta"],
+    "trait": { "repairCost": -0.5, "money": 0.25 }, "trigger": "thrift",
+    "unique": [{ "repairCost": -0.1, "freeRepair": 5 }, { "repairCost": -0.2, "freeRepair": 10 }, { "repairCost": -0.3, "freeRepair": 15 }] }
 ]

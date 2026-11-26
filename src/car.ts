@@ -3,10 +3,12 @@ import { ps1Material, textures } from './ps1'
 import type { Surface } from './stage/road'
 import type { Contact, Track } from './track'
 import type { Input } from './input'
+import type { Fx } from './data'
+import type { Damage } from './run'
 
 // Car models (D78, D82): Codex meshes, imported by toolbox/import-cars.mjs into public/data/cars/<id>.json.
 export type MeshData = { positions: number[]; uvs: number[] }
-export type CarModel = { id: string; livery: string; stickers: string; body: MeshData; wheel: MeshData; wheels: number[][]; mounts: Record<string, number[]> }
+export type CarModel = { id: string; livery: string; stickers: string; liveries?: string[]; body: MeshData; wheel: MeshData; wheels: number[][]; mounts: Record<string, number[]> }
 export type CarLook = { body: THREE.BufferGeometry; wheel: THREE.BufferGeometry; material: THREE.Material; wheels: number[][] }
 
 function geometry({ positions, uvs }: MeshData) {
@@ -25,6 +27,11 @@ export function carLook(model: CarModel, livery: THREE.Texture): CarLook {
 
 // Car data (D4, D74): design.md §3 stats on a 1–5 scale, loaded from public/data/cars.json.
 export type CarSpec = { id: string; name: string; drive: 'front' | 'rear'; power: number; grip: number; weight: number; toughness: number }
+
+// Damage tuning (design.md §7, public/data/rules.json): impact speed under `free` m/s costs nothing,
+// `half` % of the body at `free + full` m/s, growing with the square.
+export type DamageRules = { free: number; full: number; half: number; front: number[]; rear: number[]; side: number[]; landing: number; landingPct: number; puncture: [number, number] }
+const LOOSE = new Set(['gravel', 'dirt', 'loose sand', 'grass', 'water']), SNOWY = new Set(['snow', 'ice', 'deep snow'])
 
 // Sim-cade model (D33): two-axle bicycle model with tyre force from slip angle, longitudinal weight
 // transfer, a friction circle per axle and an automatic gearbox. All numbers *tune* (step 9).
@@ -52,10 +59,12 @@ function circle(fx: number, fy: number, limit: number): [number, number] {
   return [fx, clamp(fy, -lat, lat)]
 }
 
-function physics(s: CarSpec) {
-  const mass = 700 + 100 * s.weight
+// Stats plus the run's modifiers (trait, upgrades, perks: Fx keys are summed shares, see run.ts).
+function physics(s: CarSpec, fx: Fx) {
+  const f = (k: string) => fx[k] ?? 0
+  const mass = (700 + 100 * s.weight) * (1 + f('weight'))
   const front = s.drive === 'front' ? 0.61 : 0.53 // share of weight on the front axle
-  const power = (70 + 15 * s.power) * 1000
+  const power = (70 + 15 * s.power) * 1000 * (1 + f('power'))
   return {
     mass,
     inertia: mass * 1.5,
@@ -64,8 +73,23 @@ function physics(s: CarSpec) {
     b: WHEELBASE * front, // centre of mass to rear axle
     power,
     torque: power / (4500 * RPM_TO_RAD), // flat to 4500 rpm, constant power above
-    grip: 0.8 + 0.1 * s.grip,
+    grip: (0.8 + 0.1 * s.grip) * (1 + f('grip') + 0.5 * f('handling')),
     rwd: s.drive === 'rear',
+    accel: 1 + f('accel'),
+    cda: CDA / (1 + f('topSpeed')) ** 3, // top speed goes with the cube root of power over drag
+    steerRate: STEER_RATE * (1 + 2 * f('handling')),
+    highRev: f('highRev'), // extra power above the band (Civic, D32)
+    band: (0.8 + f('highRevBand')) * REDLINE,
+    drift: Math.min(0.95, f('drift')), // share of a slide's speed loss given back (AE86, D32)
+    slideGrip: f('slideGrip'),
+    exitAccel: f('exitAccel'),
+    downhill: f('downhill'),
+    hbHero: f('hbHero') > 0,
+    harm: (1.25 - 0.1 * s.toughness) / (1 + f('toughness')),
+    zoneHarm: [1 + f('dmgBody'), 1 + f('dmgEngine'), 1 + f('dmgSusp'), 1 + f('dmgTyre')],
+    bullBar: f('bullBar'),
+    puncture: 1 + f('puncture'),
+    surface: { tarmac: 1 + f('gripTarmac'), loose: 1 + f('gripLoose'), snow: 1 + f('gripSnow') },
   }
 }
 
@@ -87,6 +111,19 @@ export class Car {
   surface!: Surface
   spec!: CarSpec
   private p!: ReturnType<typeof physics>
+  private fx: Fx = {}
+  // Damage per zone in %, shared with the run (D43); the stage session reads the events.
+  damage: Damage = { body: 0, engine: 0, susp: 0, tyres: 0 }
+  dmgRules?: DamageRules
+  weatherGrip = { tarmac: 1, loose: 1 } // set per stage from the weather
+  boost = 0 // Grudge: extra speed while the rival is ahead
+  pull = 1 // side a damaged suspension pulls to
+  punctured = false
+  wrecked = false
+  slip = 0 // body slip angle, rad (drift score, skid sounds)
+  onDamage?: (zone: Damage, localX: number, localZ: number, speed: number) => void
+  onLand?: (vy: number) => void
+  private hbTime = 0
   private ax = 0 // smoothed longitudinal acceleration, drives weight transfer
   private shift = 0
   readonly mesh = new THREE.Group()
@@ -94,6 +131,9 @@ export class Car {
   private body = new THREE.Mesh()
   // Front-left, front-right, rear-left, rear-right: a pivot that steers and a mesh that spins.
   private wheels = [0, 1, 2, 3].map(() => ({ pivot: new THREE.Object3D(), mesh: new THREE.Mesh() }))
+  readonly extras = new THREE.Group() // upgrade parts (parts.ts), riding with the body
+  private tyre = { scale: 1, out: 0 }
+  private base?: Float32Array // undented body positions
   private turn = 0 // steering angle at the front wheels, assist included
   private spin = [0, 0] // front and rear wheel angle, rad
   private spinRate = [0, 0] // rad/s
@@ -102,7 +142,7 @@ export class Car {
     const sg = new THREE.PlaneGeometry(2.1, 4.5).rotateX(-Math.PI / 2)
     sg.translate(0, 0.06, 0)
     this.shadow = new THREE.Mesh(sg, ps1Material({ map: textures.shadow, unlit: true, blend: true }))
-    this.mesh.add(this.body)
+    this.mesh.add(this.body, this.extras)
     this.wheels.forEach(({ pivot, mesh }, k) => {
       if (k % 2 === 0) mesh.scale.x = -1 // the wheel mesh faces right; mirror it for the left side
       pivot.add(mesh)
@@ -112,17 +152,63 @@ export class Car {
     this.reset()
   }
 
-  setSpec(spec: CarSpec) {
+  setSpec(spec: CarSpec, fx: Fx = this.fx) {
     this.spec = spec
-    this.p = physics(spec)
+    this.fx = fx
+    this.p = physics(spec, fx)
     const look = this.looks[spec.id]
-    this.body.geometry = look.body
+    if (this.body.geometry !== look.body) this.body.geometry.dispose()
+    this.body.geometry = look.body.clone() // own copy, so dents stay on this car
+    this.base = undefined
     this.body.material = look.material
     this.wheels.forEach(({ pivot, mesh }, k) => {
       pivot.position.fromArray(look.wheels[k])
+      pivot.position.x += Math.sign(look.wheels[k][0]) * this.tyre.out
       mesh.geometry = look.wheel
       mesh.material = look.material
     })
+  }
+
+  // Visible upgrades (D48): ride height, wider tyres pushed out, livery, bolt-on parts.
+  dress(ride: number, tyreScale: number, tyreOut: number, material?: THREE.Material) {
+    this.tyre = { scale: tyreScale, out: tyreOut }
+    const look = this.looks[this.spec.id]
+    this.body.position.y = this.extras.position.y = ride
+    this.body.material = material ?? look.material
+    this.wheels.forEach(({ pivot, mesh }, k) => {
+      pivot.position.x = look.wheels[k][0] + Math.sign(look.wheels[k][0]) * tyreOut
+      mesh.scale.x = (k % 2 === 0 ? -1 : 1) * tyreScale
+      mesh.material = material ?? look.material
+    })
+  }
+
+  // Dent the body around a point (car space, metres): vertices within 0.8 m move inwards, more
+  // the closer they are (D43). undent() restores the body, e.g. after a full repair.
+  dent(lx: number, lz: number, depth: number) {
+    const pos = this.body.geometry.attributes.position as THREE.BufferAttribute
+    this.base ??= Float32Array.from(pos.array as Float32Array)
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), d = Math.hypot(x - lx, z - lz)
+      if (d > 0.8 || y < 0.15) continue
+      const k = depth * (1 - d / 0.8) ** 2, len = Math.hypot(x, z * 0.45) || 1
+      pos.setXYZ(i, x - (x / len) * k, y - k * 0.3, z - ((z * 0.45) / len) * k)
+    }
+    pos.needsUpdate = true
+    this.body.geometry.computeVertexNormals()
+  }
+
+  undent() {
+    if (!this.base) return
+    const pos = this.body.geometry.attributes.position as THREE.BufferAttribute
+    ;(pos.array as Float32Array).set(this.base)
+    pos.needsUpdate = true
+    this.body.geometry.computeVertexNormals()
+  }
+
+  // Bounding half-width of the body, for fitting generic parts.
+  get halfWidth() {
+    this.body.geometry.computeBoundingBox()
+    return this.body.geometry.boundingBox!.max.x
   }
 
   get speed() {
@@ -145,6 +231,27 @@ export class Car {
     this.spinRate = [0, 0]
     this.groundY = this.pos.y
     this.surface = this.track.surface(this.idx, 0)
+    this.punctured = this.wrecked = false
+    this.hbTime = 0
+  }
+
+  private surfaceGrip(name: string) {
+    const p = this.p.surface, w = this.weatherGrip
+    if (SNOWY.has(name)) return p.snow * w.loose
+    if (LOOSE.has(name)) return p.loose * w.loose
+    return p.tarmac * w.tarmac
+  }
+
+  // Damage to the zones (design.md §7), scaled by the car's toughness, upgrades and perks.
+  private harm(body: number, engine: number, susp: number, tyres: number, localX: number, localZ: number, speed: number) {
+    const k = this.p.harm, z = this.p.zoneHarm, d = this.damage
+    const add = { body: body * k * z[0], engine: engine * k * z[1], susp: susp * k * z[2], tyres: tyres * k * z[3] }
+    d.body = Math.min(100, d.body + add.body)
+    d.engine = Math.min(100, d.engine + add.engine)
+    d.susp = Math.min(100, d.susp + add.susp)
+    d.tyres = Math.min(100, d.tyres + add.tyres)
+    if (d.body >= 100) this.wrecked = true
+    this.onDamage?.(add, localX, localZ, speed)
   }
 
   step(dt: number, inp: Input) {
@@ -154,11 +261,16 @@ export class Car {
     const v = -this.vel.x * c + this.vel.y * s // sideways speed, positive to the right
     const speed = Math.hypot(u, v)
     this.surface = this.track.surface(this.idx, this.lateral)
-    const mu = this.surface.mu * p.grip
+    const dmg = this.damage
+    const mu = this.surface.mu * p.grip * this.surfaceGrip(this.surface.name) * (1 - 0.2 * (dmg.tyres / 100)) * (this.punctured ? 0.88 : 1)
 
     // Less lock at speed, plus a gentle counter-steer once the rear slides past ASSIST_FREE (D33).
-    this.steer += clamp(inp.steer - this.steer, -STEER_RATE * dt, STEER_RATE * dt)
+    // A damaged suspension turns in slower and pulls to one side.
+    const rate = p.steerRate * (1 - 0.4 * (dmg.susp / 100))
+    const want = clamp(inp.steer + this.pull * 0.12 * (dmg.susp / 100) * Math.min(1, Math.abs(u) / 10), -1, 1)
+    this.steer += clamp(want - this.steer, -rate * dt, rate * dt)
     const slip = Math.atan2(v - this.yawRate * p.b, Math.max(Math.abs(u), 1))
+    this.slip = Math.abs(u) > 3 ? Math.atan2(v, Math.abs(u)) : 0
     const slide = slip - clamp(slip, -ASSIST_FREE, ASSIST_FREE)
     const delta = clamp((this.steer * MAX_STEER) / (1 + Math.abs(u) / 18) + (u > 3 ? ASSIST * slide : 0), -MAX_STEER, MAX_STEER)
     this.turn = delta
@@ -167,7 +279,8 @@ export class Car {
     const frontShare = clamp(p.front - (this.ax * CG_H) / (G * WHEELBASE), 0.15, 0.85)
     const grounded = this.air ? 0 : 1
     const gripF = mu * frontShare * p.mass * G * grounded
-    const gripR = mu * (1 - frontShare) * p.mass * G * REAR_BIAS * grounded
+    const sliding = Math.abs(this.slip) > 0.12
+    const gripR = mu * (1 - frontShare) * p.mass * G * REAR_BIAS * grounded * (sliding ? 1 + p.slideGrip : 1)
 
     // Automatic gearbox; hold brake at a standstill to reverse.
     this.reversing = inp.brake > 0 && !inp.throttle && u < 0.5
@@ -179,11 +292,16 @@ export class Car {
       this.shift = SHIFT_TIME
     } else if (this.gear > 0 && this.rpm < (inp.throttle > 0.5 ? KICKDOWN : DOWNSHIFT) && wheelRpm * GEARS[this.gear - 1] * FINAL < UPSHIFT - 300) this.gear--
 
+    // Engine damage costs 1% power per 5%, at most 20% (design.md §7).
+    const tf0 = this.track.fwd[this.idx], downhill = this.track.slope[this.idx] * (s * tf0.x + c * tf0.z) < -0.02
+    const kick = this.rpm > p.band ? 1 + p.highRev : 1
+    const extra = (1 + this.boost) * (downhill ? 1 + p.downhill : 1) * (Math.abs(u) < 22 ? 1 + p.exitAccel : 1)
+    const powerNow = p.power * (1 - Math.min(0.2, dmg.engine / 500)) * kick * extra
     let drive = 0
     if (this.reversing) drive = u > -7 ? -inp.brake * REVERSE_F : 0
     else if (!inp.throttle) drive = -ENGINE_BRAKE * dir(u)
     else if (this.shift <= 0 && this.rpm < REDLINE)
-      drive = (inp.throttle * Math.min(p.torque, p.power / (this.rpm * RPM_TO_RAD)) * GEARS[this.gear] * FINAL * 0.9) / WHEEL_R
+      drive = (inp.throttle * Math.min(p.torque * kick * extra, powerNow / (this.rpm * RPM_TO_RAD)) * GEARS[this.gear] * FINAL * 0.9 * p.accel) / WHEEL_R
     if (p.rwd && inp.handbrake) drive = 0 // locked rear wheels
     const brake = this.reversing ? 0 : inp.brake * BRAKE_G * p.mass * G
 
@@ -213,8 +331,17 @@ export class Car {
 
     const front = fxF * sd + fyF * cd
     const tf = this.track.fwd[this.idx], uphill = this.track.slope[this.idx] * (s * tf.x + c * tf.z)
-    const fx = fxF * cd - fyF * sd + fxR - CDA * u * Math.abs(u) - (this.surface.roll * dir(u) + uphill) * p.mass * G * grounded
+    const cda = p.cda * (this.punctured ? 1.6 : 1) / (1 + this.boost) ** 3 / (downhill ? (1 + p.downhill) ** 3 : 1)
+    let fx = fxF * cd - fyF * sd + fxR - cda * u * Math.abs(u) - (this.surface.roll * dir(u) + uphill) * p.mass * G * grounded
     const fy = front + fyR
+    // Drift (AE86 trait, Handbrake hero): while sliding, give back a share of the speed the side
+    // forces take off along the direction of travel.
+    this.hbTime = inp.handbrake ? this.hbTime + dt : 0
+    const giveBack = Math.max(sliding ? p.drift : 0, p.hbHero && inp.handbrake && this.hbTime < 1 ? 1 : 0)
+    if (giveBack > 0 && speed > 5) {
+      const along = (fx * u + fy * v) / speed + cda * speed * speed // tyre forces only
+      if (along < 0) fx -= ((giveBack * along) / speed) * u
+    }
     this.ax += (fx / p.mass - this.ax) * Math.min(1, 8 * dt)
     this.vel.x += ((s * fx - c * fy) / p.mass) * dt
     this.vel.y += ((c * fx + s * fy) / p.mass) * dt
@@ -236,8 +363,10 @@ export class Car {
     this.pos.z += this.vel.y * dt
     for (const off of [BODY_REACH, -BODY_REACH]) {
       const rx = Math.sin(this.heading) * off, rz = Math.cos(this.heading) * off
-      for (const hit of this.track.contacts(this.pos.x + rx, this.pos.z + rz, this.pos.y, BODY_R, this.idx)) this.impulse(rx, rz, hit)
+      for (const hit of this.track.contacts(this.pos.x + rx, this.pos.z + rz, this.pos.y, BODY_R, this.idx)) this.impulse(rx, rz, hit, off, dt)
     }
+    // A puncture wears the suspension until the stage ends (design.md §7).
+    if (this.punctured && speed > 5) this.harm(0, 0, 1.5 * dt, 0, 0, 0, 0)
     const loc = this.track.locate(this.pos.x, this.pos.z, this.idx)
     this.idx = loc.idx
     this.lateral = loc.lateral
@@ -246,7 +375,14 @@ export class Car {
     // On the ground the car rises and falls with the road's slope along its motion.
     const vy = this.vy - G * dt, y = this.pos.y + vy * dt
     const f = this.track.fwd[loc.idx]
+    const wasAir = this.air
     this.air = y > loc.y + 0.05
+    // Hard landings hurt the suspension.
+    if (wasAir && !this.air && this.dmgRules) {
+      const r = this.dmgRules, hard = -vy - r.landing
+      if (hard > 0) this.harm(0, 0, hard * r.landingPct, 0, 0, 0, -vy)
+      this.onLand?.(-vy)
+    }
     this.vy = this.air ? vy : this.track.slope[loc.idx] * (this.vel.x * f.x + this.vel.y * f.z)
     this.pos.y = this.air ? y : loc.y
     this.groundY = loc.y
@@ -255,7 +391,7 @@ export class Car {
 
   // Push the body out of a wall or prop, then bounce and scrape at the contact point r from the
   // centre, so a glancing hit with the nose also turns the car. No damage yet (step 6).
-  private impulse(rx: number, rz: number, h: Contact) {
+  private impulse(rx: number, rz: number, h: Contact, localZ: number, dt: number) {
     const p = this.p
     this.pos.x += h.nx * h.depth
     this.pos.z += h.nz * h.depth
@@ -263,6 +399,19 @@ export class Car {
     const vx = this.vel.x + spin * rz, vz = this.vel.y - spin * rx
     const vn = vx * h.nx + vz * h.nz
     if (vn >= 0) return
+    const r = this.dmgRules
+    if (r) {
+      // Impact damage grows with the square of the closing speed; scraping along costs a little.
+      const eff = Math.max(0, -vn - r.free) * h.harm
+      const fwd = Math.abs(h.nx * Math.sin(this.heading) + h.nz * Math.cos(this.heading)) > 0.6
+      const split = !fwd ? r.side : localZ > 0 ? r.front : r.rear
+      const pct = -vn < p.bullBar ? 0 : r.half * (eff / r.full) ** 2
+      const scrape = Math.abs(vx * -h.nz + vz * h.nx) * dt * 0.03 * h.harm
+      // Contact point in car space (mesh +x is world (cos, -sin) of the heading).
+      const lx = -(h.nx * Math.cos(this.heading) - h.nz * Math.sin(this.heading)) * BODY_R
+      if (pct > 0.05 || scrape > 0) this.harm(pct * split[0] + scrape, pct * split[1], pct * split[2], pct * split[3], lx, localZ, -vn)
+      if (eff > 0 && !this.punctured && Math.random() < (r.puncture[0] + (r.puncture[1] * this.damage.tyres) / 100) * p.puncture * Math.min(1, eff / 10)) this.punctured = true
+    }
     const tx = -h.nz, tz = h.nx
     const an = rz * h.nx - rx * h.nz, at = rz * tx - rx * tz
     const jn = (-(1 + h.bounce) * vn) / (1 / p.mass + (an * an) / p.inertia)

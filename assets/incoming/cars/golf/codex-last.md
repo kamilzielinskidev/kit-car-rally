@@ -1,7 +1,7 @@
-Built the Wolf as a compact three-door hatchback with a short roof, two side windows per side, and a thick C-pillar. [Four-view preview](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/preview.png)
+Finished the Wolf upgrades. The new [preview.png](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/preview.png) replaces the base-car preview and shows all three builds, isolated pods, and the 4× texture contact sheet.
 
-- [Model](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/golf.json) has 494 body triangles and 24 per wheel.
-- The 128 × 128 [livery](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery.png) uses 14 colours. [4× review image](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_x4.png)
-- The transparent [sticker sheet](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_stickers.png) contains 10 abstract emblems. [UV layout and validation notes](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/notes.md)
+- **Liveries** — [L1](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l1.png) ([4×](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l1_x4.png)), [L3](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l3.png) ([4×](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l3_x4.png)), and [L5](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l5.png) ([4×](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l5_x4.png)).
+- **Roof pods** — The 2-, 4-, and 6-lamp meshes use 26, 40, and 54 triangles. [Meshes](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/golf_parts.json) · [Parts atlas](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_parts.png)
+- **Documentation** — I saved the [upgrade notes](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/upgrade_notes.md) separately to preserve the original `notes.md`.
 
-The mesh, UVs, mounts, and image limits passed validation. All images were visually checked for text, digits, and logos. In-game rendering remains unverified.
+Texture dimensions, opacity, palettes, exact 4× scaling, UV bounds, winding, and roof fit passed verification. In-game rendering remains untested.

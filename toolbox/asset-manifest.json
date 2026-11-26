@@ -1205,6 +1205,905 @@
         "technical_checks_passed": false,
         "approved_by": ""
       }
+    },
+    {
+      "id": "hazards",
+      "role": "Road hazard and prop atlas (boar, moose, goat, dog, cow, Vespa, log, hay bale meshes)",
+      "path": "public/textures/hazards.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/hazards/hazards.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "parts",
+      "role": "Generic upgrade part atlas (exhausts, bash bar, cage, plywood armour, flares, mud flaps)",
+      "path": "public/textures/parts.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/parts/parts.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_wolf_parts",
+      "role": "golf unique upgrade part atlas",
+      "path": "public/textures/car_wolf_parts.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/golf/car_wolf_parts.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_wolf_livery_l1",
+      "role": "golf livery, gearbox upgrade level 1",
+      "path": "public/textures/car_wolf_livery_l1.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/golf/car_wolf_livery_l1.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_wolf_livery_l3",
+      "role": "golf livery, gearbox upgrade level 3",
+      "path": "public/textures/car_wolf_livery_l3.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/golf/car_wolf_livery_l3.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_wolf_livery_l5",
+      "role": "golf livery, gearbox upgrade level 5",
+      "path": "public/textures/car_wolf_livery_l5.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/golf/car_wolf_livery_l5.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_civil_parts",
+      "role": "civic unique upgrade part atlas",
+      "path": "public/textures/car_civil_parts.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/civic/car_civil_parts.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_civil_livery_l1",
+      "role": "civic livery, gearbox upgrade level 1",
+      "path": "public/textures/car_civil_livery_l1.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/civic/car_civil_livery_l1.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_civil_livery_l3",
+      "role": "civic livery, gearbox upgrade level 3",
+      "path": "public/textures/car_civil_livery_l3.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/civic/car_civil_livery_l3.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_civil_livery_l5",
+      "role": "civic livery, gearbox upgrade level 5",
+      "path": "public/textures/car_civil_livery_l5.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/civic/car_civil_livery_l5.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_kurolla_parts",
+      "role": "ae86 unique upgrade part atlas",
+      "path": "public/textures/car_kurolla_parts.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/ae86/car_kurolla_parts.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_kurolla_livery_l1",
+      "role": "ae86 livery, gearbox upgrade level 1",
+      "path": "public/textures/car_kurolla_livery_l1.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/ae86/car_kurolla_livery_l1.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_kurolla_livery_l3",
+      "role": "ae86 livery, gearbox upgrade level 3",
+      "path": "public/textures/car_kurolla_livery_l3.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/ae86/car_kurolla_livery_l3.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_kurolla_livery_l5",
+      "role": "ae86 livery, gearbox upgrade level 5",
+      "path": "public/textures/car_kurolla_livery_l5.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/ae86/car_kurolla_livery_l5.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_felicity_parts",
+      "role": "skoda unique upgrade part atlas",
+      "path": "public/textures/car_felicity_parts.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/skoda/car_felicity_parts.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_felicity_livery_l1",
+      "role": "skoda livery, gearbox upgrade level 1",
+      "path": "public/textures/car_felicity_livery_l1.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/skoda/car_felicity_livery_l1.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_felicity_livery_l3",
+      "role": "skoda livery, gearbox upgrade level 3",
+      "path": "public/textures/car_felicity_livery_l3.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/skoda/car_felicity_livery_l3.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "car_felicity_livery_l5",
+      "role": "skoda livery, gearbox upgrade level 5",
+      "path": "public/textures/car_felicity_livery_l5.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/cars/skoda/car_felicity_livery_l5.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_jurgen",
+      "role": "Portrait: jurgen",
+      "path": "public/textures/portrait_jurgen.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_jurgen.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_heike",
+      "role": "Portrait: heike",
+      "path": "public/textures/portrait_heike.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_heike.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_kenji",
+      "role": "Portrait: kenji",
+      "path": "public/textures/portrait_kenji.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_kenji.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_tom",
+      "role": "Portrait: tom",
+      "path": "public/textures/portrait_tom.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_tom.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_yui",
+      "role": "Portrait: yui",
+      "path": "public/textures/portrait_yui.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_yui.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_goro",
+      "role": "Portrait: goro",
+      "path": "public/textures/portrait_goro.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_goro.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_pavel",
+      "role": "Portrait: pavel",
+      "path": "public/textures/portrait_pavel.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_pavel.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_marta",
+      "role": "Portrait: marta",
+      "path": "public/textures/portrait_marta.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_marta.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_rival_italy",
+      "role": "Portrait: rival_italy",
+      "path": "public/textures/portrait_rival_italy.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_rival_italy.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_rival_poland",
+      "role": "Portrait: rival_poland",
+      "path": "public/textures/portrait_rival_poland.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_rival_poland.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_rival_mexico",
+      "role": "Portrait: rival_mexico",
+      "path": "public/textures/portrait_rival_mexico.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_rival_mexico.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_rival_france",
+      "role": "Portrait: rival_france",
+      "path": "public/textures/portrait_rival_france.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_rival_france.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
+    },
+    {
+      "id": "portrait_rival_sweden",
+      "role": "Portrait: rival_sweden",
+      "path": "public/textures/portrait_rival_sweden.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-batch3.md",
+        "file": "assets/incoming/portraits/portrait_rival_sweden.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude (D89 self-approval, user review pending)"
+      }
     }
   ]
 }

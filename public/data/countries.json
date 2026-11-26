@@ -119,7 +119,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Colle d’Oggia"
       },
       {
         "id": "italy-02",
@@ -127,7 +128,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Passo Ghimbegna"
       },
       {
         "id": "italy-03",
@@ -135,7 +137,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Monte Ceppo"
       },
       {
         "id": "italy-04",
@@ -143,7 +146,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Vignai"
       },
       {
         "id": "italy-05",
@@ -151,7 +155,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Perinaldo"
       },
       {
         "id": "italy-06",
@@ -159,7 +164,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Langan"
       },
       {
         "id": "italy-07",
@@ -167,7 +173,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "San Romolo"
       },
       {
         "id": "italy-08",
@@ -175,7 +182,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Pigna"
       },
       {
         "id": "italy-09",
@@ -183,7 +191,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Castel Vittorio"
       },
       {
         "id": "italy-10",
@@ -191,7 +200,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Molini"
       },
       {
         "id": "italy-11",
@@ -199,7 +209,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Corte"
       },
       {
         "id": "italy-12",
@@ -207,7 +218,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Badalucco"
       }
     ]
   },
@@ -333,7 +345,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Mikołajki"
       },
       {
         "id": "poland-02",
@@ -341,7 +354,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Gołdap"
       },
       {
         "id": "poland-03",
@@ -349,7 +363,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Wiżajny"
       },
       {
         "id": "poland-04",
@@ -357,7 +372,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Kruklanki"
       },
       {
         "id": "poland-05",
@@ -365,7 +381,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Banie Mazurskie"
       },
       {
         "id": "poland-06",
@@ -373,7 +390,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Rogajny"
       },
       {
         "id": "poland-07",
@@ -381,7 +399,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Żytkiejmy"
       },
       {
         "id": "poland-08",
@@ -389,7 +408,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Botkuny"
       },
       {
         "id": "poland-09",
@@ -397,7 +417,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Jeziorowskie"
       },
       {
         "id": "poland-10",
@@ -405,7 +426,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Pluszkiejmy"
       },
       {
         "id": "poland-11",
@@ -413,7 +435,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Dubeninki"
       },
       {
         "id": "poland-12",
@@ -421,7 +444,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Budwiecie"
       }
     ]
   },
@@ -543,7 +567,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Ibarrilla"
       },
       {
         "id": "mexico-02",
@@ -551,7 +576,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "El Brinco"
       },
       {
         "id": "mexico-03",
@@ -559,7 +585,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Las Minas"
       },
       {
         "id": "mexico-04",
@@ -567,7 +594,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Alfaro"
       },
       {
         "id": "mexico-05",
@@ -575,7 +603,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Duarte"
       },
       {
         "id": "mexico-06",
@@ -583,7 +612,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Santa Rosa"
       },
       {
         "id": "mexico-07",
@@ -591,7 +621,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Derramadero"
       },
       {
         "id": "mexico-08",
@@ -599,7 +630,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Ortega"
       },
       {
         "id": "mexico-09",
@@ -607,7 +639,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Otomí"
       },
       {
         "id": "mexico-10",
@@ -615,7 +648,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Cubilete"
       },
       {
         "id": "mexico-11",
@@ -623,7 +657,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Sauz de Armenta"
       },
       {
         "id": "mexico-12",
@@ -631,7 +666,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "La Esperanza"
       }
     ]
   },
@@ -766,7 +802,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Col des Garcinets"
       },
       {
         "id": "france-02",
@@ -774,7 +811,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Bayons"
       },
       {
         "id": "france-03",
@@ -782,7 +820,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Selonnet"
       },
       {
         "id": "france-04",
@@ -790,7 +829,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Montclar"
       },
       {
         "id": "france-05",
@@ -798,7 +838,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Faucon"
       },
       {
         "id": "france-06",
@@ -806,7 +847,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Embrun"
       },
       {
         "id": "france-07",
@@ -814,7 +856,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Réallon"
       },
       {
         "id": "france-08",
@@ -822,7 +865,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Turriers"
       },
       {
         "id": "france-09",
@@ -830,7 +874,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Le Sauze"
       },
       {
         "id": "france-10",
@@ -838,7 +883,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Ubaye"
       },
       {
         "id": "france-11",
@@ -846,7 +892,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Prads"
       },
       {
         "id": "france-12",
@@ -854,7 +901,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Chorges"
       }
     ]
   },
@@ -990,7 +1038,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Torsby"
       },
       {
         "id": "sweden-02",
@@ -998,7 +1047,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Hagfors"
       },
       {
         "id": "sweden-03",
@@ -1006,7 +1056,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Ransby"
       },
       {
         "id": "sweden-04",
@@ -1014,7 +1065,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Likenäs"
       },
       {
         "id": "sweden-05",
@@ -1022,7 +1074,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Sälje"
       },
       {
         "id": "sweden-06",
@@ -1030,7 +1083,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Kölsjön"
       },
       {
         "id": "sweden-07",
@@ -1038,7 +1092,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Fredriksberg"
       },
       {
         "id": "sweden-08",
@@ -1046,7 +1101,8 @@
         "time": [
           65,
           80
-        ]
+        ],
+        "name": "Ekshärad"
       },
       {
         "id": "sweden-09",
@@ -1054,7 +1110,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Höljes"
       },
       {
         "id": "sweden-10",
@@ -1062,7 +1119,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Lesjöfors"
       },
       {
         "id": "sweden-11",
@@ -1070,7 +1128,8 @@
         "time": [
           100,
           112
-        ]
+        ],
+        "name": "Rådom"
       },
       {
         "id": "sweden-12",
@@ -1078,7 +1137,8 @@
         "time": [
           80,
           100
-        ]
+        ],
+        "name": "Brattfors"
       }
     ]
   }

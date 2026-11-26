@@ -10,13 +10,16 @@
     "stages": "node toolbox/gen-stages.mjs",
     "cars": "node toolbox/import-cars.mjs",
     "textures": "node toolbox/textures.mjs",
-    "tracks": "node toolbox/gen-tracks.mjs"
+    "tracks": "node toolbox/gen-tracks.mjs",
+    "autopilot": "node toolbox/autopilot.mjs",
+    "models": "node toolbox/import-models.mjs"
   },
   "dependencies": {
     "three": "0.187.0"
   },
   "devDependencies": {
     "@types/three": "0.187.0",
+    "playwright-core": "1.56.1",
     "typescript": "7.0.2",
     "vite": "8.3.8"
   }

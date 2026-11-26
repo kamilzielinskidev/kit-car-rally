@@ -630,3 +630,15 @@ function structures(road: Road, index: RoadIndex): Stage['structures'] {
   }
   return out.sort((x, y) => x[1] - y[1])
 }
+
+// Reference pace along a stored stage (used by the game for split times and the top-speed target):
+// time from the start line at every sample, and the fastest reference speed, m/s.
+export function pace(st: Stage, c: Country) {
+  const road = sampleRoad(st.points, st.width, st.length)
+  const mu = SURFACES[c.surface].mu * REF.grip
+  const { v, to } = drive(road, st, c, mu)
+  const t = new Float32Array(road.pts.length)
+  for (let i = RUN; i < to; i++) t[i + 1] = t[i] + legTime(v, i)
+  for (let i = to + 1; i < t.length; i++) t[i] = t[to]
+  return { t, vmax: Math.max(...v.slice(RUN, to)), start: RUN, finish: to }
+}

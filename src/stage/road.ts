@@ -58,7 +58,7 @@ export type Country = {
     light?: { dir: number[]; color: number[]; ambient: number[] }
     tree2Height?: number // second tree card's height as a share of the first (default 0.6)
   }
-  stages: { id: string; seed: number; time: [number, number] }[] // target reference time range, s
+  stages: { id: string; name: string; seed: number; time: [number, number] }[] // name: a village or pass nearby; time: target reference time range, s
 }
 
 export type Mod = 'long' | 'tightens' | 'opens' | 'into' | "don't cut" | 'crest' | 'jump' | 'bridge' | 'tunnel' | 'Caution!'

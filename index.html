@@ -3,32 +3,36 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#101828" />
     <title>Kit Car Rally</title>
-    <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-      canvas { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-      #stats { position: fixed; top: max(6px, env(safe-area-inset-top)); left: max(6px, env(safe-area-inset-left)); font: 11px/1.35 ui-monospace, Menlo, monospace; color: #fff; background: rgba(0, 0, 0, 0.55); padding: 4px 6px; white-space: pre; pointer-events: none; }
-      #notes { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font: bold 22px/1.2 ui-monospace, Menlo, monospace; color: #fff; text-shadow: 2px 2px 0 #000; white-space: pre; pointer-events: none; }
-      #map { position: fixed; inset: auto; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); width: min(256px, 45vh); height: min(256px, 45vh); image-rendering: pixelated; background: rgba(0, 0, 0, 0.35); pointer-events: none; }
-      #steer { position: fixed; left: 0; top: 0; bottom: 0; width: 50%; }
-      #thumb { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35); visibility: hidden; }
-      .btn { position: fixed; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.18); border: 2px solid rgba(255, 255, 255, 0.4); color: rgba(255, 255, 255, 0.85); font: bold 13px sans-serif; }
-      .btn.on { background: rgba(255, 255, 255, 0.45); }
-      #gas { width: 120px; height: 120px; right: calc(env(safe-area-inset-right) + 24px); bottom: calc(env(safe-area-inset-bottom) + 24px); }
-      #brake { width: 72px; height: 72px; right: calc(env(safe-area-inset-right) + 100px); bottom: calc(env(safe-area-inset-bottom) + 156px); }
-      #hand { width: 72px; height: 72px; right: calc(env(safe-area-inset-right) + 16px); bottom: calc(env(safe-area-inset-bottom) + 156px); }
-      @media (pointer: fine) { .touch { display: none; } }
-    </style>
   </head>
   <body>
     <canvas></canvas>
-    <div id="stats"></div>
-    <div id="notes"></div>
-    <canvas id="map"></canvas>
+    <div id="loading">Kit Car Rally</div>
+    <div id="ui" hidden></div>
+    <div id="hud" hidden>
+      <div class="tl">
+        <div id="h-clock">0:00.0</div>
+        <div class="split"><span data-t="hud.leader">Leader</span><b id="h-split-l"></b></div>
+        <div class="split"><span data-t="hud.rival">Rival</span><b id="h-split-r"></b></div>
+      </div>
+      <div id="h-notes"></div>
+      <div class="tr">
+        <div id="h-pos">P-</div>
+        <div id="h-dmg"></div>
+        <canvas id="map"></canvas>
+      </div>
+      <div class="bc"><span id="h-speed">0</span><small>km/h</small><span id="h-gear">1</span></div>
+      <div id="h-count"></div>
+      <div id="h-msg" hidden></div>
+      <button id="pause" aria-label="Pause">II</button>
+    </div>
     <div class="touch" id="steer"><div id="thumb"></div></div>
-    <div class="touch btn" id="gas">GAS</div>
-    <div class="touch btn" id="brake">BRAKE</div>
-    <div class="touch btn" id="hand">HAND</div>
+    <div class="touch btn" id="gas" data-t="touch.gas">GAS</div>
+    <div class="touch btn" id="brake" data-t="touch.brake">BRAKE</div>
+    <div class="touch btn" id="hand" data-t="touch.hand">HAND</div>
+    <pre id="stats" hidden></pre>
+    <div id="rotate"><span>⟳</span><p data-t="rotate">Turn your phone sideways</p></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

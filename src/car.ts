@@ -128,6 +128,7 @@ export class Car {
   private lookId = ''
   private stuckS = 0
   rand = Math.random // the stage session seeds it from the run seed, so punctures repeat with the run
+  blink = 0 // s left of blinking after being put back on the road (D119)
   private ax = 0 // smoothed longitudinal acceleration, drives weight transfer
   private shift = 0
   readonly mesh = new THREE.Group()
@@ -238,7 +239,7 @@ export class Car {
     this.spinRate = [0, 0]
     this.groundY = this.pos.y
     this.surface = this.track.surface(this.idx, 0)
-    this.hbTime = this.stuckTime = 0
+    this.hbTime = this.stuckTime = this.blink = 0
   }
 
   private surfaceGrip(name: string) {
@@ -261,6 +262,7 @@ export class Car {
   }
 
   step(dt: number, inp: Input) {
+    if (this.blink > 0) this.blink -= dt
     const p = this.p
     const s = Math.sin(this.heading), c = Math.cos(this.heading)
     const u = this.vel.x * s + this.vel.y * c // forward speed
@@ -399,7 +401,10 @@ export class Car {
       this.stuckTime = 0
       this.stuckS = this.s
     } else this.stuckTime += dt
-    if (Math.abs(this.lateral) > 16 || this.stuckTime > 3 || this.track.inCrowd(this.idx, this.s, this.lateral)) this.reset()
+    if (Math.abs(this.lateral) > 16 || this.stuckTime > 3 || this.track.inCrowd(this.idx, this.s, this.lateral)) {
+      this.reset()
+      this.blink = 1.5
+    }
   }
 
   // Push the body out of a wall or prop, then bounce and scrape at the contact point r from the
@@ -438,6 +443,7 @@ export class Car {
   sync() {
     const s = Math.sin(this.heading), c = Math.cos(this.heading), f = this.track.fwd[this.idx]
     const g = this.air ? this.vy / Math.max(this.speed, 1) : this.track.slope[this.idx] * (s * f.x + c * f.z)
+    this.mesh.visible = this.blink <= 0 || Math.floor(this.blink * 8) % 2 === 1 // off and on, 4 times a second
     this.mesh.position.copy(this.pos)
     this.mesh.lookAt(this.pos.x + s, this.pos.y + g, this.pos.z + c)
     this.shadow.position.set(this.pos.x, this.groundY, this.pos.z)

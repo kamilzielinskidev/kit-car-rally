@@ -30,6 +30,7 @@ export class Garage implements Mode {
     w.renderer.setClearColor(w.sky.apply(country ?? ({ id: 'garage' } as Country), 'day', 'dry'))
     shared.uHeadOn.value = 0
     this.car.mesh.position.set(0, 0, 0)
+    this.car.mesh.visible = true // a stage can end mid-blink (D119)
     this.car.shadow.position.set(0, 0.01, 0)
     w.mode = this
   }

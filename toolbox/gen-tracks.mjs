@@ -14,8 +14,13 @@ const TRACKS = [
   ['guanajuatito', 'Guanajuatito', 'mexico', 10, 3], ['saint-leger', 'Saint-Léger-les-Mélèzes', 'france', 10, 3], ['syssleback', 'Sysslebäck', 'sweden', 10, 3],
 ]
 // Field leader's pace as a share of the stage reference time (D37: the reference is at upgrade level 0),
-// per recommended level. *tune* (step 9)
-const PACE = [1, 0.97, 0.945, 0.92]
+// per recommended level. Set in step 9 from the autopilot (D97): a decent phone player (the "good"
+// autopilot plus 6% for touch steering) at the recommended level drives about 3% under the leader,
+// which is around the rival, so a podium needs a clean run.
+const PACE = [1.142, 1.125, 1.11, 1.095]
+// The reference (an ideal grip-limited lap) sits closer to what a driver can do in some countries than
+// others: snow is harder to drive near the limit. Measured with the autopilot in step 9.
+const COUNTRY_PACE = { italy: 0.99, poland: 1, mexico: 0.995, france: 0.995, sweden: 1.017 }
 // Field of 9 (design.md §5): the leader at the track's pace, the slowest about 12% behind. The rival is
 // the third fastest, so beating the rival over the run is about a podium (D58).
 const SKILL = [1, 1.012, 1.025, 1.04, 1.055, 1.07, 1.085, 1.1, 1.12]
@@ -120,7 +125,7 @@ const tracks = TRACKS.map(([id, name, country, rows, level], k) => {
   if (new Set(nodes.map((n) => `${n.stage}${n.rev}`)).size !== nodes.length) problems.push(`${id}: a stage variant repeats`)
   if (map.slice(0, -1).some((row) => row.some((n) => !n.next.length))) problems.push(`${id}: dead end`)
   console.log(`${String(k + 1).padStart(2)} ${name.padEnd(24)} rows ${rows}  nodes ${nodes.length}  ${map.map((row) => row.map((n) => n.type[0]).join('')).join(' ')}`)
-  return { id, no: k + 1, name, country, rows, level, pace: PACE[level], rival: RIVAL, field, map }
+  return { id, no: k + 1, name, country, rows, level, pace: Math.round(PACE[level] * COUNTRY_PACE[country] * 1000) / 1000, rival: RIVAL, field, map }
 })
 
 if (problems.length) {

@@ -10,7 +10,7 @@
   "freeRepair": 20,
   "failBill": 0.1,
   "lastChance": 1.5,
-  "heroic": [{ "pace": 1, "money": 1 }, { "pace": 0.97, "money": 1.5 }, { "pace": 0.94, "money": 2 }, { "pace": 0.91, "money": 3 }],
+  "heroic": [{ "pace": 1, "money": 1 }, { "pace": 0.98, "money": 1.5 }, { "pace": 0.96, "money": 2 }, { "pace": 0.94, "money": 3 }],
   "heroicLevel": [null, 4, 4.5, 5],
   "fieldNoise": 0.015,
   "offer": { "targetTime": 1.03, "topSpeed": 0.9, "driftPerKm": 60, "devilWeight": 0.35, "carWeight": 1.3 },
@@ -31,8 +31,8 @@
   "damage": { "free": 3, "full": 22, "half": 50, "front": [1, 0.5, 0.2, 0.1], "rear": [1, 0.15, 0.2, 0.1], "side": [1, 0.05, 0.5, 0.3], "landing": 6, "landingPct": 4, "puncture": [0.02, 0.3] },
   "upgrades": {
     "lines": ["engine", "gearbox", "suspension", "tyres", "body"],
-    "price": [1800, 2880, 4610, 7370, 11800],
-    "uniquePrice": [3000, 4800, 7680],
+    "price": [3240, 5180, 8300, 13270, 21240],
+    "uniquePrice": [5400, 8640, 13820],
     "fx": {
       "engine": ["power", [0.05, 0.04, 0.03, 0.025, 0.02]],
       "gearbox": ["accel", [0.04, 0.03, 0.025, 0.02, 0.015]],

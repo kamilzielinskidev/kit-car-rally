@@ -22,6 +22,7 @@ export class Autopilot {
   private plan: Float32Array
   private stuck = 0
   private reverse = 0
+  private back = 0 // steering while backing out: opposite of the way the nose must swing
   private wobble = 0
   private seed = 1
 
@@ -61,7 +62,7 @@ export class Autopilot {
     const v = car.speed
     if (this.reverse > 0) {
       this.reverse -= dt
-      return { steer: 0, throttle: 0, brake: 1, handbrake: false }
+      return { steer: this.back, throttle: 0, brake: 1, handbrake: false }
     }
     const look = Math.min(22, Math.max(6, 4 + 0.5 * v))
     const ti = Math.min(n - 1, car.idx + Math.round(look / STEP))
@@ -81,7 +82,8 @@ export class Autopilot {
     this.stuck = v < 1 && throttle ? this.stuck + dt : 0
     if (this.stuck > 1.5) {
       this.stuck = 0
-      this.reverse = 1.2
+      this.reverse = 1.8
+      this.back = -Math.sign(steer || 1)
     }
     return { steer, throttle, brake, handbrake: false }
   }

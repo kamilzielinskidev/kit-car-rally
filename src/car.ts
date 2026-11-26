@@ -124,6 +124,7 @@ export class Car {
   onDamage?: (zone: Damage, localX: number, localZ: number, speed: number) => void
   onLand?: (vy: number) => void
   private hbTime = 0
+  private stuckTime = 0
   private ax = 0 // smoothed longitudinal acceleration, drives weight transfer
   private shift = 0
   readonly mesh = new THREE.Group()
@@ -232,7 +233,7 @@ export class Car {
     this.groundY = this.pos.y
     this.surface = this.track.surface(this.idx, 0)
     this.punctured = this.wrecked = false
-    this.hbTime = 0
+    this.hbTime = this.stuckTime = 0
   }
 
   private surfaceGrip(name: string) {
@@ -386,7 +387,10 @@ export class Car {
     this.vy = this.air ? vy : this.track.slope[loc.idx] * (this.vel.x * f.x + this.vel.y * f.z)
     this.pos.y = this.air ? y : loc.y
     this.groundY = loc.y
-    if (Math.abs(this.lateral) > 16) this.reset()
+    // Off the road: too far out, or wedged between trees and not moving for 3 s → back on the road.
+    const off = Math.abs(this.lateral) > this.track.half[this.idx] + 1.5
+    this.stuckTime = off && speed < 1.5 && (inp.throttle > 0 || inp.brake > 0) ? this.stuckTime + dt : 0
+    if (Math.abs(this.lateral) > 16 || this.stuckTime > 3) this.reset()
   }
 
   // Push the body out of a wall or prop, then bounce and scrape at the contact point r from the

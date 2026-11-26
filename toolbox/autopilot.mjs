@@ -3,6 +3,8 @@
 // damage per stage, money per run, podiums. A measuring tool, not a test suite (D6).
 // Run: npm run autopilot -- stages [car] [skill]      every stage variant, one car (default all)
 //      npm run autopilot -- runs <car> <skill> <level>  every track once at that upgrade level
+//      npm run autopilot -- career <car> <skill> <touch> a whole normal campaign: retry until a podium,
+//      spend the wallet on the cheapest upgrade after every run; touch = time penalty for phone steering
 import fs from 'node:fs'
 import { createServer } from 'vite'
 import * as THREE from 'three'
@@ -86,30 +88,64 @@ if (mode === 'stages') {
   }
 }
 
+// One run with the autopilot; perks: the first offer that is not a devil's deal.
+function playRun(run, def, skill, touch = 1) {
+  const country = countries.find((c) => c.id === run.track.country)
+  while (!run.done) {
+    const can = run.choices()
+    run.pick(can[(run.row * 7 + run.seed) % can.length])
+    const base = stages.get(run.node.stage), stage = run.node.rev ? reversed(base) : base
+    const r = drive(stage, country, def, run.fx(), skill, run.damage, run.conditions.weather)
+    const res = { time: r.time * touch - (run.fx().startBonus ?? 0), top: r.top, drift: r.drift, smoke: 0, damage: r.damage, wrecked: r.wrecked, retired: false }
+    run.finish(res, pace(stage, country).vmax)
+    if (run.done) break
+    run.service()
+    const offers = run.offers()
+    run.take(offers.find((id) => perks.find((p) => p.id === id).kind !== 'devil') ?? offers[0])
+  }
+  return run.end()
+}
+
+if (mode === 'career') {
+  const [carId = 'golf', skill = 'good', touchArg = '1.04'] = args
+  const def = cars.find((c) => c.id === carId), touch = Number(touchArg)
+  let save = newCar(), k = 0, runs = 0, fails = 0, earned = 0, seed = 1
+  const lines = [...rules.upgrades.lines, 'unique']
+  const price = (l) => (l === 'unique' ? rules.upgrades.uniquePrice : rules.upgrades.price)[save.up[l]]
+  const avg = () => (rules.upgrades.lines.reduce((a, l) => a + save.up[l], 0) / 5).toFixed(1)
+  while (k < tracks.length && runs < 120) {
+    const tr = tracks[k]
+    const run = new Run(data, tr, def, structuredClone(save), 0, seed++)
+    const end = playRun(run, def, skill, touch)
+    save = run.save
+    runs++
+    earned += Math.max(0, end.banked)
+    if (end.failed) fails++
+    console.log(`${String(tr.no).padStart(2)} ${tr.name.padEnd(24)} ${end.failed ? `FAILED (${end.failed})`.padEnd(14) : `P${end.position}`.padEnd(14)} banked $${String(end.banked).padStart(6)}  wallet $${save.wallet}  level ${avg()} (rec ${tr.level})`)
+    if (end.podium) k++
+    // Spend: cheapest affordable upgrade first, until nothing fits.
+    for (;;) {
+      const options = lines.filter((l) => save.up[l] < (l === 'unique' ? 3 : 5) && price(l) <= save.wallet).sort((a, b) => price(a) - price(b))
+      if (!options.length) break
+      save.wallet -= price(options[0])
+      save.up[options[0]]++
+    }
+  }
+  console.log(`${def.name} ${skill} ×${touch}: ${k}/15 tracks beaten in ${runs} runs (${fails} failed), $${earned} earned, final level ${avg()}, unique ${save.up.unique}`)
+}
+
 if (mode === 'runs') {
-  const [carId = 'golf', skill = 'good', level = '0', tierArg = '0'] = args
-  const def = cars.find((c) => c.id === carId), lv = Number(level), tier = Number(tierArg)
+  const [carId = 'golf', skill = 'good', level = '0', tierArg = '0', touchArg = '1'] = args
+  const def = cars.find((c) => c.id === carId), lv = Number(level), tier = Number(tierArg), touch = Number(touchArg)
   const save = { ...newCar(), up: { engine: lv, gearbox: lv, suspension: lv, tyres: lv, body: lv, unique: Math.min(3, lv) } }
   let total = 0, podiums = 0
   for (const tr of tracks) {
-    const country = countries.find((c) => c.id === tr.country)
     const run = new Run(data, tr, def, structuredClone(save), tier, 1000 + tr.no)
-    while (!run.done) {
-      const can = run.choices()
-      run.pick(can[run.row % can.length])
-      const base = stages.get(run.node.stage), stage = run.node.rev ? reversed(base) : base
-      const r = drive(stage, country, def, run.fx(), skill, run.damage, run.conditions.weather)
-      const res = { time: r.time - (run.fx().startBonus ?? 0), top: r.top, drift: r.drift, smoke: 0, damage: r.damage, wrecked: r.wrecked, retired: false }
-      run.finish(res, pace(stage, country).vmax)
-      if (run.done) break
-      run.service()
-      run.take(run.offers()[0])
-    }
-    const end = run.end()
+    const end = playRun(run, def, skill, touch)
     total += end.banked
     if (end.podium) podiums++
     console.log(`${String(tr.no).padStart(2)} ${tr.name.padEnd(24)} ${end.failed ? `FAILED (${end.failed})` : `P${end.position}`}  banked $${end.banked}  repairs $${Math.round(run.repairSpend)}`)
   }
-  console.log(`${def.name} ${skill} level ${lv} tier ${tier}: ${podiums}/15 podiums, $${total} banked`)
+  console.log(`${def.name} ${skill} level ${lv} tier ${tier} ×${touch}: ${podiums}/15 podiums, $${total} banked`)
 }
 await server.close()

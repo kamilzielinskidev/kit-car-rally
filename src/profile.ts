@@ -1,22 +1,24 @@
 import type { Line } from './data'
+import type { RaceSave } from './session'
 
 // Profile saved on the device (D38): IndexedDB plus a request for persistent storage. Written when a
-// run ends, after a garage purchase and when settings change; never mid-run (D51).
+// race ends, after a garage purchase, when settings change and at every split of a race (D129).
 
 export type TrackSave = { beaten: boolean; heroic: number; best: number }
 export type CarSave = {
   wallet: number
   up: Record<Line | 'unique', number>
   tracks: Record<string, TrackSave>
-  pb: Record<string, number> // stage variant → best time, s
+  pb: Record<string, number> // track → best time, s
   runs: number
+  shop: Record<string, number> // permanent shop perk → level (D125)
 }
 export type Settings = { lang: 'en' | 'pl'; music: number; sfx: number; vibration: boolean }
-export type Profile = { v: 1; cars: Record<string, CarSave>; settings: Settings; tips: string[] }
+export type Profile = { v: 1; cars: Record<string, CarSave>; settings: Settings; tips: string[]; race?: RaceSave }
 
 const DB = 'kit-car-rally', STORE = 'save', KEY = 'profile'
 
-export const newCar = (): CarSave => ({ wallet: 0, up: { engine: 0, gearbox: 0, suspension: 0, tyres: 0, body: 0, unique: 0 }, tracks: {}, pb: {}, runs: 0 })
+export const newCar = (): CarSave => ({ wallet: 0, up: { engine: 0, gearbox: 0, suspension: 0, tyres: 0, body: 0, unique: 0 }, tracks: {}, pb: {}, runs: 0, shop: {} })
 
 export function newProfile(): Profile {
   const lang = navigator.language?.toLowerCase().startsWith('pl') ? 'pl' : 'en'
@@ -61,4 +63,8 @@ export async function saveProfile(p: Profile) {
   }
 }
 
-export const carSave = (p: Profile, id: string) => (p.cars[id] ??= newCar())
+export function carSave(p: Profile, id: string) {
+  const c = (p.cars[id] ??= newCar())
+  c.shop ??= {} // saves from before the shop
+  return c
+}

@@ -88,7 +88,7 @@ function physics(s: CarSpec, fx: Fx) {
     harm: (1.25 - 0.1 * s.toughness) / (1 + f('toughness')),
     zoneHarm: [1 + f('dmgBody'), 1 + f('dmgEngine'), 1 + f('dmgSusp'), 1 + f('dmgTyre')],
     bullBar: f('bullBar'),
-    puncture: 1 + f('puncture'),
+    puncture: Math.max(0, 1 + f('puncture')),
     surface: { tarmac: 1 + f('gripTarmac'), loose: 1 + f('gripLoose'), snow: 1 + f('gripSnow') },
   }
 }

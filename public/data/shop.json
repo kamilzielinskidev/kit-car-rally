@@ -1,0 +1,11 @@
+[
+  { "id": "fourth-card", "price": [9000], "per": 1 },
+  { "id": "reroll", "price": [3500, 7000, 14000], "per": 1 },
+  { "id": "lucky-draw", "price": [4500, 9000, 18000], "per": 0.5 },
+  { "id": "pit-crew", "price": [5000, 10000, 20000], "per": 2 },
+  { "id": "head-start", "price": [6000, 14000], "per": 1 },
+  { "id": "sponsor-deal", "price": [4000, 8000, 16000], "per": 0.1 },
+  { "id": "puncture-proof", "price": [3000, 7000], "per": 0.3 },
+  { "id": "seasoned-co-driver", "price": [8000], "per": 1 },
+  { "id": "insurance", "price": [25000], "per": 1 }
+]

@@ -31,7 +31,7 @@ const game = new Game(world, data, profile, looks, models, maps)
 const q = new URLSearchParams(location.search)
 game.auto = q.get('autopilot') ?? undefined
 if (q.has('dev')) Object.assign(window, { game }) // browser checks poke at the flow
-if (q.get('stage')) game.dev(q)
+if (q.get('race')) void game.dev(q)
 else game.title()
 
 addEventListener('click', (e) => (e.target as HTMLElement).closest('button') && audio.sfx('click'), true)

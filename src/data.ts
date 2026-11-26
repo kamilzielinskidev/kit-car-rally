@@ -1,18 +1,31 @@
 import type { CarSpec } from './car'
-import type { Country, Stage } from './stage/road'
+import type { Country, Stage, SurfaceId } from './stage/road'
 
-// Runtime data files (D4): cars, countries, stages, route maps, perks and the tuning rules.
+// Runtime data files (D4): cars, countries, tracks, cards, the permanent shop and the tuning rules;
+// a race's road is fetched when the race starts (D120).
 
 export type Fx = Record<string, number>
 export type Trigger = 'clean' | 'speed' | 'drift' | 'thrift'
 export type CarDef = CarSpec & { stars: number; crew: [string, string]; trait: Fx; trigger: Trigger; unique: Fx[] }
 
-export type NodeType = 'stage' | 'shakedown' | 'bet' | 'voucher' | 'power'
-export type MapNode = { stage: string; rev: boolean; type: NodeType; next: number[] }
 export type Driver = { name: string; nat: string; skill: number }
-export type TrackDef = { id: string; no: number; name: string; country: string; rows: number; level: number; pace: number; rival: number; field: Driver[]; map: MapNode[][] }
+export type TrackDef = { id: string; no: number; name: string; country: string; road: string; level: number; pace: number; rival: number; field: Driver[] }
 
-export type Perk = { id: string; kind: string; dur: number | 'run' | 'once' | 'service'; fx: Fx; night?: boolean }
+// A card picked while driving (D122): fx for this race, scaled by its level (picking it again), or an
+// instant repair. kind: shared, devil, repair or a car id; surface/countries/night: where it is offered.
+export type Card = {
+  id: string
+  kind: string
+  rarity: 1 | 2 | 3
+  fx?: Fx
+  repair?: Partial<Record<'body' | 'engine' | 'susp' | 'tyres' | 'puncture', number>>
+  max?: number // highest level (default 3)
+  night?: boolean
+  surface?: SurfaceId[]
+  countries?: string[]
+}
+// A permanent shop perk (D125): price per level; `per` is its effect per level.
+export type ShopPerk = { id: string; price: number[]; per: number }
 
 export type Weather = 'dry' | 'damp' | 'rain' | 'fog' | 'snow'
 export type Rules = {
@@ -21,15 +34,12 @@ export type Rules = {
   podiumBonus: number[]
   rivalBonus: number
   pbBonus: number
-  bet: { within: number; win: number; lose: number }
-  repairPerPct: number
-  freeRepair: number
-  failBill: number
-  lastChance: number
+  finishMoney: number // the finish pays the position money × this
+  cleanBonus: number // per split without new damage
   heroic: { pace: number; money: number }[]
   heroicLevel: (number | null)[]
   fieldNoise: number
-  offer: { targetTime: number; topSpeed: number; driftPerKm: number; devilWeight: number; carWeight: number }
+  cards: { level: number[]; rarity: [number[], number[]]; devilWeight: number; carWeight: number; repairWeight: number }
   weather: {
     kinds: Weather[]
     grip: Record<Weather, number>
@@ -37,7 +47,7 @@ export type Rules = {
     field: Record<Weather, number>
     odds: Record<string, Partial<Record<Weather, number>>>
   }
-  eventChance: number
+  events: [number, number] // road events per race
   damage: { free: number; full: number; half: number; front: number[]; rear: number[]; side: number[]; landing: number; landingPct: number; puncture: [number, number] }
   upgrades: { lines: Line[]; price: number[]; uniquePrice: number[]; fx: Record<Line, [string, number[]]> }
 }
@@ -46,10 +56,11 @@ export type Line = 'engine' | 'gearbox' | 'suspension' | 'tyres' | 'body'
 export type Data = {
   cars: CarDef[]
   countries: Country[]
-  stages: Map<string, Stage>
   tracks: TrackDef[]
-  perks: Perk[]
+  cards: Card[]
+  shop: ShopPerk[]
   rules: Rules
+  roads: Map<string, Stage> // fetched ones
 }
 
 const json = async <T>(url: string): Promise<T> => {
@@ -59,15 +70,19 @@ const json = async <T>(url: string): Promise<T> => {
 }
 
 export async function loadData(): Promise<Data> {
-  const [cars, countries, tracks, perks, rules] = await Promise.all([
+  const [cars, countries, tracks, cards, shop, rules] = await Promise.all([
     json<CarDef[]>('data/cars.json'),
     json<Country[]>('data/countries.json'),
     json<TrackDef[]>('data/tracks.json'),
-    json<Perk[]>('data/perks.json'),
+    json<Card[]>('data/cards.json'),
+    json<ShopPerk[]>('data/shop.json'),
     json<Rules>('data/rules.json'),
   ])
-  const stages = new Map((await Promise.all(countries.map((c) => json<Stage[]>(`data/stages/${c.id}.json`)))).flat().map((s) => [s.id, s]))
-  return { cars, countries, stages, tracks, perks, rules }
+  return { cars, countries, tracks, cards, shop, rules, roads: new Map() }
 }
 
-export const variantKey = (stage: string, rev: boolean) => `${stage}${rev ? 'r' : 'f'}`
+export async function loadRoad(data: Data, id: string): Promise<Stage> {
+  let road = data.roads.get(id)
+  if (!road) data.roads.set(id, (road = await json<Stage>(`data/roads/${id}.json`)))
+  return road
+}

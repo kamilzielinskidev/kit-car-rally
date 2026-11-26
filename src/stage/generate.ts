@@ -23,7 +23,7 @@ const TRIES = 80
 const DEG = Math.PI / 180
 
 type Rand = () => number
-type Def = Country['stages'][number]
+type Def = { id: string; name: string; seed: number; time: [number, number] } // one stage-like sector: target reference time range, s
 type Corner = { i: number; e: number; dir: number; grade: number; span: number[] } // samples i..e; dir -1 left, 1 right
 type Section = { to: number; t: number } // until path metre `to`; intensity 0 flowing … 1 hardest
 type Layout = { pts: number[][]; width: number[]; pieces: Stage['pieces']; water: [number, number][] }

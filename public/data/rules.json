@@ -1,19 +1,16 @@
 {
-  "note": "Run, money, damage and upgrade numbers (design.md §5–§10). All tune (step 9).",
+  "note": "Race, money, cards, damage and upgrade numbers (design.md §5–§10, D120–D126). All tune.",
   "positionMoney": [450, 400, 360, 300, 250, 210, 180, 160, 140, 120],
   "trackMoneyStep": 0.15,
   "podiumBonus": [1200, 800, 500],
   "rivalBonus": 500,
   "pbBonus": 100,
-  "bet": { "within": 1.05, "win": 400, "lose": 250 },
-  "repairPerPct": 8,
-  "freeRepair": 20,
-  "failBill": 0.1,
-  "lastChance": 1.5,
+  "finishMoney": 3,
+  "cleanBonus": 60,
   "heroic": [{ "pace": 1, "money": 1 }, { "pace": 0.97, "money": 1.5 }, { "pace": 0.945, "money": 2 }, { "pace": 0.92, "money": 3 }],
   "heroicLevel": [null, 4, 4.5, 5],
   "fieldNoise": 0.015,
-  "offer": { "targetTime": 1.03, "topSpeed": 0.9, "driftPerKm": 60, "devilWeight": 0.35, "carWeight": 1.3 },
+  "cards": { "level": [1, 1.8, 2.5], "rarity": [[70, 25, 5], [40, 42, 18]], "devilWeight": 0.35, "carWeight": 1.3, "repairWeight": 0.6 },
   "weather": {
     "kinds": ["dry", "damp", "rain", "fog", "snow"],
     "grip": { "dry": 1, "damp": 0.92, "rain": 0.82, "fog": 1, "snow": 0.9 },
@@ -27,8 +24,8 @@
       "sweden": { "fog": 0.15, "snow": 0.35 }
     }
   },
-  "eventChance": 0.25,
-  "damage": { "free": 3, "full": 22, "half": 50, "front": [1, 0.5, 0.2, 0.1], "rear": [1, 0.15, 0.2, 0.1], "side": [1, 0.05, 0.5, 0.3], "landing": 6, "landingPct": 4, "puncture": [0.02, 0.3] },
+  "events": [3, 4],
+  "damage": { "free": 3, "full": 22, "half": 30, "front": [1, 0.5, 0.2, 0.1], "rear": [1, 0.15, 0.2, 0.1], "side": [1, 0.05, 0.5, 0.3], "landing": 6, "landingPct": 2.5, "puncture": [0.02, 0.3] },
   "upgrades": {
     "lines": ["engine", "gearbox", "suspension", "tyres", "body"],
     "price": [3240, 5180, 8300, 13270, 21240],

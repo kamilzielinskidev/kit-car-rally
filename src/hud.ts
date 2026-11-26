@@ -1,5 +1,5 @@
 import type { Car } from './car'
-import { SPLITS, type Calls, type Session, type Split } from './session'
+import type { Calls, Session, Split } from './session'
 import type { Damage } from './run'
 import { STEP } from './stage/road'
 import { call, damageIcon } from './icons'
@@ -24,7 +24,7 @@ export class Hud {
   private rival = -1
   private span = { from: 0, len: 1 } // stage start and length along the road, m
 
-  show(session: Session, position: string, lastChance: boolean) {
+  show(session: Session, position: string) {
     this.root.hidden = false
     document.body.classList.add('driving')
     this.minimap.setTrack(session.track)
@@ -35,10 +35,11 @@ export class Hud {
     this.span = { from: tr.startIdx * STEP, len: (tr.finishIdx - tr.startIdx) * STEP }
     clearTimeout(this.boardTimer)
     $('h-board').hidden = true
-    $('h-bar').innerHTML = SPLITS.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
+    $('h-bar').innerHTML = session.shares.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
+    session.splits.forEach((sp) => this.mark(sp))
     this.last = { clock: '', calls: '', speed: '', dmg: '', bar: -1 }
     $('h-count').textContent = ''
-    this.message(lastChance ? t('hud.lastChance') : '', 3)
+    this.message('')
   }
 
   hide() {
@@ -57,8 +58,16 @@ export class Hud {
 
   // Split point (D116): green when faster than the leader there, red otherwise, as in Colin McRae Rally 2.0.
   split(s: Split) {
-    $('h-bar').children[s.k].className = s.time < Math.min(...s.field) ? 'ahead' : 'behind'
+    this.mark(s)
     this.board(s.time, s.field)
+  }
+
+  private mark(s: Split) {
+    $('h-bar').children[s.k].className = s.time < Math.min(...s.field) ? 'ahead' : 'behind'
+  }
+
+  position(text: string) {
+    $('h-pos').textContent = text
   }
 
   // Times table for 6 s (D116): the top 3, you with the drivers just ahead and behind, and the rival,

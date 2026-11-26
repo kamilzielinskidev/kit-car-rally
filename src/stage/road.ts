@@ -58,8 +58,7 @@ export type Country = {
     light?: { dir: number[]; color: number[]; ambient: number[] }
     tree2Height?: number // second tree card's height as a share of the first (default 0.6)
   }
-  stages: { id: string; name: string; seed: number; time: [number, number] }[] // name: a village or pass nearby; time: target reference time range, s
-  roads: RoadDef[] // long-race roads (D120), easy to hard
+  roads: RoadDef[] // long-race roads (D120), easy to hard; name: a village or pass nearby
 }
 
 // A long road (D130): `sectors` stage-like sectors of `time` reference seconds each, chained.

@@ -1,59 +1,55 @@
 import type { Car } from './car'
 import type { Track } from './track'
+import { STEP } from './stage/road'
 
-// Whole-stage map, top right: the road drawn once per stage at low resolution (scaled up pixelated,
-// like the 3D view), then the car marker on top each frame. World +z is up and x is mirrored, since
-// the right of forward +z is -x: a right turn in the car is a right turn on the map.
+// Map around the car, top right (D120: a long road does not fit at once): the road 1 km each way
+// with the splits and the finish, redrawn every frame at low resolution (scaled up pixelated, like
+// the 3D view). World +z is up and x is mirrored, since the right of forward +z is -x: a right turn
+// in the car is a right turn on the map.
 
 const SIZE = 96 // canvas pixels
-const PAD = 6
+const SPAN = 700 // m across the map
+const REACH = 500 // road samples drawn each way of the car (1 km)
 
 export class Minimap {
   private ctx: CanvasRenderingContext2D
-  private bg = document.createElement('canvas')
-  private map = { x: 0, z: 0, sc: 1 }
+  private track?: Track
+  private splits: number[] = []
 
   constructor(private canvas: HTMLCanvasElement) {
-    canvas.width = canvas.height = this.bg.width = this.bg.height = SIZE
+    canvas.width = canvas.height = SIZE
     this.ctx = canvas.getContext('2d')!
   }
 
-  private px(x: number, z: number): [number, number] {
-    return [PAD + (this.map.x - x) * this.map.sc, PAD + (this.map.z - z) * this.map.sc]
+  setTrack(track: Track) {
+    this.track = track
+    this.splits = (track.stage.splits ?? []).map((s) => Math.round(s / STEP))
   }
 
-  setTrack(track: Track) {
-    const pts = track.pts
-    const xs = pts.map((p) => p.x), zs = pts.map((p) => p.z)
-    const maxX = Math.max(...xs), maxZ = Math.max(...zs), w = maxX - Math.min(...xs), h = maxZ - Math.min(...zs)
-    const room = SIZE - 2 * PAD, sc = room / Math.max(w, h, 1)
-    // Centre the shorter side.
-    this.map = { x: maxX + (room - w * sc) / 2 / sc, z: maxZ + (room - h * sc) / 2 / sc, sc }
-    const g = this.bg.getContext('2d')!
+  draw(car: Car) {
+    const g = this.ctx, track = this.track
     g.clearRect(0, 0, SIZE, SIZE)
+    if (!track) return
+    const sc = SIZE / SPAN, px = (x: number, z: number): [number, number] => [SIZE / 2 + (car.pos.x - x) * sc, SIZE / 2 + (car.pos.z - z) * sc]
+    const pts = track.pts, from = Math.max(0, car.idx - REACH), to = Math.min(pts.length - 1, car.idx + REACH)
     for (const [color, width] of [['#000', 4], ['#fff', 2]] as const) {
       g.strokeStyle = color
       g.lineWidth = width
       g.lineJoin = 'round'
       g.beginPath()
-      for (let i = 0; i < pts.length; i += 3) g.lineTo(...this.px(pts[i].x, pts[i].z))
+      for (let i = from; i <= to; i += 3) g.lineTo(...px(pts[i].x, pts[i].z))
       g.stroke()
     }
     const mark = (i: number, color: string) => {
-      const [x, y] = this.px(pts[i].x, pts[i].z)
+      if (i < from || i > to) return
+      const [x, y] = px(pts[i].x, pts[i].z)
       g.fillStyle = color
       g.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5)
     }
+    for (const i of this.splits) mark(i, '#0bd')
     mark(track.startIdx, '#2c2')
     mark(track.finishIdx, '#e22')
-  }
-
-  draw(car: Car) {
-    const g = this.ctx
-    g.clearRect(0, 0, SIZE, SIZE)
-    g.drawImage(this.bg, 0, 0)
-    const [x, y] = this.px(car.pos.x, car.pos.z)
-    const fx = -Math.sin(car.heading), fy = -Math.cos(car.heading)
+    const x = SIZE / 2, y = SIZE / 2, fx = -Math.sin(car.heading), fy = -Math.cos(car.heading)
     g.fillStyle = '#ffd400'
     g.strokeStyle = '#000'
     g.lineWidth = 1

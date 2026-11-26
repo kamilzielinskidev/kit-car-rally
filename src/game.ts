@@ -382,7 +382,7 @@ export class Game {
       run.hit()
     }
     this.car.onReset = lose
-    this.hud.show(s)
+    this.hud.show(s, this.def.gauge)
     if (run.track.no === 1 && !this.profile.tips.includes('controls')) {
       this.profile.tips.push('controls')
       this.hud.message(`${t('tip.controls')}  ${phone ? t('hud.hint') : t('hud.hintKeys')}`, 8)

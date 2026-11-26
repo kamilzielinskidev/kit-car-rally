@@ -6,6 +6,7 @@ import { call, damageIcon } from './icons'
 import { clock, money, t } from './i18n'
 import { esc } from './ui'
 import { Minimap } from './minimap'
+import { Gauge, type GaugeLook } from './gauge'
 
 // Stage HUD (design.md §12), inside the safe area: time, times table and split points top left,
 // pace notes top centre, position and damage top right, speed and gear bottom centre. Updated from
@@ -17,17 +18,19 @@ const $ = (id: string) => document.getElementById(id)!
 export class Hud {
   private root = $('hud')
   private minimap = new Minimap($('map') as HTMLCanvasElement)
-  private last = { clock: '', calls: '', speed: '', dmg: '', bar: -1, pot: '', mult: '' }
+  private gauge = new Gauge($('gauge') as HTMLCanvasElement)
+  private last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '' }
   private msgLeft = 0 // s; runs on game time, so it waits through a card pick
   private cash = { shown: 0, target: 0 } // race money, counted up towards the target
   private field: { name: string; time: number }[] = []
   private rival = -1
   private span = { from: 0, len: 1 } // stage start and length along the road, m
 
-  show(session: Session) {
+  show(session: Session, gauge: GaugeLook) {
     this.root.hidden = false
     document.body.classList.add('driving')
     this.minimap.setTrack(session.track)
+    this.gauge.setLook(gauge)
     $('h-pos').textContent = 'P-'
     this.field = session.o.field
     this.rival = session.o.rival
@@ -37,7 +40,7 @@ export class Hud {
     this.cash = { shown: 0, target: 0 }
     $('h-cash').textContent = money(0)
     $('h-bar').innerHTML = session.shares.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
-    this.last = { clock: '', calls: '', speed: '', dmg: '', bar: -1, pot: '', mult: '' }
+    this.last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '' }
     $('h-count').textContent = ''
     this.message('')
   }
@@ -126,11 +129,7 @@ export class Hud {
     const c = clock(Math.max(0, session.clock))
     if (c !== this.last.clock) $('h-clock').textContent = this.last.clock = c
     this.calls(session.calls)
-    const sp = `${Math.round(car.speed * 3.6)}`
-    if (sp !== this.last.speed) {
-      $('h-speed').textContent = this.last.speed = sp
-      $('h-gear').textContent = car.gearLabel
-    }
+    this.gauge.draw(car.speed * 3.6, car.gearLabel, dt)
     this.damage(car.damage)
     const bar = Math.round(Math.min(1, Math.max(0, (car.s - this.span.from) / this.span.len)) * 200) / 2
     if (bar !== this.last.bar) $('h-you').style.bottom = `${(this.last.bar = bar)}%`

@@ -1,4 +1,5 @@
 import type { CarSpec } from './car'
+import type { GaugeLook } from './gauge'
 import type { Country, Stage, SurfaceId } from './stage/road'
 
 // Runtime data files (D4): cars, countries, tracks, cards, the permanent shop and the tuning rules;
@@ -6,7 +7,7 @@ import type { Country, Stage, SurfaceId } from './stage/road'
 
 export type Fx = Record<string, number>
 export type Trigger = 'clean' | 'speed' | 'drift' | 'thrift'
-export type CarDef = CarSpec & { stars: number; crew: [string, string]; trait: Fx; trigger: Trigger; unique: Fx[] }
+export type CarDef = CarSpec & { stars: number; crew: [string, string]; trait: Fx; trigger: Trigger; unique: Fx[]; gauge: GaugeLook }
 
 export type Driver = { name: string; nat: string; skill: number }
 export type TrackDef = { id: string; no: number; name: string; country: string; road: string; level: number; pace: number; rival: number; field: Driver[] }

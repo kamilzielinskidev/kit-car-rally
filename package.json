@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview --host",
     "stages": "node toolbox/gen-stages.mjs",
+    "roads": "node toolbox/gen-roads.mjs",
     "cars": "node toolbox/import-cars.mjs",
     "textures": "node toolbox/textures.mjs",
     "tracks": "node toolbox/gen-tracks.mjs",

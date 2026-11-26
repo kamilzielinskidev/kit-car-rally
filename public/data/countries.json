@@ -221,6 +221,38 @@
         ],
         "name": "Badalucco"
       }
+    ],
+    "roads": [
+      {
+        "id": "italy-road-1",
+        "name": "Colle di Nava",
+        "seed": 7000,
+        "sectors": 11,
+        "time": [
+          66,
+          76
+        ]
+      },
+      {
+        "id": "italy-road-2",
+        "name": "Monte Ceppo",
+        "seed": 7001,
+        "sectors": 12,
+        "time": [
+          72,
+          82
+        ]
+      },
+      {
+        "id": "italy-road-3",
+        "name": "Passo della Teglia",
+        "seed": 7002,
+        "sectors": 13,
+        "time": [
+          77,
+          87
+        ]
+      }
     ]
   },
   {
@@ -447,6 +479,38 @@
         ],
         "name": "Budwiecie"
       }
+    ],
+    "roads": [
+      {
+        "id": "poland-road-1",
+        "name": "Puszcza Piska",
+        "seed": 7100,
+        "sectors": 11,
+        "time": [
+          66,
+          76
+        ]
+      },
+      {
+        "id": "poland-road-2",
+        "name": "Mazury Wschodnie",
+        "seed": 7101,
+        "sectors": 12,
+        "time": [
+          72,
+          82
+        ]
+      },
+      {
+        "id": "poland-road-3",
+        "name": "Jezioro Śniardwy",
+        "seed": 7102,
+        "sectors": 13,
+        "time": [
+          77,
+          87
+        ]
+      }
     ]
   },
   {
@@ -668,6 +732,38 @@
           100
         ],
         "name": "La Esperanza"
+      }
+    ],
+    "roads": [
+      {
+        "id": "mexico-road-1",
+        "name": "Sierra de Lobos",
+        "seed": 7200,
+        "sectors": 11,
+        "time": [
+          66,
+          76
+        ]
+      },
+      {
+        "id": "mexico-road-2",
+        "name": "Cañada de Otates",
+        "seed": 7201,
+        "sectors": 12,
+        "time": [
+          72,
+          82
+        ]
+      },
+      {
+        "id": "mexico-road-3",
+        "name": "Cerro del Cubilete",
+        "seed": 7202,
+        "sectors": 13,
+        "time": [
+          77,
+          87
+        ]
       }
     ]
   },
@@ -904,6 +1000,38 @@
         ],
         "name": "Chorges"
       }
+    ],
+    "roads": [
+      {
+        "id": "france-road-1",
+        "name": "Col du Festre",
+        "seed": 7300,
+        "sectors": 11,
+        "time": [
+          66,
+          76
+        ]
+      },
+      {
+        "id": "france-road-2",
+        "name": "Col de Sarraut",
+        "seed": 7301,
+        "sectors": 12,
+        "time": [
+          72,
+          82
+        ]
+      },
+      {
+        "id": "france-road-3",
+        "name": "Col des Garcinets",
+        "seed": 7302,
+        "sectors": 13,
+        "time": [
+          77,
+          87
+        ]
+      }
     ]
   },
   {
@@ -1139,6 +1267,38 @@
           100
         ],
         "name": "Brattfors"
+      }
+    ],
+    "roads": [
+      {
+        "id": "sweden-road-1",
+        "name": "Klarälvdalen",
+        "seed": 7400,
+        "sectors": 11,
+        "time": [
+          66,
+          76
+        ]
+      },
+      {
+        "id": "sweden-road-2",
+        "name": "Fryksdalen",
+        "seed": 7401,
+        "sectors": 12,
+        "time": [
+          72,
+          82
+        ]
+      },
+      {
+        "id": "sweden-road-3",
+        "name": "Älgsjön",
+        "seed": 7402,
+        "sectors": 13,
+        "time": [
+          77,
+          87
+        ]
       }
     ]
   }

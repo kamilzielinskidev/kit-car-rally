@@ -59,7 +59,11 @@ export type Country = {
     tree2Height?: number // second tree card's height as a share of the first (default 0.6)
   }
   stages: { id: string; name: string; seed: number; time: [number, number] }[] // name: a village or pass nearby; time: target reference time range, s
+  roads: RoadDef[] // long-race roads (D120), easy to hard
 }
+
+// A long road (D130): `sectors` stage-like sectors of `time` reference seconds each, chained.
+export type RoadDef = { id: string; name: string; seed: number; sectors: number; time: [number, number] }
 
 export type Mod = 'long' | 'tightens' | 'opens' | 'into' | "don't cut" | 'crest' | 'jump' | 'bridge' | 'tunnel' | 'Caution!'
 // grade 1 (hairpin) to 6 (flat out); grade 0 with dir 0 is a lone crest or jump. dir: -1 left, 1 right.
@@ -82,6 +86,7 @@ export type Stage = {
   notesRev: Note[]
   ref: number // reference time at upgrade level 0, s (D37)
   refRev: number
+  splits?: number[] // long roads (D121): s of each split, on the straight where two sectors join, m
 }
 
 export type Road = {
@@ -93,12 +98,23 @@ export type Road = {
   length: number // m, a whole number of samples
 }
 
-// Without `length` the curve's own length is used; stored stages pass theirs so every load matches.
-export function sampleRoad(points: number[], width: number[], length?: number): Road {
+function spline(points: number[]) {
   const ctrl: THREE.Vector3[] = []
   for (let i = 0; i < points.length; i += 3) ctrl.push(new THREE.Vector3(points[i], points[i + 1], points[i + 2]))
   const curve = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal')
   curve.arcLengthDivisions = ctrl.length * 8
+  return { ctrl, curve }
+}
+
+// Distance along the road to each control point, m, on the same curve sampleRoad() walks.
+export function controlDistances(points: number[]): number[] {
+  const { ctrl, curve } = spline(points), lengths = curve.getLengths((ctrl.length - 1) * 8) // control point j sits at t = j / (n - 1)
+  return ctrl.map((_, j) => lengths[j * 8])
+}
+
+// Without `length` the curve's own length is used; stored stages pass theirs so every load matches.
+export function sampleRoad(points: number[], width: number[], length?: number): Road {
+  const { ctrl, curve } = spline(points)
   const n = Math.round((length ?? curve.getLength()) / STEP)
   const pts = curve.getSpacedPoints(n)
   const fwd: THREE.Vector3[] = [], slope: number[] = [], half: number[] = [], heading: number[] = []

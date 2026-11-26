@@ -1,5 +1,5 @@
 import { rng } from '../ps1'
-import { type Country, type Mod, type Note, type PieceKind, type Road, RoadIndex, RUNOFF, type Stage, STEP, SURFACES, reversed, sampleRoad } from './road'
+import { controlDistances, type Country, type Mod, type Note, type PieceKind, type Road, type RoadDef, RoadIndex, RUNOFF, type Stage, STEP, SURFACES, reversed, sampleRoad } from './road'
 
 // Stage generator, acceptance check and fun checks (D10, D18, D79, design.md §15). Runs offline
 // through toolbox/gen-stages.mjs; the game only loads what it writes.
@@ -77,7 +77,9 @@ function plan(r: Rand, len: number): Section[] {
 // braking-zone corners, straights with flat kinks, switchbacks and set pieces. Curvature is smoothed
 // into easements and the road turns back towards the main direction so it does not curl into
 // itself. Then hills, crests (some hiding a corner) and a width that follows the sections.
-function layout(c: Country, r: Rand, len: number): Layout {
+// `chain`: a sector of a long road (D130), which ends heading straight on along a RUNOFF straight so
+// the next sector joins it by a plain shift, with no crest on either end's straight.
+function layout(c: Country, r: Rand, len: number, chain = false): Layout {
   const sections = plan(r, len)
   const q = c.radius[1] / c.radius[0], mu = SURFACES[c.surface].mu * REF.grip
   const k: number[] = [], t: number[] = []
@@ -149,7 +151,7 @@ function layout(c: Country, r: Rand, len: number): Layout {
   const at = Array.from({ length: count }, (_, i) => RUNOFF + len * (count === 1 && hard ? 0.62 : 0.2 + (0.6 * (i + 0.3 + 0.4 * r())) / count))
   const total = Math.round(len + 2 * RUNOFF)
   straight(RUNOFF) // run-up to the start line
-  while (k.length < total) {
+  while (k.length < (chain ? total - RUNOFF : total)) {
     if (at.length && k.length >= at[0]) {
       at.shift()
       piece(c.pieces!.kind)
@@ -192,7 +194,13 @@ function layout(c: Country, r: Rand, len: number): Layout {
       corner(Math.max(c.radius[0], radius / (1.3 + 0.7 * r())), room(-dir, pick(r, c.angle) * DEG), -dir)
     } else corner(radius, ang, dir)
   }
-  k.length = t.length = total
+  if (chain) {
+    // Swing back to the main direction on a wide curve, then the straight the next sector joins.
+    const h = k.reduce((a, b) => a + b, 0), n = Math.round(200 * Math.abs(h))
+    if (n) push(-h / n, n)
+    straight(RUNOFF)
+  } else k.length = t.length = total
+  const ends = (s: number) => chain && (s < RUNOFF + 30 || s > k.length - RUNOFF - 30)
 
   const curv = smooth(k, 8)
   const bends = runs(curv, RUNOFF, total - 1, 6).map(({ i, e }) => {
@@ -211,14 +219,14 @@ function layout(c: Country, r: Rand, len: number): Layout {
     const landing = (s: number) => !bends.some((b) => b.grade <= 2 && b.e > s - 80 && b.i < s + 80)
     // Crests and jumps on straight, fast sections...
     for (let s = Math.round(pick(r, c.bumps.gap)); s < y.length - 40; s += Math.round(pick(r, c.bumps.gap))) {
-      if (curv.slice(Math.max(0, s - 30), s + 30).some((v) => Math.abs(v) > 1 / 200) || !landing(s)) continue
+      if (curv.slice(Math.max(0, s - 30), s + 30).some((v) => Math.abs(v) > 1 / 200) || !landing(s) || ends(s)) continue
       bumps.push([s, pick(r, c.bumps.height), 6 + r() * 6])
     }
     // ...and at 60% of grade 3–5 corners a crest 30–60 m before it (or after it, for the reversed
     // stage), hiding it.
     for (const b of bends) {
       const d = pick(r, [30, 60]), s = r() < 0.5 ? b.i - d : b.e + d
-      if (b.grade >= 3 && b.grade <= 5 && b.i > RUNOFF + 60 && r() < 0.6 && landing(s)) bumps.push([s, 1 + 0.6 * r(), 10])
+      if (b.grade >= 3 && b.grade <= 5 && b.i > RUNOFF + 60 && r() < 0.6 && landing(s) && !ends(s)) bumps.push([s, 1 + 0.6 * r(), 10])
     }
   }
   for (const [s, height, w] of bumps)
@@ -433,15 +441,24 @@ function fun(c: Country, notes: Note[], v: number[], from: number, to: number) {
   return { problems: out, score, count, brakes, metrics: { gap: round(gap), maxSame, maxAlt, top: round(top), grades: grades.size, brakes, ...count } }
 }
 
-// One layout at `len` metres from start to finish, with its roadside, notes and times both ways.
-export function build(c: Country, def: Def, seed: number, len: number, mu: number) {
+type Opts = { chain?: boolean; extra?: (road: Road) => string[]; tries?: number; candidates?: number }
+
+// One layout at `len` metres from start to finish, with its roadside, notes and times both ways;
+// a chained sector (D130) one way only, plus the caller's extra check.
+export function build(c: Country, def: Def, seed: number, len: number, mu: number, o: Opts = {}) {
   const r = rng(seed)
-  const lay = layout(c, r, len)
+  const lay = layout(c, r, len, o.chain)
   const { points, width } = controls(lay)
   const road = sampleRoad(points, width)
   const index = new RoadIndex(road)
   const st: Stage = { id: def.id, country: c.id, seed, length: road.length, points, width, ...roadside(c, r, road, index, lay, mu), structures: structures(road, index), notes: [], notesRev: [], ref: 0, refRev: 0 }
   const fwd = drive(road, st, c, mu)
+  if (o.chain) {
+    Object.assign(st, { notes: fwd.notes, ref: fwd.ref })
+    const f1 = fun(c, fwd.notes, fwd.v, RUN, fwd.to)
+    const problems = [...check(c, road, index, fwd.ref, fwd.notes, fwd.to, 'forward', st.structures), ...f1.problems, ...(o.extra?.(road) ?? [])]
+    return { st, problems, score: f1.score, f: f1, b: f1 }
+  }
   const rev = reversed(st)
   const roadRev = sampleRoad(rev.points, rev.width, rev.length)
   const bwd = drive(roadRev, rev, c, mu)
@@ -454,17 +471,19 @@ export function build(c: Country, def: Def, seed: number, len: number, mu: numbe
 
 // Deterministic re-rolls from the stage seed (D10) until CANDIDATES layouts pass the acceptance
 // and fun checks; the highest-scoring one is kept.
-export function generate(c: Country, def: Def) {
+export function generate(c: Country, def: Def, o: Opts = {}) {
   const mu = SURFACES[c.surface].mu * REF.grip
   const found: ReturnType<typeof build>[] = []
   const reasons = new Map<string, number>()
   let tries = 0
-  for (; tries < TRIES && found.length < CANDIDATES; tries++) {
+  for (; tries < (o.tries ?? TRIES) && found.length < (o.candidates ?? CANDIDATES); tries++) {
     const seed = tries ? def.seed * 1000 + tries : def.seed
     const target = pick(rng(seed + 7), def.time)
     // Lay out at a guessed length, then rescale it so the reference time lands near the target.
-    let b = build(c, def, seed, target * 23, mu)
-    b = build(c, def, seed, (b.st.length - 2 * RUNOFF) * (target / b.st.ref), mu)
+    let b = build(c, def, seed, target * 23, mu, o)
+    b = build(c, def, seed, (b.st.length - 2 * RUNOFF) * (target / b.st.ref), mu, o)
+    // A sector's closing curve does not scale with it: two more rounds bring it to the target.
+    for (let n = o.chain ? 2 : 0, len = b.st.length - 2 * RUNOFF; n > 0; n--) b = build(c, def, seed, (len *= target / b.st.ref), mu, o)
     if (!b.problems.length) found.push(b)
     for (const p of b.problems) {
       const key = p.replace(/[\d.]+/g, '#')
@@ -641,4 +660,104 @@ export function pace(st: Stage, c: Country) {
   for (let i = RUN; i < to; i++) t[i + 1] = t[i] + legTime(v, i)
   for (let i = to + 1; i < t.length; i++) t[i] = t[to]
   return { t, vmax: Math.max(...v.slice(RUN, to)), start: RUN, finish: to }
+}
+
+// Long road (D130): `def.sectors` sectors, each laid out and checked like a stage and kept clear of
+// the sectors before it, chained end to start (every sector ends heading straight on, so a plain
+// shift joins them) with the heights blended over the join. Every third sector carries the
+// country's set piece. Splits sit at the joins, mid-straight; notes and the reference time are
+// worked out on the whole road.
+export function generateRoad(c: Country, def: RoadDef) {
+  const mu = SURFACES[c.surface].mu * REF.grip
+  const cells = new Map<string, number[][]>() // placed samples so far, by 20 m cell
+  const key = (x: number, z: number) => `${Math.floor(x / 20)},${Math.floor(z / 20)}`
+  const parts: { st: Stage; dx: number; dy: number; dz: number }[] = []
+  const reports: ReturnType<typeof generate>['report'][] = []
+  let end = [0, 0, 0], placed = 0
+  for (let k = 0; k < def.sectors; k++) {
+    const sc: Country = {
+      ...c,
+      pieces: k % 3 === 1 ? c.pieces : undefined,
+      counts: Object.fromEntries(Object.entries(c.counts ?? {}).map(([n, [lo, hi]]) => [n, [Math.floor(lo / 2), hi]])),
+    }
+    const from = end
+    // Clear of every earlier sector, except the run next to the join.
+    const away = (road: Road) => {
+      const dx = from[0] - road.pts[0].x, dz = from[2] - road.pts[0].z
+      for (let i = ALONG / STEP; i < road.pts.length; i += 2) {
+        const x = road.pts[i].x + dx, z = road.pts[i].z + dz
+        for (let a = -1; a <= 1; a++)
+          for (let b = -1; b <= 1; b++)
+            for (const [px, pz, n] of cells.get(key(x + a * 20, z + b * 20)) ?? [])
+              if (n < placed - ALONG / STEP && Math.hypot(px - x, pz - z) < CLEAR) return ['too close to an earlier sector']
+      }
+      return []
+    }
+    const o = generate(sc, { id: `${def.id}-${k + 1}`, name: def.name, seed: def.seed * 100 + k, time: def.time }, { chain: true, extra: away, tries: 400, candidates: 3 })
+    reports.push(o.report)
+    if (!o.stage) return { road: undefined, reports }
+    const st = o.stage, n = st.points.length / 3
+    const dx = from[0] - st.points[0], dy = from[1] - st.points[1], dz = from[2] - st.points[2]
+    const road = sampleRoad(st.points, st.width, st.length)
+    road.pts.forEach((p, i) => {
+      const x = p.x + dx, z = p.z + dz, list = cells.get(key(x, z))
+      if (list) list.push([x, z, placed + i])
+      else cells.set(key(x, z), [[x, z, placed + i]])
+    })
+    placed += road.pts.length
+    parts.push({ st, dx, dy, dz })
+    end = [st.points[3 * n - 3] + dx, st.points[3 * n - 2] + dy, st.points[3 * n - 1] + dz]
+  }
+
+  // Control points end to start (each sector's first point is the last one's twin), joins smoothed.
+  const points: number[] = [], width: number[] = [], starts: number[] = []
+  parts.forEach(({ st, dx, dy, dz }, k) => {
+    starts.push(Math.max(0, points.length / 3 - 1))
+    for (let j = k ? 1 : 0; j < st.points.length / 3; j++) {
+      points.push(st.points[3 * j] + dx, st.points[3 * j + 1] + dy, st.points[3 * j + 2] + dz)
+      width.push(st.width[j])
+    }
+  })
+  const W = Math.round(RUNOFF / CTRL), y = (j: number) => points[3 * j + 1]
+  for (const J of starts.slice(1)) {
+    // Cubic from the height and grade 60 m before the join to those 60 m after it.
+    const a = J - W, b = J + W, L = (b - a) * CTRL, y0 = y(a), y1 = y(b), g0 = (y(a) - y(a - 1)) / CTRL, g1 = (y(b + 1) - y(b)) / CTRL
+    for (let j = a + 1; j < b; j++) {
+      const t = (j - a) / (b - a), t2 = t * t, t3 = t2 * t
+      points[3 * j + 1] = (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * L * g0 + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * L * g1
+    }
+  }
+  for (let i = 0; i < points.length; i++) points[i] = round(points[i])
+  const at = controlDistances(points)
+  const total = at[at.length - 1]
+  // Sector distances onto the whole road.
+  const maps = parts.map(({ st }, k) => {
+    const s0 = at[starts[k]], s1 = k + 1 < parts.length ? at[starts[k + 1]] : total, f = (s1 - s0) / st.length
+    return (s: number) => round(s0 + s * f)
+  })
+  const all = <T,>(get: (st: Stage) => T[], move: (x: T, m: (s: number) => number) => T) => parts.flatMap(({ st }, k) => get(st).map((x) => move(x, maps[k])))
+  const st: Stage = {
+    id: def.id,
+    country: c.id,
+    seed: def.seed,
+    length: 0,
+    points,
+    width,
+    walls: all((s) => s.walls, ([side, a, b], m) => [side, m(a), m(b)]),
+    patches: all((s) => s.patches, ([a, b, id], m) => [m(a), m(b), id]),
+    pieces: all((s) => s.pieces, ([kind, a, b, side], m) => [kind, m(a), m(b), side]),
+    structures: all((s) => s.structures, ([kind, a, b], m) => [kind, m(a), m(b)]),
+    crowds: all((s) => s.crowds, ([s, side, n], m) => [m(s), side, n]),
+    props: all((s) => s.props, ([s, lat, kind, scale], m) => [m(s), lat, kind, scale]),
+    notes: [],
+    notesRev: [],
+    ref: 0,
+    refRev: 0,
+    splits: starts.slice(1).map((j) => round(at[j])),
+  }
+  const road = sampleRoad(st.points, st.width)
+  st.length = road.length
+  const d = drive(road, st, c, mu)
+  Object.assign(st, { notes: d.notes, ref: d.ref, refRev: d.ref })
+  return { road: st, reports }
 }

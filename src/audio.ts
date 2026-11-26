@@ -91,7 +91,10 @@ class Audio {
     this.sfxBus.gain.value = db(sfx)
   }
 
+  // Pause menu, hidden tab: everything stops, music included.
   pause(on: boolean) {
+    if (on) this.musicEl?.pause()
+    else this.musicEl?.play().catch(() => {})
     if (!this.ctx) return
     if (on) void this.ctx.suspend()
     else void this.ctx.resume()

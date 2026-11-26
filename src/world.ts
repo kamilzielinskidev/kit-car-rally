@@ -21,6 +21,7 @@ export class World {
   height = 240 // internal resolution (design.md §13); dropped to 180 when frames run long
   mode: Mode | null = null
   paused = false
+  private lost = false
   private slow = 0
   private last = performance.now()
   private drawn = this.last
@@ -33,6 +34,16 @@ export class World {
     this.scene.add(this.sky.group)
     addEventListener('resize', () => this.resize())
     this.resize()
+    // Mobile browsers drop the WebGL context when the tab is backgrounded (step 8): keep it
+    // restorable, stop drawing meanwhile; three.js re-uploads everything on restore.
+    this.canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault()
+      this.lost = true
+    })
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.lost = false
+      this.resize()
+    })
     requestAnimationFrame((t) => this.frame(t))
   }
 
@@ -53,7 +64,7 @@ export class World {
     this.budget = Math.min(this.budget - 1000 / target, 1000 / target)
     const dt = Math.min((now - this.drawn) / 1000, 0.1)
     this.drawn = now
-    if (this.paused || document.hidden) return
+    if (this.paused || this.lost || document.hidden) return
     const t0 = performance.now()
     this.mode?.update(dt, now)
     this.sky.group.position.copy(this.camera.position)

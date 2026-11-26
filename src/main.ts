@@ -1,6 +1,6 @@
 import './style.css'
 import * as THREE from 'three'
-import { World } from './world'
+import { World, phone } from './world'
 import { loadData } from './data'
 import { loadProfile } from './profile'
 import { setLang } from './i18n'
@@ -35,6 +35,25 @@ if (q.get('stage')) game.dev(q)
 else game.title()
 
 addEventListener('click', (e) => (e.target as HTMLElement).closest('button') && audio.sfx('click'), true)
+
+// Mobile hardening (step 8): no pinch zoom (iOS ignores user-scalable=no), no long-press menu, sound
+// off while the tab is hidden, and on Android fullscreen landscape from the first tap (iOS has no
+// Fullscreen API for pages; there the rotate screen asks for landscape).
+document.addEventListener('gesturestart', (e) => e.preventDefault())
+document.addEventListener('contextmenu', (e) => e.preventDefault())
+document.addEventListener('visibilitychange', () => !world.paused && audio.pause(document.hidden))
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+if (phone && !ios)
+  addEventListener(
+    'pointerup',
+    () => {
+      document.documentElement
+        .requestFullscreen?.({ navigationUI: 'hide' })
+        .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape'))
+        .catch(() => {})
+    },
+    { once: true },
+  )
 
 // Gamepad: menus move with the stick or d-pad; Start pauses a stage (as Escape does).
 let start = false

@@ -699,7 +699,10 @@ export class Game {
   // Dev drive (?race=italy-road-1&car=ae86&heroic=1&tod=night&weather=rain&event=hazard): one race
   // straight away, for testing and screenshots.
   async dev(q: URLSearchParams) {
-    const track = this.data.tracks.find((tr) => tr.id === q.get('race')) ?? this.data.tracks[0]
+    // ?race=jump-test: the jump test road (D141), raced against the first Polish field.
+    const poland = this.data.tracks.find((tr) => tr.country === 'poland')!
+    const test = q.get('race') === 'jump-test' ? { ...poland, id: 'jump-test', name: 'Jump test', road: 'jump-test' } : undefined
+    const track = test ?? this.data.tracks.find((tr) => tr.id === q.get('race')) ?? this.data.tracks[0]
     this.carId = q.get('car') ?? this.carId
     this.run = new Run(this.data, track, this.def, structuredClone(this.save), Number(q.get('heroic') ?? 0), 7)
     const c = this.run.conditions

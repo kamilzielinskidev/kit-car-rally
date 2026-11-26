@@ -1,11 +1,11 @@
 // Long-road generator runner (D130): reads the roads of public/data/countries.json, writes
 // public/data/roads/<id>.json, prints each sector's checks, and draws the map sheet
-// toolbox/road-maps.html. Run: npm run roads [road id…]   (no ids: all 15)
+// toolbox/road-maps.html, plus the jump test road. Run: npm run roads [road id…]   (no ids: all 15 and jump-test)
 import fs from 'node:fs'
 import { createServer } from 'vite'
 
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
-const { generateRoad } = await server.ssrLoadModule('/src/stage/generate.ts')
+const { generateRoad, jumpTest } = await server.ssrLoadModule('/src/stage/generate.ts')
 const countries = JSON.parse(fs.readFileSync('public/data/countries.json', 'utf8'))
 const only = process.argv.slice(2)
 let failed = 0
@@ -19,6 +19,8 @@ for (const c of countries)
     if (!road) { failed++; continue }
     fs.writeFileSync(`public/data/roads/${def.id}.json`, JSON.stringify(road))
   }
+// The jump test road (D141), Poland's gravel: ?race=jump-test in the game.
+if (!only.length || only.includes('jump-test')) fs.writeFileSync('public/data/roads/jump-test.json', JSON.stringify(jumpTest(countries.find((c) => c.id === 'poland'))))
 await server.close()
 writeMaps()
 if (failed) {

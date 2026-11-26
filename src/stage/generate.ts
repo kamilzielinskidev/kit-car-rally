@@ -768,3 +768,49 @@ export function generateRoad(c: Country, def: RoadDef) {
   Object.assign(st, { notes: d.notes, ref: d.ref, refRev: d.ref })
   return { road: st, reports }
 }
+
+// Jump test road (D141): a straight gravel run with one jump of each kind, 250 m apart, for trying the
+// jump physics: hop, crest, rally jump, kicker, table-top, step-down, double crest, big jump, a jump
+// into a corner and a compression. Built like a road (notes and reference pace from drive()), no
+// splits or events; the game opens it with ?race=jump-test.
+export function jumpTest(c: Country): Stage {
+  const gauss = (h: number, w: number) => (d: number) => h * Math.exp(-((d / w) ** 2))
+  // Height profile of each feature around its own centre, m.
+  const kicker = (d: number) => (d < -15 || d > 6 ? 0 : d < 0 ? 1.6 * (1 + d / 15) : 1.6 * (1 - d / 6))
+  const table = (d: number) => (d < -14 ? 0 : d < 0 ? 2 * (1 + d / 14) : d < 25 ? 2 : d < 31 ? 2 * (1 - (d - 25) / 6) : 0)
+  const features: { at: number; y: (d: number) => number }[] = [
+    { at: 300, y: gauss(1, 12) }, // hop
+    { at: 550, y: gauss(2, 10) }, // crest
+    { at: 800, y: gauss(3, 9) }, // rally jump
+    { at: 1050, y: kicker }, // short steep ramp, sharp drop
+    { at: 1300, y: table }, // table-top: fly off a plateau
+    { at: 1550, y: (d) => (d < 0 ? 0 : -Math.min(4, d * 0.5)) }, // step-down: the road falls 4 m and stays there
+    { at: 1800, y: (d) => gauss(1.8, 8)(d) + gauss(1.8, 8)(d - 35) }, // double crest
+    { at: 2100, y: gauss(3.8, 12) }, // big jump
+    { at: 2400, y: gauss(2.5, 9) }, // jump into a right-hander 50 m on
+    { at: 2700, y: gauss(-2, 12) }, // compression
+  ]
+  const len = 3000, pts: number[][] = []
+  let x = 0, z = 0, h = 0
+  for (let s = 0; s <= len; s++) {
+    let y = 0
+    for (const f of features) y += f.y(s - f.at)
+    const k = s > 2450 && s < 2450 + 40 * Math.PI / 2 ? 1 / 40 : 0 // the 90° right-hander after the corner jump
+    pts.push([x, y, z])
+    h -= k
+    x += Math.sin(h)
+    z += Math.cos(h)
+  }
+  const points: number[] = [], width: number[] = []
+  for (let s = 0; s <= len; s += CTRL) {
+    points.push(round(pts[s][0]), round(pts[s][1]), round(pts[s][2]))
+    width.push(7)
+  }
+  const road = sampleRoad(points, width)
+  const props: Stage['props'] = [], crowds: Stage['crowds'] = []
+  for (let s = 20; s < road.length - 20; s += 7) for (const side of [-1, 1]) props.push([s, side * (7 + (s * 13 % 9)), 0, 1])
+  for (const f of features) for (const side of [-1, 1]) crowds.push([f.at + 25, side, 12])
+  const st: Stage = { id: 'jump-test', country: c.id, seed: 1, length: road.length, points, width, walls: [], patches: [], pieces: [], structures: [], crowds, props, notes: [], notesRev: [], ref: 0, refRev: 0, splits: [] }
+  const d = drive(road, st, c, SURFACES[c.surface].mu * REF.grip)
+  return Object.assign(st, { notes: d.notes, ref: d.ref, refRev: d.ref })
+}

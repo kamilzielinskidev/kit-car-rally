@@ -1,0 +1,7 @@
+Finished the Wolf upgrades. The new [preview.png](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/preview.png) replaces the base-car preview and shows all three builds, isolated pods, and the 4× texture contact sheet.
+
+- **Liveries** — [L1](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l1.png) ([4×](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l1_x4.png)), [L3](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l3.png) ([4×](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l3_x4.png)), and [L5](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l5.png) ([4×](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_livery_l5_x4.png)).
+- **Roof pods** — The 2-, 4-, and 6-lamp meshes use 26, 40, and 54 triangles. [Meshes](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/golf_parts.json) · [Parts atlas](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/car_wolf_parts.png)
+- **Documentation** — I saved the [upgrade notes](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/cars/golf/upgrade_notes.md) separately to preserve the original `notes.md`.
+
+Texture dimensions, opacity, palettes, exact 4× scaling, UV bounds, winding, and roof fit passed verification. In-game rendering remains untested.

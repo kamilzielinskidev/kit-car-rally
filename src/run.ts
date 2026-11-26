@@ -179,7 +179,7 @@ export class Run {
       amount = Math.round(amount)
       if (amount) money.push({ label, amount })
     }
-    add('money.split', this.rules.positionMoney[position - 1] * this.mult * (1 + (fx.money ?? 0) + this.per('sponsor-deal') + (position > 3 ? fx.underdog ?? 0 : 0)))
+    add('money.split', this.rules.positionMoney[position - 1] * this.rules.splitMoney * this.mult * (1 + (fx.money ?? 0) + this.per('sponsor-deal') + (position > 3 ? fx.underdog ?? 0 : 0)))
     const clean = !Object.keys(damage).some((z) => damage[z as keyof Damage] > this.lastDamage[z as keyof Damage] + 0.5)
     if (clean) {
       this.cleanSplits++
@@ -201,8 +201,8 @@ export class Run {
 
   // Cards on offer at a split (D122): 3 (4 with the shop's Fourth card), rarer after a strong split
   // and with Lucky draw; the shared pool, the car's own cards, devil's deals and
-  // repairs (more likely the more damage there is). Cards at their highest level are left out.
-  offers(k: number, better: boolean, damage: Damage): string[] {
+  // repairs (more likely the more damage there is, a spare wheel with a puncture). Cards at their highest level are left out.
+  offers(k: number, better: boolean, damage: Damage, punctured = false): string[] {
     const r = rng(hash(this.seed, 'offer', k, this.rerolls))
     const c = this.rules.cards, lucky = 1 + this.per('lucky-draw')
     const country = this.data.countries.find((x) => x.id === this.track.country)!
@@ -214,7 +214,7 @@ export class Run {
     const hurt = Math.max(damage.body, (damage.engine + damage.susp + damage.tyres) / 2)
     const weight = (x: Card) =>
       c.rarity[better ? 1 : 0][x.rarity - 1] * (x.rarity > 1 ? lucky : 1) *
-      (x.kind === 'devil' ? c.devilWeight : x.kind === this.car.id ? c.carWeight : x.repair ? c.repairWeight * Math.min(3, hurt / 15) : 1)
+      (x.kind === 'devil' ? c.devilWeight : x.kind === this.car.id ? c.carWeight : x.repair ? c.repairWeight * (punctured && x.repair.puncture ? 4 : Math.min(3, hurt / 15)) : 1)
     const pool = this.data.cards.filter(fits)
     const out: string[] = []
     for (let n = 3 + this.shop('fourth-card'); n > 0 && pool.length; n--) {

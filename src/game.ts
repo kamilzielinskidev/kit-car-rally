@@ -463,7 +463,7 @@ export class Game {
   // back to speed. The race saves itself right after (D129).
   private cards(k: number, better: boolean) {
     const run = this.run!, s = this.session!
-    const offers = run.offers(k, better, this.car.damage)
+    const offers = run.offers(k, better, this.car.damage, this.car.punctured)
     const tag = (id: string) => {
       const c = run.card(id)
       return c.kind === 'devil' ? t('card.devil') : c.kind === 'repair' ? t('card.repair') : c.kind === run.car.id ? t('card.car') : ''

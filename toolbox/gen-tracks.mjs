@@ -13,7 +13,8 @@ const TRACKS = [
 // per recommended level. Set in step 9 from the autopilot (D97): a decent phone player (the "good"
 // autopilot plus 6% for touch steering) at the recommended level drives about 3% under the leader,
 // which is around the rival, so a podium needs a clean run.
-const PACE = [1.125, 1.108, 1.093, 1.079]
+// Long races (D120): damage adds up over 15–20 min, so the harder tracks' field is eased a little.
+const PACE = [1.125, 1.108, 1.1, 1.095]
 // The reference (an ideal grip-limited lap) sits closer to what a driver can do in some countries than
 // others: snow is harder to drive near the limit, and Italy's walls cost time in real runs. Measured
 // with the autopilot in step 9.

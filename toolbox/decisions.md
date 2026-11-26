@@ -138,6 +138,7 @@ Rule: one question at a time, each with a recommended answer. When the user answ
 | D129 | 2026-11-26 | The race saves itself at each split; after a closed tab it resumes there after a 3-2-1 countdown | Claude default after D121, accepted | Decided |
 | D130 | 2026-11-26 | Technique: a road is a chain of sectors made by the existing stage generator (each passes its checks) joined on straights, where the splits sit; the whole road's data is loaded, but its 3D scene is built in pieces around the car (fog ends at 240 m) and thrown away behind it | User asked whether the phone keeps the whole track in memory; answer accepted | Decided |
 | D131 | 2026-11-26 | Long-race redesign built on main without publishing (D90); a Fable agent at xhigh reviews it when done and its findings are resolved | User: "once done please verify with fable" | Decided |
+| D132 | 2026-11-26 | Long-race balance from autopilot careers with cards (D97 method): splits pay 0.6 × the position money, the finish 3 ×; hit damage half point 50 → 26 % and landings 4 → 2.5 %; a puncture wears the suspension 0.05 %/s until a Spare wheel card (offered far more often while punctured); the field of tracks 6–15 eased (pace 1.093/1.079 → 1.1/1.095). Measured: Golf strong ×1.03 beats the campaign in 20 races (6.1 h driving), decent ×1.06 in 22 (6.9 h), weak ×1.09 in 62 (19.7 h); Civic decent in 27 with 4 wrecks; Golf decent at level 2 finishes most races at 0–55 % body damage | Claude default, review | Claude default, review |
 
 ### Template for a new entry
 

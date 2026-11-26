@@ -373,8 +373,8 @@ export class Car {
       const rx = Math.sin(this.heading) * off, rz = Math.cos(this.heading) * off
       for (const hit of this.track.contacts(this.pos.x + rx, this.pos.z + rz, this.pos.y, BODY_R, this.idx)) this.impulse(rx, rz, hit, off, dt)
     }
-    // A puncture wears the suspension until the stage ends (design.md §7).
-    if (this.punctured && speed > 5) this.harm(0, 0, 1.5 * dt, 0, 0, 0, 0)
+    // A puncture wears the suspension until a Spare wheel card fixes it (design.md §7, D126).
+    if (this.punctured && speed > 5) this.harm(0, 0, 0.05 * dt, 0, 0, 0, 0)
     const loc = this.track.locate(this.pos.x, this.pos.z, this.idx)
     this.idx = loc.idx
     this.lateral = loc.lateral

@@ -196,8 +196,8 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 /* speedometer (D138): bottom right; on phones left of the GAS button */
 #gauge { position: absolute; inset: auto; right: max(10px, var(--sr)); bottom: max(8px, var(--sb)); width: min(180px, 32vh); height: min(180px, 32vh); image-rendering: pixelated; }
 @media (pointer: coarse) { #gauge { right: calc(var(--sr) + 156px); width: min(120px, 30vh); height: min(120px, 30vh); } }
-/* phones: the map goes top centre, under the pace notes, clear of the touch buttons */
-@media (pointer: coarse) { #map { position: fixed; inset: auto; top: calc(max(6px, var(--st)) + 3.8em); left: 50%; transform: translateX(-50%); } }
+/* phones: the map stays top right under position and damage, 96 px so it ends above BRAKE and HAND */
+@media (pointer: coarse) { #map { width: 96px; height: 96px; } }
 /* money pot (D137): above the speed, ticking up; red flash when a hit loses it */
 #h-potbox { position: absolute; bottom: max(10px, var(--sb)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.3em; font-size: 1.4em; }
 #h-potbox .coin { display: grid; place-items: center; width: 1.1em; height: 1.1em; border-radius: 50%; background: var(--yellow); color: #3a2a00; font-size: 0.8em; border: 2px solid #000; text-shadow: none; }

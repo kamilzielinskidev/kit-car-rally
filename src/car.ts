@@ -392,14 +392,14 @@ export class Car {
     this.vy = this.air ? vy : this.track.slope[loc.idx] * (this.vel.x * f.x + this.vel.y * f.z)
     this.pos.y = this.air ? y : loc.y
     this.groundY = loc.y
-    // Off the road: too far out, or off it and getting nowhere along it for 3 s (wedged between trees,
-    // bouncing on a trunk) → back on the road.
+    // Off the road: too far out, into the crowd (D118), or off it and getting nowhere along it for 3 s
+    // (wedged between trees, bouncing on a trunk) → back on the road.
     const off = Math.abs(this.lateral) > this.track.half[this.idx] + 1.5
     if (!off || Math.abs(this.s - this.stuckS) > 2 || !(inp.throttle > 0 || inp.brake > 0)) {
       this.stuckTime = 0
       this.stuckS = this.s
     } else this.stuckTime += dt
-    if (Math.abs(this.lateral) > 16 || this.stuckTime > 3) this.reset()
+    if (Math.abs(this.lateral) > 16 || this.stuckTime > 3 || this.track.inCrowd(this.idx, this.s, this.lateral)) this.reset()
   }
 
   // Push the body out of a wall or prop, then bounce and scrape at the contact point r from the

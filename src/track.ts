@@ -73,6 +73,7 @@ export class Track {
   private edgeR: Uint8Array
   private skip: Uint8Array // samples the terrain ignores: bridge decks and tunnel insides
   private crowd: { phase: number[]; uv?: THREE.BufferAttribute; rows: number } = { phase: [], rows: 1 }
+  private crowdZones: { a: number; b: number; side: number; near: number }[] = [] // s range, side, m behind the road edge
   private props = new Map<number, Prop[]>() // by grid cell, key cell(x, z)
   private surf: SurfaceId[] // road surface per sample, with patches
   private lake: Int8Array // side of a lake edge set piece per sample (-1 left, 1 right, 0 none)
@@ -169,6 +170,7 @@ export class Track {
       const spot = this.crowdSpot(s, side)
       if (!spot.ok) continue
       const behind = spot.kind && spot.kind !== 'tape' ? EDGES[spot.kind].gap + (spot.kind === 'bank' ? 3 : 1.2) : EDGES.tape.gap + 1.2
+      this.crowdZones.push({ a: s - (people * PERSON.spacing) / 2, b: s + (people * PERSON.spacing) / 2, side, near: behind })
       for (let k = 0; k < people; k++) {
         const hash = Math.abs(Math.sin(s * 12.9898 + k * 78.233) * 43758.5453) % 1
         const i = Math.min(this.pts.length - 1, Math.max(0, Math.round((s + (k - people / 2) * PERSON.spacing) / STEP)))
@@ -196,6 +198,14 @@ export class Track {
     mesh.frustumCulled = false // the cards grow from their anchors in view space
     this.group.add(mesh)
     if (rows > 1) Object.assign(this.crowd, { uv: g.attributes.uv as THREE.BufferAttribute, rows })
+  }
+
+  // A car centred at s, lateral is in among the spectators (with its body's reach around the centre).
+  inCrowd(idx: number, s: number, lateral: number) {
+    return this.crowdZones.some((c) => {
+      const l = c.side * lateral - this.half[idx] - c.near
+      return s > c.a - 2 && s < c.b + 2 && l > -1 && l < PERSON.row + 1.4
+    })
   }
 
   // Wave: each spectator is in the waving row for a moment now and then (cheap: a few hundred UVs).

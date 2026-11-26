@@ -10,7 +10,7 @@ import { Hud } from './hud'
 import { Garage } from './garage'
 import { fitParts } from './parts'
 import { type World, phone } from './world'
-import { clock, lang, money, setLang, t, variants } from './i18n'
+import { clock, lang, money, setLang, t } from './i18n'
 import { closeOverlay, confirmBox, esc, hasOverlay, hideScreen, html, on, openOverlay, screen } from './ui'
 import { damageIcon } from './icons'
 import { audio } from './audio'
@@ -22,7 +22,6 @@ import { Fx } from './fx'
 // profile is saved when a race ends, after a purchase and on settings changes; a race quit midway
 // starts over (D134).
 
-const STORY = [1, 4, 8, 12, 15] // tracks with a story beat per car (design.md §3)
 const portrait = (id: string, cls = '') => `<img class="portrait ${cls}" src="textures/portrait_${id}.png" alt="" onerror="this.style.visibility='hidden'">`
 
 type Debris = { obj: THREE.Object3D; vel: THREE.Vector3; spin: THREE.Vector3; floor: number }
@@ -81,12 +80,6 @@ export class Game {
     void saveProfile(this.profile)
   }
 
-  private tip(key: string): string {
-    if (this.profile.tips.includes(key)) return ''
-    this.profile.tips.push(key)
-    const co = this.def.crew[1]
-    return `<div class="tip">${portrait(co, 'small')}<p>${t(`tip.${key}`)}</p></div>`
-  }
 
   private dressCar() {
     this.car.setSpec(this.def)
@@ -312,23 +305,17 @@ export class Game {
     this.raceIntro()
   }
 
-  // Race intro (design.md §2): the road, its length, the forecast and the rival; a story beat on the
-  // story tracks (design.md §3).
+  // Race intro (design.md §2): the road, its length and the forecast.
   raceIntro() {
     const run = this.run!, c = run.conditions, tr = run.track
     const country = this.data.countries.find((x) => x.id === tr.country)!
     this.backdrop()
     this.rerender = () => this.raceIntro()
-    const story = STORY.includes(tr.no) ? `<div class="story">${portrait(this.def.crew[0], 'small')}${portrait(this.def.crew[1], 'small')}<p>${t(`story.${this.carId}.${tr.no}`)}</p></div>` : ''
-    const rival = tr.field[tr.rival]
     const el = screen(html`<div class="intro">
       <p class="kicker">${t('intro.rally', { n: tr.no })} · ${t(`tier.${run.heroic}`)}</p>
       <h1>${esc(tr.name)}</h1>
       <p>${t(`country.${tr.country}`)} · ${t(`surface.${country.surface}`)} · ${t('intro.km', { km: ((run.road.length - 120) / 1000).toFixed(1) })} · ${t('tracks.splits', { n: run.road.splits?.length ?? 0 })}</p>
       <p class="cond">${t(`weather.${c.weather}`)} · ${t(`tod.${c.tod}`)}</p>
-      <div class="jab">${portrait(`rival_${tr.country}`, 'small')}<p>${esc(variants(`rival.${tr.country}.ahead`)[0])}<small>${esc(rival.name)}</small></p></div>
-      ${story}
-      ${this.tip('notes')}${this.tip('cards')}${this.tip('pot')}
       <div class="row"><button class="primary big" data-start>${t('intro.start')}</button><button data-back>${t('back')}</button></div>
     </div>`, () => {
       this.run = undefined
@@ -470,7 +457,7 @@ export class Game {
     const card = (id: string, i: number) => {
       const c = run.card(id), lv = run.cards[id] ?? 0
       return html`<button class="pick r${c.rarity} ${c.kind === 'devil' ? 'devil' : ''} ${c.repair ? 'repair' : ''}" data-card="${i}">
-        <span class="key">${i + 1}</span><b>${t(`card.${id}`)}</b><small>${tag(id) || t(`rarity.${c.rarity}`)}</small>
+        <span class="key">${i + 1}</span><img class="art" src="textures/cards/${id}.png" alt="" onerror="this.style.visibility='hidden'"><b>${t(`card.${id}`)}</b><small>${tag(id) || t(`rarity.${c.rarity}`)}</small>
         <span class="what">${this.cardText(id, lv + 1)}</span>
         ${c.repair ? '' : `<i class="lv">${lv ? `${'I'.repeat(lv)} → ${'I'.repeat(lv + 1)}` : t('card.new')}</i>`}
       </button>`

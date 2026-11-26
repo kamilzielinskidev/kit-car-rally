@@ -34,6 +34,8 @@ if (q.has('dev')) Object.assign(window, { game }) // browser checks poke at the 
 if (q.get('stage')) game.dev(q)
 else game.title()
 
+addEventListener('click', (e) => (e.target as HTMLElement).closest('button') && audio.sfx('click'), true)
+
 // Gamepad: menus move with the stick or d-pad; Start pauses a stage (as Escape does).
 let start = false
 setInterval(() => {

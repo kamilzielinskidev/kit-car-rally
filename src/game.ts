@@ -16,6 +16,7 @@ import { closeOverlay, confirmBox, esc, hasOverlay, hideScreen, html, on, openOv
 import { damageIcon } from './icons'
 import { audio } from './audio'
 import { Autopilot, SKILLS } from './autopilot'
+import { Fx } from './fx'
 
 // Game flow (design.md §2, §12): title → car select → garage → rallies → run (route map → service →
 // stage intro → stage → results …) → run end newspaper → garage. Profile saved only when a run ends,
@@ -36,6 +37,7 @@ export class Game {
   private fitted: THREE.Object3D[] = []
   private debris: Debris[] = []
   private photo = ''
+  private fx = new Fx()
   private rerender: () => void = () => {}
   auto?: string // ?autopilot=good: the autopilot drives every stage (testing the flow)
 
@@ -85,6 +87,9 @@ export class Game {
   }
 
   private backdrop() {
+    audio.stopEngine()
+    this.world.scene.remove(this.fx.group)
+    this.fx.clear()
     this.session?.dispose()
     this.session = undefined
     this.hud.hide()
@@ -298,7 +303,7 @@ export class Game {
   }
 
   private nodeIcon(n: MapNode) {
-    return { stage: 'SS', shakedown: 'SD', bet: '$?', voucher: '🔧', power: '★' }[n.type]
+    return { stage: 'SS', shakedown: 'SD', bet: '$', voucher: 'FIX', power: '★' }[n.type]
   }
 
   private pickNode(i: number) {
@@ -383,6 +388,7 @@ export class Game {
     this.fitted = fitParts(this.car, this.models[this.carId], this.save.up)
     this.car.undent()
     this.car.pull = run.pull
+    audio.exhaust = this.save.up.engine
     const rules = this.data.rules
     this.session = new Session(this.world, this.car, {
       stage,
@@ -396,8 +402,12 @@ export class Game {
       weatherGrip: (w) => ({ tarmac: rules.weather.grip[w], loose: rules.weather.loose[w] }),
       useOnce: (key) => run.useOnce(key),
     })
-    this.world.scene.add(this.car.mesh, this.car.shadow)
+    this.world.scene.add(this.car.mesh, this.car.shadow, this.fx.group)
+    this.fx.fit(this.car, this.models[this.carId])
+    this.fx.flames = this.save.up.engine >= 5
+    this.fx.setWeather(run.conditions.weather)
     const s = this.session
+    this.car.onLand = (vy) => vy > 4 && s.hit(Math.min(0.6, (vy - 4) / 8))
     this.hud.hasRival = true
     const last = run.log.length ? `P${this.lastOverall ?? '-'}` : 'P-'
     this.hud.show(s, last, run.lastChance)
@@ -415,10 +425,17 @@ export class Game {
     }
     s.onEvent = (kind) => {
       if (kind === 'lostpage') this.hud.message(t('hud.lost'), 3)
-      if (kind === 'hazard') audio.sfx(`animal-${run.track.country}`)
+      if (kind === 'hazard') audio.sfx(`animal-${run.track.country === 'mexico' ? 'mexico' : run.track.country}`)
+      if (kind === 'shower') this.fx.setWeather('rain')
     }
+    if (run.lastChance) audio.sfx('alarm')
     let crossed = [40, 65, 85].filter((v) => run.damage.body >= v).length
+    let scraped = 0
     this.car.onDamage = (add, lx, lz, speed) => {
+      if (add.body > 0 && add.body <= 0.6 && performance.now() - scraped > 400) {
+        scraped = performance.now()
+        audio.sfx('scrape', 0.5)
+      }
       if (add.body > 0.6) {
         this.car.dent(lx * 0.9, lz, Math.min(0.14, add.body / 120))
         s.hit(Math.min(1, add.body / 25))
@@ -434,12 +451,19 @@ export class Game {
       const ap = new Autopilot(s.track, this.car, SKILLS[this.auto] ?? SKILLS.good, (0.8 + 0.1 * this.def.grip) * this.car.weatherGrip.tarmac)
       s.input = () => ap.input(1 / 60)
     }
+    let punctured = false, wet = false
     this.world.mode = {
       update: (dt, now) => {
         s.update(dt, now)
         this.hud.frame(s, this.car)
         this.updateDebris(dt)
-        audio.engine(this.car, s.state)
+        this.fx.update(dt, this.car, this.world.camera, s.throttle, s.brake)
+        audio.engine(this.car, s.state, s.throttle)
+        if (this.car.punctured && !punctured) audio.sfx('puncture')
+        punctured = this.car.punctured
+        const inWater = this.car.surface.name === 'water'
+        if (inWater && !wet && this.car.speed > 5) audio.sfx('splash')
+        wet = inWater
       },
     }
     audio.music(run.heroic ? 'heroic' : `drive-${country.id}`)
@@ -487,6 +511,7 @@ export class Game {
   private finished(res: StageResult) {
     const s = this.session!
     audio.sfx(res.wrecked ? 'crash' : res.retired ? 'fail' : 'finish')
+    if (!res.wrecked && !res.retired) audio.sfx('cheer', 0.7)
     if (res.wrecked) this.hud.message(t('hud.wreck'), 3)
     // Keep one frame for the newspaper photo.
     this.world.onFrame = () => {
@@ -507,6 +532,7 @@ export class Game {
   // Stage results (design.md §5): time, stage and overall position, standings, money.
   results(rep: StageReport) {
     const run = this.run!
+    audio.stopEngine()
     this.session?.dispose()
     this.session = undefined
     this.hud.hide()
@@ -547,8 +573,8 @@ export class Game {
     this.profile.cars[this.carId] = run.save
     this.persist()
     this.backdrop()
-    audio.music('menu')
-    audio.sfx(end.podium ? 'win' : 'lose')
+    audio.music(end.podium ? 'win' : 'lose', false, 'menu')
+    audio.sfx('paper')
     const rival = run.track.field[run.track.rival].name
     const village = run.track.name, car = this.def.name
     const head = this.headline(run, end, village, car)

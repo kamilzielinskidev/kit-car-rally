@@ -4,3 +4,4 @@ dist/
 .DS_Store
 .claude/settings.local.json
 assets/incoming/cc0/
+assets/incoming/audio/src/

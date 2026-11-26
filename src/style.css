@@ -186,7 +186,7 @@ table { border-collapse: collapse; }
 input[type='range'] { width: 11em; accent-color: var(--yellow); }
 
 /* ---------- HUD (design.md §12) ---------- */
-#hud { position: fixed; inset: 0; pointer-events: none; font-family: 'Racing', sans-serif; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+#hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; font-family: 'Racing', sans-serif; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
 #hud .tl { position: absolute; top: max(8px, var(--st)); left: max(10px, var(--sl)); }
 #h-clock { font-size: 2em; line-height: 1; }
 .split { display: flex; gap: 0.4em; font-size: 1em; font-family: 'Chakra', sans-serif; font-weight: 700; }

@@ -1,0 +1,71 @@
+{
+ "sfx": {
+  "hit": [
+   "hit-0.m4a",
+   "hit-1.m4a",
+   "hit-2.m4a"
+  ],
+  "crash": [
+   "crash-0.m4a",
+   "crash-1.m4a",
+   "crash-2.m4a",
+   "crash-3.m4a"
+  ],
+  "scrape": [
+   "scrape-0.m4a",
+   "scrape-1.m4a"
+  ],
+  "puncture": [
+   "puncture.m4a"
+  ],
+  "splash": [
+   "splash.m4a"
+  ],
+  "part": [
+   "part.m4a"
+  ],
+  "click": [
+   "click.m4a"
+  ],
+  "perk": [
+   "perk.m4a"
+  ],
+  "buy": [
+   "buy.m4a"
+  ],
+  "paper": [
+   "paper.m4a"
+  ],
+  "cheer": [
+   "cheer.m4a"
+  ],
+  "animal-poland": [
+   "animal-poland.m4a"
+  ],
+  "animal-mexico": [
+   "animal-mexico-0.m4a",
+   "animal-mexico-1.m4a"
+  ],
+  "animal-france": [
+   "animal-france.m4a"
+  ],
+  "animal-italy": [
+   "animal-italy.m4a"
+  ],
+  "alarm": [
+   "alarm.m4a"
+  ]
+ },
+ "music": {
+  "menu": "menu.m4a",
+  "garage": "garage.m4a",
+  "drive-italy": "drive-italy.m4a",
+  "drive-poland": "drive-poland.m4a",
+  "drive-mexico": "drive-mexico.m4a",
+  "drive-france": "drive-france.m4a",
+  "drive-sweden": "drive-sweden.m4a",
+  "heroic": "heroic.m4a",
+  "win": "win.m4a",
+  "lose": "lose.m4a"
+ }
+}

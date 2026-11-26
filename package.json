@@ -12,7 +12,8 @@
     "textures": "node toolbox/textures.mjs",
     "tracks": "node toolbox/gen-tracks.mjs",
     "autopilot": "node toolbox/autopilot.mjs",
-    "models": "node toolbox/import-models.mjs"
+    "models": "node toolbox/import-models.mjs",
+    "audio": "node toolbox/audio.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

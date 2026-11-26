@@ -53,6 +53,8 @@ export class Session {
   onCount?: (n: number) => void
   onEvent?: (kind: string) => void
   input?: () => Input // the autopilot drives here instead of the player
+  throttle = 0 // as last applied, for the engine sound
+  brake = 0 // as last applied, for the brake lights
   private acc = 0
   private top = 0
   private drift = 0
@@ -183,6 +185,8 @@ export class Session {
     this.acc += dt
     const inp = this.input?.() ?? readInput()
     const held: Input = { steer: inp.steer, throttle: 0, brake: 1, handbrake: false }
+    this.throttle = this.state === 'done' ? 0 : inp.throttle
+    this.brake = this.state === 'run' ? inp.brake : 1
     while (this.acc >= DT) {
       this.acc -= DT
       if (this.state === 'count') {

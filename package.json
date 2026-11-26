@@ -9,7 +9,8 @@
     "preview": "vite preview --host",
     "stages": "node toolbox/gen-stages.mjs",
     "cars": "node toolbox/import-cars.mjs",
-    "textures": "node toolbox/textures.mjs"
+    "textures": "node toolbox/textures.mjs",
+    "tracks": "node toolbox/gen-tracks.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

@@ -44,6 +44,7 @@ const REAR_BIAS = 1.1 // rear tyres grip a little more, so at the limit every ca
 const BRAKE_G = 1.1, BRAKE_FRONT = 0.65, HANDBRAKE_LAT = 0.35, ENGINE_BRAKE = 500, REVERSE_F = 3500
 const RPM_TO_RAD = Math.PI / 30
 const BODY_REACH = 1.2, BODY_R = 0.95 // two circles along the body for collisions (D76)
+const VERGE_REACH = 1.5 // m past the road edge where crests still launch the car (the shoulder)
 // Shown wheel spin is capped: faster spins strobe at 30 FPS (blurred rim swap: step 7).
 const WHEEL_SPIN_MAX = 20 // rad/s
 
@@ -108,6 +109,10 @@ export class Car {
   air = false // over a crest or jump: no tyre grip until landing
   private vy = 0 // vertical speed, m/s
   private groundY = 0
+  private pitch = 0 // nose up, rad: follows the road on the ground, carries on and settles in the air (D140)
+  private pitchRate = 0
+  private squash = 0 // m the body dips on a landing, springing back
+  private ride = 0
   surface!: Surface
   spec!: CarSpec
   private p!: ReturnType<typeof physics>
@@ -182,7 +187,7 @@ export class Car {
   dress(ride: number, tyreScale: number, tyreOut: number, material?: THREE.Material) {
     this.tyre = { scale: tyreScale, out: tyreOut }
     const look = this.looks[this.spec.id]
-    this.body.position.y = this.extras.position.y = ride
+    this.body.position.y = this.extras.position.y = this.ride = ride
     this.body.material = material ?? look.material
     this.wheels.forEach(({ pivot, mesh }, k) => {
       pivot.position.x = look.wheels[k][0] + Math.sign(look.wheels[k][0]) * tyreOut
@@ -286,7 +291,9 @@ export class Car {
 
     // Weight transfer: accelerating loads the rear axle, braking the front.
     const frontShare = clamp(p.front - (this.ax * CG_H) / (G * WHEELBASE), 0.15, 0.85)
-    const grounded = this.air ? 0 : 1
+    // Over a small hop the wheels stay on the ground for the suspension's travel (D140): full grip up
+    // to 0.1 m of body lift, none from 0.25 m.
+    const grounded = this.air ? clamp(1 - (this.pos.y - this.groundY - 0.1) / 0.15, 0, 1) : 1
     const gripF = mu * frontShare * p.mass * G * grounded
     const sliding = Math.abs(this.slip) > 0.12
     const gripR = mu * (1 - frontShare) * p.mass * G * REAR_BIAS * grounded * (sliding ? 1 + p.slideGrip : 1)
@@ -380,21 +387,39 @@ export class Car {
     this.idx = loc.idx
     this.lateral = loc.lateral
     this.s = loc.s
-    // Leave the ground where it falls away faster than gravity pulls the car down (crests, jumps).
-    // On the ground the car rises and falls with the road's slope along its motion.
+    // Leave the ground where the road bends down over a crest faster than gravity can follow at this
+    // speed (its bend × speed² beyond g), or where it drops away (a cliff edge); then fly until the
+    // ground comes back up (D140). On the ground the car rises and falls with the road's slope.
+    const f = this.track.fwd[loc.idx], along = this.vel.x * f.x + this.vel.y * f.z
     const vy = this.vy - G * dt, y = this.pos.y + vy * dt
-    const f = this.track.fwd[loc.idx]
     const wasAir = this.air
-    this.air = y > loc.y + 0.05
-    // Hard landings hurt the suspension.
-    if (wasAir && !this.air && this.dmgRules) {
-      const r = this.dmgRules, hard = -vy - r.landing
-      if (hard > 0) this.harm(0, 0, hard * r.landingPct, 0, 0, 0, -vy)
+    const onRoad = Math.abs(loc.lateral) < this.track.half[loc.idx] + VERGE_REACH
+    if (!wasAir) this.air = y > loc.y + 0.05 || (onRoad && along > 5 && -this.track.bend(loc.idx) * along * along > 1.1 * G)
+    else this.air = y > loc.y
+    // Hard landings hurt the suspension; every landing dips the body.
+    if (wasAir && !this.air) {
+      if (this.dmgRules) {
+        const r = this.dmgRules, hard = -vy - r.landing
+        if (hard > 0) this.harm(0, 0, hard * r.landingPct, 0, 0, 0, -vy)
+      }
+      this.squash = Math.min(0.14, Math.max(0, -vy) * 0.02)
       this.onLand?.(-vy)
     }
-    this.vy = this.air ? vy : this.track.slope[loc.idx] * (this.vel.x * f.x + this.vel.y * f.z)
-    this.pos.y = this.air ? y : loc.y
+    this.vy = this.air ? (wasAir ? vy : this.vy) : this.track.slope[loc.idx] * along
+    this.pos.y = this.air ? (wasAir ? y : this.pos.y + this.vy * dt) : loc.y
     this.groundY = loc.y
+    // Pitch: the road's on the ground; in the air the car keeps turning the way it left the ramp
+    // and settles towards its flight path.
+    const roadPitch = Math.atan(this.track.slope[loc.idx] * (s * f.x + c * f.z))
+    if (this.air) {
+      const path = Math.atan2(this.vy, Math.max(speed, 1))
+      this.pitchRate += ((path - this.pitch) * 10 - this.pitchRate * 3) * dt
+      this.pitch += this.pitchRate * dt
+    } else {
+      this.pitchRate = clamp((roadPitch - this.pitch) / dt, -1.2, 1.2)
+      this.pitch = roadPitch
+    }
+    this.squash *= Math.exp(-dt * 7)
     // Off the road: too far out, into the crowd (D118), or off it and getting nowhere along it for 3 s
     // (wedged between trees, bouncing on a trunk) → back on the road.
     const off = Math.abs(this.lateral) > this.track.half[this.idx] + 1.5
@@ -444,8 +469,8 @@ export class Car {
 
   // Place the mesh, pitched to the road gradient along the heading.
   sync() {
-    const s = Math.sin(this.heading), c = Math.cos(this.heading), f = this.track.fwd[this.idx]
-    const g = this.air ? this.vy / Math.max(this.speed, 1) : this.track.slope[this.idx] * (s * f.x + c * f.z)
+    const s = Math.sin(this.heading), c = Math.cos(this.heading), g = Math.tan(this.pitch)
+    this.body.position.y = this.extras.position.y = this.ride - this.squash
     this.mesh.visible = this.blink <= 0 || Math.floor(this.blink * 8) % 2 === 1 // off and on, 4 times a second
     this.mesh.position.copy(this.pos)
     this.mesh.lookAt(this.pos.x + s, this.pos.y + g, this.pos.z + c)

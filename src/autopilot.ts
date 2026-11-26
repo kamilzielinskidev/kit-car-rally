@@ -46,6 +46,12 @@ export class Autopilot {
       const mu = track.surface(i, 0).mu * grip * skill.margin
       this.plan[i] = Math.min(60, Math.sqrt((mu * G) / Math.max(ks[i], 1e-4)))
     }
+    // Crests (D140): over one that leads into a corner within 60 m, stay near the take-off speed so
+    // the car does not fly past the turn-in.
+    for (let i = 1; i < n - 1; i++) {
+      const b = -track.bend(i)
+      if (b > 0.01 && ks.slice(i, i + 30).some((v) => v > 1 / 150)) this.plan[i] = Math.min(this.plan[i], Math.sqrt(G / b) * 1.15)
+    }
     for (let i = n - 2; i >= 0; i--) {
       const mu = track.surface(i, 0).mu * grip * skill.brake
       this.plan[i] = Math.min(this.plan[i], Math.sqrt(this.plan[i + 1] ** 2 + 2 * mu * G * STEP))

@@ -368,7 +368,10 @@ export class Session {
     if (travel.dot(fwd) > 3) fwd.add(travel.normalize()).normalize()
     this.camDir.lerp(fwd, 1 - Math.exp(-dt * 5)).normalize()
     const want = car.pos.clone().addScaledVector(this.camDir, -6.2).add(new THREE.Vector3(0, 2.4, 0))
+    // Height follows more slowly, so a jump lifts the car in the frame (D140).
+    const y = this.camPos.y + (want.y - this.camPos.y) * (1 - Math.exp(-dt * 4))
     this.camPos.lerp(want, 1 - Math.exp(-dt * 10))
+    this.camPos.y = y
     cam.position.copy(this.camPos)
     this.shake = Math.max(0, this.shake - dt * 2.5)
     const j = this.shake * this.shake * 0.25

@@ -774,6 +774,12 @@ export class Track {
     return { idx, lateral, y: Number.isNaN(ground) ? road : ground, s: idx * STEP + along }
   }
 
+  // How fast the road bends over a crest (negative) or into a dip, per metre: the change of its slope.
+  bend(i: number) {
+    const a = Math.max(0, i - 1), b = Math.min(this.slope.length - 1, i + 1)
+    return (this.slope[b] - this.slope[a]) / ((b - a) * STEP)
+  }
+
   // What a circle of radius r at x, z (car body at height y) touches: road-edge walls, the road ends,
   // trees, rocks and bridge piers (D76); props only at their own height, so a bridge clears them.
   contacts(x: number, z: number, y: number, r: number, hint: number): Contact[] {

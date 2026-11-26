@@ -15,6 +15,13 @@
       "skillPath": "agent-skills/game-development/build-mobile-threejs-games/SKILL.md",
       "computedHash": "a3e8f2342f5bdedf95df02a3514f26151277d03836acfc030dd2bc100d3241f6"
     },
+    "create-game-assets": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "commit": "c6ca6c41c839b68319ffc08430b99ab768debc32",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/create-game-assets/SKILL.md",
+      "computedHash": "9fa157004c040ab3de38ac8cc3a7a49238821fcde7e384e0b94b10657c6e6a53"
+    },
     "game-feel": {
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "commit": "c6ca6c41c839b68319ffc08430b99ab768debc32",

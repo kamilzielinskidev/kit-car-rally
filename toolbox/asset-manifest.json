@@ -1,0 +1,1210 @@
+{
+  "schema_version": 1,
+  "art_direction_brief": "toolbox/design.md#13-art-bible",
+  "palettes": {
+    "italy": {
+      "per_texture": 12
+    },
+    "poland": {
+      "per_texture": 12
+    },
+    "mexico": {
+      "per_texture": 12
+    },
+    "france": {
+      "per_texture": 12
+    },
+    "sweden": {
+      "per_texture": 12
+    }
+  },
+  "assets": [
+    {
+      "id": "italy_road",
+      "role": "Italy road surface: worn tarmac",
+      "path": "public/textures/italy_road.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "italy"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Asphalt033",
+        "download": "https://ambientcg.com/get?file=Asphalt033_1K-JPG.zip",
+        "file": "Asphalt033/Asphalt033_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      },
+      "adjust": "-unsharp 0x1+1.5+0 -modulate 100,45 -sigmoidal-contrast 7,40%"
+    },
+    {
+      "id": "italy_ground",
+      "role": "Italy ground: grass with dry patches",
+      "path": "public/textures/italy_ground.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "italy"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Ground037",
+        "download": "https://ambientcg.com/get?file=Ground037_1K-JPG.zip",
+        "file": "Ground037/Ground037_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      },
+      "adjust": "-unsharp 0x1+1+0 -modulate 92,105,108 -sigmoidal-contrast 3,50%"
+    },
+    {
+      "id": "italy_verge",
+      "role": "Italy road shoulder: dusty gravel",
+      "path": "public/textures/italy_verge.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "italy"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Ground079S",
+        "download": "https://ambientcg.com/get?file=Ground079S_1K-JPG.zip",
+        "file": "Ground079S/Ground079S_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      },
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,85 -sigmoidal-contrast 4,50%"
+    },
+    {
+      "id": "italy_rock",
+      "role": "Italy rock cuts and boulders: layered limestone",
+      "path": "public/textures/italy_rock.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "italy"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Rock051",
+        "download": "https://ambientcg.com/get?file=Rock051_1K-JPG.zip",
+        "file": "Rock051/Rock051_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      },
+      "adjust": "-unsharp 0x1+1+0 -modulate 105,100 -sigmoidal-contrast 3,50%"
+    },
+    {
+      "id": "italy_wall",
+      "role": "Italy dry-stone road wall: ochre and grey stone",
+      "path": "public/textures/italy_wall.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "italy"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Bricks107A",
+        "download": "https://ambientcg.com/get?file=Bricks107A_1K-JPG.zip",
+        "file": "Bricks107A/Bricks107A_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      },
+      "adjust": "-unsharp 0x1+1+0 -modulate 105,115 -sigmoidal-contrast 3,50%"
+    },
+    {
+      "id": "italy_roof",
+      "role": "Italy house roofs: terracotta tiles",
+      "path": "public/textures/italy_roof.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "italy"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=RoofingTiles014A",
+        "download": "https://ambientcg.com/get?file=RoofingTiles014A_1K-JPG.zip",
+        "file": "RoofingTiles014A/RoofingTiles014A_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      },
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,120 -sigmoidal-contrast 3,50%"
+    },
+    {
+      "id": "italy_tree_cypress",
+      "role": "Italy tree card: cypress",
+      "path": "public/textures/italy_tree_cypress.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "32x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "italy"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-italy.md",
+        "file": "assets/incoming/italy/italy_tree_cypress.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "italy_tree_olive",
+      "role": "Italy tree card: olive",
+      "path": "public/textures/italy_tree_olive.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "italy"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-italy.md",
+        "file": "assets/incoming/italy/italy_tree_olive.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "italy_bush",
+      "role": "Italy shrub card (maquis)",
+      "path": "public/textures/italy_bush.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "32x32",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "italy"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-italy.md",
+        "file": "assets/incoming/italy/italy_bush.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "italy_house_front",
+      "role": "Italy house wall with shuttered window",
+      "path": "public/textures/italy_house_front.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "horizontal",
+        "filtering": "nearest",
+        "palette": "italy"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-italy.md",
+        "file": "assets/incoming/italy/italy_house_front.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "italy_house_door",
+      "role": "Italy house wall with door",
+      "path": "public/textures/italy_house_door.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": false,
+        "tiling": "horizontal",
+        "filtering": "nearest",
+        "palette": "italy"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-italy.md",
+        "file": "assets/incoming/italy/italy_house_door.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "people_fans",
+      "role": "Spectators, mild weather (8 people, watching and waving)",
+      "path": "public/textures/people_fans.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "128x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none",
+        "cells": "16x32, top row watching, bottom row waving"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-people.md",
+        "file": "assets/incoming/people/people_fans.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "people_winter",
+      "role": "Spectators, winter (8 people, watching and waving)",
+      "path": "public/textures/people_winter.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "128x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none",
+        "cells": "16x32, top row watching, bottom row waving"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-people.md",
+        "file": "assets/incoming/people/people_winter.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "poland_road",
+      "role": "Poland road: brown forest gravel",
+      "path": "public/textures/poland_road.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,100 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "poland"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Ground067",
+        "download": "https://ambientcg.com/get?file=Ground067_1K-JPG.zip",
+        "file": "Ground067/Ground067_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "poland_ground",
+      "role": "Poland ground: forest grass",
+      "path": "public/textures/poland_ground.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 90,95,104 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "poland"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Grass007",
+        "download": "https://ambientcg.com/get?file=Grass007_1K-JPG.zip",
+        "file": "Grass007/Grass007_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "poland_verge",
+      "role": "Poland shoulder: dirt with needles",
+      "path": "public/textures/poland_verge.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,100 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "poland"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Ground072",
+        "download": "https://ambientcg.com/get?file=Ground072_1K-JPG.zip",
+        "file": "Ground072/Ground072_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "mexico_road",
+      "role": "Mexico road: dusty orange dirt",
+      "path": "public/textures/mexico_road.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 105,120 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "mexico"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Ground076",
+        "download": "https://ambientcg.com/get?file=Ground076_1K-JPG.zip",
+        "file": "Ground076/Ground076_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "mexico_ground",
+      "role": "Mexico ground: dry orange sand",
+      "path": "public/textures/mexico_ground.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,150,96 -sigmoidal-contrast 4,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "mexico"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Ground054",
+        "download": "https://ambientcg.com/get?file=Ground054_1K-JPG.zip",
+        "file": "Ground054/Ground054_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "mexico_verge",
+      "role": "Mexico shoulder: loose stony sand",
+      "path": "public/textures/mexico_verge.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,130,97 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "mexico"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Ground062S",
+        "download": "https://ambientcg.com/get?file=Ground062S_1K-JPG.zip",
+        "file": "Ground062S/Ground062S_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "mexico_rock",
+      "role": "Mexico rock cuts: red sandstone",
+      "path": "public/textures/mexico_rock.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,110 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "mexico"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Rock029",
+        "download": "https://ambientcg.com/get?file=Rock029_1K-JPG.zip",
+        "file": "Rock029/Rock029_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "france_road",
+      "role": "France road: grey alpine tarmac",
+      "path": "public/textures/france_road.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 92,60 -sigmoidal-contrast 7,45%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "france"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Asphalt031",
+        "download": "https://ambientcg.com/get?file=Asphalt031_1K-JPG.zip",
+        "file": "Asphalt031/Asphalt031_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "france_ground",
+      "role": "France ground: alpine meadow",
+      "path": "public/textures/france_ground.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 92,100,103 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "france"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Grass004",
+        "download": "https://ambientcg.com/get?file=Grass004_1K-JPG.zip",
+        "file": "Grass004/Grass004_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "france_verge",
+      "role": "France shoulder: grey gravel",
+      "path": "public/textures/france_verge.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,80 -sigmoidal-contrast 4,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "france"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Gravel040",
+        "download": "https://ambientcg.com/get?file=Gravel040_1K-JPG.zip",
+        "file": "Gravel040/Gravel040_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "france_rock",
+      "role": "France rock cuts: dark granite",
+      "path": "public/textures/france_rock.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 105,90 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "france"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Rock030",
+        "download": "https://ambientcg.com/get?file=Rock030_1K-JPG.zip",
+        "file": "Rock030/Rock030_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "france_wall",
+      "role": "France tunnels and walls: grey stone blocks",
+      "path": "public/textures/france_wall.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,70 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "france"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Bricks108A",
+        "download": "https://ambientcg.com/get?file=Bricks108A_1K-JPG.zip",
+        "file": "Bricks108A/Bricks108A_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "france_snow",
+      "role": "France snow patches on the road",
+      "path": "public/textures/france_snow.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,100 -sigmoidal-contrast 4,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "france"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Snow010A",
+        "download": "https://ambientcg.com/get?file=Snow010A_1K-JPG.zip",
+        "file": "Snow010A/Snow010A_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "france_ice",
+      "role": "France ice patches on the road",
+      "path": "public/textures/france_ice.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,80 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "france"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Ice004",
+        "download": "https://ambientcg.com/get?file=Ice004_1K-JPG.zip",
+        "file": "Ice004/Ice004_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "sweden_road",
+      "role": "Sweden road: packed snow",
+      "path": "public/textures/sweden_road.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,100 -sigmoidal-contrast 5,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "sweden"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Snow013",
+        "download": "https://ambientcg.com/get?file=Snow013_1K-JPG.zip",
+        "file": "Snow013/Snow013_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "sweden_ground",
+      "role": "Sweden ground: deep snow",
+      "path": "public/textures/sweden_ground.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 98,100 -sigmoidal-contrast 4,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "sweden"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Snow006",
+        "download": "https://ambientcg.com/get?file=Snow006_1K-JPG.zip",
+        "file": "Snow006/Snow006_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "sweden_bank",
+      "role": "Sweden snowbanks",
+      "path": "public/textures/sweden_bank.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,100 -sigmoidal-contrast 4,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "sweden"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Snow008A",
+        "download": "https://ambientcg.com/get?file=Snow008A_1K-JPG.zip",
+        "file": "Snow008A/Snow008A_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "sweden_verge",
+      "role": "Sweden shoulder: snow with grass",
+      "path": "public/textures/sweden_verge.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,100 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "sweden"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Snow015",
+        "download": "https://ambientcg.com/get?file=Snow015_1K-JPG.zip",
+        "file": "Snow015/Snow015_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "sweden_ice",
+      "role": "Sweden frozen lake",
+      "path": "public/textures/sweden_ice.png",
+      "status": "proposed",
+      "adjust": "-unsharp 0x1+1+0 -modulate 100,90 -sigmoidal-contrast 3,50%",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "tiling": "both",
+        "filtering": "nearest",
+        "palette": "sweden"
+      },
+      "source": {
+        "kind": "licensed",
+        "url_or_tool": "https://ambientcg.com/view?id=Ice003",
+        "download": "https://ambientcg.com/get?file=Ice003_1K-JPG.zip",
+        "file": "Ice003/Ice003_1K-JPG_Color.jpg",
+        "creator": "ambientCG (Lennart Demes)",
+        "license": "CC0 1.0",
+        "attribution": "not required",
+        "edits": "tile-safe box downscale, colour adjust, remapped to the country palette"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "poland_tree_birch",
+      "role": "Poland tree card: silver birch",
+      "path": "public/textures/poland_tree_birch.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "32x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-foliage.md",
+        "file": "assets/incoming/foliage/poland_tree_birch.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "poland_tree_pine",
+      "role": "Poland tree card: Scots pine",
+      "path": "public/textures/poland_tree_pine.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "32x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-foliage.md",
+        "file": "assets/incoming/foliage/poland_tree_pine.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "mexico_cactus_organ",
+      "role": "Mexico card: organ-pipe cactus",
+      "path": "public/textures/mexico_cactus_organ.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "32x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-foliage.md",
+        "file": "assets/incoming/foliage/mexico_cactus_organ.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "mexico_agave",
+      "role": "Mexico card: agave",
+      "path": "public/textures/mexico_agave.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "32x32",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-foliage.md",
+        "file": "assets/incoming/foliage/mexico_agave.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "france_tree_pine",
+      "role": "France tree card: alpine spruce",
+      "path": "public/textures/france_tree_pine.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "32x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-foliage.md",
+        "file": "assets/incoming/foliage/france_tree_pine.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "france_tree_larch",
+      "role": "France tree card: larch",
+      "path": "public/textures/france_tree_larch.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "32x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-foliage.md",
+        "file": "assets/incoming/foliage/france_tree_larch.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "sweden_tree_pine",
+      "role": "Sweden tree card: snowy spruce",
+      "path": "public/textures/sweden_tree_pine.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "32x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-foliage.md",
+        "file": "assets/incoming/foliage/sweden_tree_pine.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    },
+    {
+      "id": "sweden_tree_birch",
+      "role": "Sweden tree card: bare winter birch",
+      "path": "public/textures/sweden_tree_birch.png",
+      "status": "proposed",
+      "technical": {
+        "dimensions": "32x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (gpt-6.2-sol, xhigh), brief toolbox/codex-brief-foliage.md",
+        "file": "assets/incoming/foliage/sweden_tree_birch.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-25",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": false,
+        "in_engine_reviewed": false,
+        "technical_checks_passed": false,
+        "approved_by": ""
+      }
+    }
+  ]
+}

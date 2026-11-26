@@ -281,7 +281,7 @@ function paceNotes(road: Road, st: Stage, c: Country, mu: number, v: number[], f
   if (c.edge?.type !== 'bank') for (const [side, a, b] of st.walls) for (let i = Math.ceil(a / STEP); i <= b / STEP; i++) inside.add(`${i},${side}`)
   for (const [s, lat, kind] of st.props) {
     const i = Math.round(s / STEP)
-    if (kind < 2 && Math.abs(lat) < (road.half[i] ?? 0) + 1.5) for (let j = i - 3; j <= i + 3; j++) inside.add(`${j},${Math.sign(lat)}`)
+    if (kind !== 2 && Math.abs(lat) < (road.half[i] ?? 0) + 1.5) for (let j = i - 3; j <= i + 3; j++) inside.add(`${j},${Math.sign(lat)}`)
   }
   const notes: Note[] = corners(road, mu, from, to).map(({ i, e, dir, grade, span }) => {
     const mods: Mod[] = []
@@ -333,13 +333,17 @@ function drive(road: Road, st: Stage, c: Country, mu: number) {
 }
 
 // Acceptance check (design.md §15); returns the problems, empty = pass.
-function check(c: Country, road: Road, index: RoadIndex, ref: number, notes: Note[], to: number, dir: string): string[] {
+function check(c: Country, road: Road, index: RoadIndex, ref: number, notes: Note[], to: number, dir: string, built: Stage['structures']): string[] {
   const out: string[] = []
+  // Road parts far apart along the road keep CLEAR m apart, except where they cross on a bridge or
+  // in a tunnel (D80), which needs STACK m of height between them.
+  const crossing = (i: number) => built.some(([, a, b]) => i * STEP >= a && i * STEP <= b)
   for (let i = 0; i < road.pts.length && !out.length; i += 2) {
     const p = road.pts[i]
     for (const j of index.near(p.x, p.z, CLEAR)) {
       const q = road.pts[j]
-      if (Math.abs(i - j) * STEP > ALONG && Math.hypot(p.x - q.x, p.z - q.z) < CLEAR && Math.abs(p.y - q.y) < STACK) {
+      if (Math.abs(i - j) * STEP <= ALONG || Math.hypot(p.x - q.x, p.z - q.z) >= CLEAR) continue
+      if (!(crossing(i) || crossing(j)) || Math.abs(p.y - q.y) < STACK) {
         out.push(`${dir}: road at ${i * STEP} m too close to ${j * STEP} m`)
         break
       }
@@ -442,7 +446,7 @@ export function build(c: Country, def: Def, seed: number, len: number, mu: numbe
   const roadRev = sampleRoad(rev.points, rev.width, rev.length)
   const bwd = drive(roadRev, rev, c, mu)
   Object.assign(st, { notes: fwd.notes, ref: fwd.ref, notesRev: bwd.notes, refRev: bwd.ref })
-  const problems = [...check(c, road, index, fwd.ref, fwd.notes, fwd.to, 'forward'), ...check(c, roadRev, new RoadIndex(roadRev), bwd.ref, bwd.notes, bwd.to, 'reversed')]
+  const problems = [...check(c, road, index, fwd.ref, fwd.notes, fwd.to, 'forward', st.structures), ...check(c, roadRev, new RoadIndex(roadRev), bwd.ref, bwd.notes, bwd.to, 'reversed', rev.structures)]
   const f1 = fun(c, fwd.notes, fwd.v, RUN, fwd.to), f2 = fun(c, bwd.notes, bwd.v, RUN, bwd.to)
   problems.push(...f1.problems.map((p) => `forward: ${p}`), ...f2.problems.map((p) => `reversed: ${p}`))
   return { st, problems, score: f1.score + f2.score, f: f1, b: f2 }
@@ -493,7 +497,7 @@ export function generate(c: Country, def: Def) {
 // Edges where they matter (outside fast corners, inside slow ones) plus random runs, set-piece
 // dressing, trees and rocks kept clear of every part of the road, and low-grip patches on the
 // entries of medium corners.
-function roadside(c: Country, r: Rand, road: Road, index: RoadIndex, lay: Layout, mu: number): Pick<Stage, 'walls' | 'props' | 'patches' | 'pieces'> {
+function roadside(c: Country, r: Rand, road: Road, index: RoadIndex, lay: Layout, mu: number): Pick<Stage, 'walls' | 'props' | 'patches' | 'pieces' | 'crowds'> {
   const scale = road.length / (lay.pts.length - 1) // path metres → road distance
   const pieces: Stage['pieces'] = lay.pieces.map(([kind, a, b, side]) => [kind, round(a * scale), round(b * scale), side])
   const inPiece = (kind: string, s: number, side?: number) => pieces.some(([k, a, b, sd]) => k === kind && s >= a && s <= b && (side === undefined || side === sd))
@@ -554,7 +558,39 @@ function roadside(c: Country, r: Rand, road: Road, index: RoadIndex, lay: Layout
         patches.push([round(a), round(Math.min(road.length - RUNOFF, a + pick(r, c.patches.run))), c.patches.surface[Math.floor(r() * c.patches.surface.length)]])
       }
   for (const [a, b] of lay.water) patches.push([round(a * scale), round(b * scale), 'water'])
-  return { walls, props, patches: patches.sort((a, b) => a[0] - b[0]), pieces }
+
+  // Everything below is drawn last from the stream, so it adds to a stage without changing it.
+  // Tree line: a row of trees (and some rocks) off each open side, so a car that leaves the road is
+  // stopped before it gets far; open sides only, never on a rail drop or the lake side.
+  const edged = (s: number, side: number) => walls.some(([sd, a, b]) => sd === side && s >= a - 5 && s <= b + 5)
+  const open = (s: number, side: number) => !inPiece('lake', s, side) && !inPiece('village', s)
+  // Two staggered rows 2.5 m apart, so there is no straight gap a car fits through.
+  if (c.boundary)
+    for (const side of [-1, 1])
+      for (const row of [0, 1])
+        for (let s = row * 2; s < road.length; s += pick(r, c.boundary.gap)) {
+          if (r() < 0.04 || edged(s, side) || !open(s, side)) continue
+          const i = Math.min(road.pts.length - 1, Math.round(s / STEP)), p = road.pts[i], f = road.fwd[i]
+          const lat = side * (road.half[i] + pick(r, c.boundary.offset) + row * 2.5), rock = r() < c.boundary.rock
+          if (clear(p.x - f.z * lat, p.z + f.x * lat, 2.5)) props.push([round(s), round(lat), rock ? 4 : 3, round(rock ? 1 + 0.5 * r() : 0.8 + 0.4 * r())]) // 3/4: tree-line tree/rock
+        }
+  // Spectators: at the start and finish, on the inside of hairpins, at set pieces and now and then,
+  // never on a rail (drop) side or a lake side. Behind a wall they need no tape (the game adds tape).
+  const crowds: Stage['crowds'] = []
+  const crowd = (s: number, side: number, n: number) => {
+    const kind = walls.find(([sd, a, b]) => sd === side && s >= a && s <= b)
+    if (s < 10 || s > road.length - 10 || !open(s, side) || (kind && c.edge?.type === 'rail') || crowds.some(([q, sd]) => sd === side && Math.abs(q - s) < 25)) return
+    crowds.push([round(s), side, n])
+  }
+  for (const side of [-1, 1]) {
+    crowd(RUNOFF - 8, side, 18)
+    crowd(road.length - RUNOFF + 12, side, 18)
+  }
+  for (const tc of turns) if (tc.grade <= 3 && r() < 0.8) crowd(((tc.i + tc.e) / 2) * STEP, tc.dir, 10 + Math.floor(r() * 10))
+  for (const [kind, a, b] of pieces) if (kind !== 'lake') for (const side of [-1, 1]) crowd((a + b) / 2, side, 12 + Math.floor(r() * 9))
+  for (let s = 150; s < road.length - 150; s += 160) if (r() < 0.7) crowd(s + pick(r, [-50, 50]), r() < 0.5 ? -1 : 1, 6 + Math.floor(r() * 10))
+  // Rocks are still rolled, so every stage keeps its layout, but not shipped: they looked bad (D88).
+  return { walls, props: props.filter(([, , kind]) => kind !== 1 && kind !== 4), patches: patches.sort((a, b) => a[0] - b[0]), pieces, crowds: crowds.sort((a, b) => a[0] - b[0]) }
 }
 
 // Where the stage crosses itself (D80): road parts more than ALONG apart passing within a road width

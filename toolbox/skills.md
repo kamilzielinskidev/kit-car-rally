@@ -19,6 +19,7 @@ Before installing a third-party skill, read its SKILL.md on skills.sh. Skills ar
 | `cloudai-x/threejs-skills@threejs-fundamentals` | Three.js scene, renderer, loop | 3 | 27K | 4.4K | Installed 2026-11-25, SKILL.md reviewed |
 | `cloudai-x/threejs-skills@threejs-shaders` | Custom shaders for the PS1 look | 3, 7 | 24.8K | 4.4K | Installed 2026-11-25, SKILL.md reviewed |
 | `mengto/skills@build-mobile-threejs-games` | Mobile Three.js games, touch input | 3, 4, 8 | 2K | 8.3K | Installed 2026-11-25, SKILL.md reviewed |
+| `gamedev-skills/awesome-gamedev-agent-skills@create-game-assets` | Art direction, asset families, licence/provenance records, tiling and contact-sheet QA | Graphics pass, 7 | 17.1K | 11K | Installed 2026-11-25, SKILL.md reviewed (its QA scripts need Pillow, not installed; ImageMagick does the same checks) |
 
 ## Optional
 

@@ -22,6 +22,7 @@ export const SURFACES = {
 export type SurfaceId = keyof typeof SURFACES
 
 export type EdgeType = 'wall' | 'bank' | 'rail'
+export type LookKey = 'road' | 'ground' | 'verge' | 'rock' | 'wall' | 'bank' | 'snow' | 'ice' | 'roof' | 'house' | 'tree' | 'tree2' | 'people'
 // Set pieces, 1–3 per stage (design.md §15): Poland signature jump, Italy walled village chicane,
 // France stacked switchbacks, Mexico watersplash, Sweden flat-out lake edge.
 export type PieceKind = 'jump' | 'village' | 'switchbacks' | 'splash' | 'lake'
@@ -46,9 +47,17 @@ export type Country = {
   trees: { density: number; map: 'pine' | 'birch' | 'cactus'; height: number }
   rocks: number // 0–1
   pieces?: { kind: PieceKind; count: [number, number] }
+  boundary?: { offset: [number, number]; gap: [number, number]; rock: number } // tree line off the road, m (rock = share of rocks)
   maxGap?: number // fun check: longest seconds without a call (default 10)
   maxShare?: number // fun check: largest share of corners one grade (1–5) may have (default 0.4)
   counts?: Partial<Record<'jump' | 'hairpin' | 'crestCorner' | 'into', [number, number]>> // fun check: per-stage ranges
+  // Look (D84): texture files in public/textures/, sky colours and light; colours are 0–1 RGB.
+  look?: {
+    textures?: Partial<Record<LookKey, string>>
+    sky?: { zenith: number[]; horizon: number[]; hills: number[] }
+    light?: { dir: number[]; color: number[]; ambient: number[] }
+    tree2Height?: number // second tree card's height as a share of the first (default 0.6)
+  }
   stages: { id: string; seed: number; time: [number, number] }[] // target reference time range, s
 }
 
@@ -67,7 +76,8 @@ export type Stage = {
   patches: [number, number, SurfaceId][] // from s, to s, road surface there
   pieces: [PieceKind, number, number, number][] // kind, from s, to s, side (-1 left, 1 right, 0 both)
   structures: ['bridge' | 'tunnel', number, number][] // where the stage crosses itself (D80): kind, from s, to s
-  props: [number, number, number, number][] // s, lateral, kind (0 tree, 1 rock), scale
+  crowds: [number, number, number][] // spectator groups: s, side, people
+  props: [number, number, number, number][] // s, lateral, kind (0 tree, 1 rock, 2 house, 3/4 tree-line tree/rock), scale
   notes: Note[]
   notesRev: Note[]
   ref: number // reference time at upgrade level 0, s (D37)
@@ -122,6 +132,7 @@ export function reversed(st: Stage): Stage {
     patches: st.patches.map(([a, b, surface]) => [st.length - b, st.length - a, surface]),
     pieces: st.pieces.map(([kind, a, b, side]) => [kind, st.length - b, st.length - a, -side]),
     structures: st.structures.map(([kind, a, b]) => [kind, st.length - b, st.length - a]),
+    crowds: st.crowds.map(([s, side, n]) => [st.length - s, -side, n]),
     props: st.props.map(([s, lat, kind, scale]) => [st.length - s, -lat, kind, scale]),
     notes: st.notesRev,
     notesRev: st.notes,

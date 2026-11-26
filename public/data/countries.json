@@ -52,6 +52,66 @@
     },
     "maxGap": 12,
     "maxShare": 0.5,
+    "look": {
+      "textures": {
+        "road": "italy_road.png",
+        "ground": "italy_ground.png",
+        "verge": "italy_verge.png",
+        "rock": "italy_rock.png",
+        "wall": "italy_wall.png",
+        "roof": "italy_roof.png",
+        "house": "italy_house_front.png",
+        "tree": "italy_tree_cypress.png",
+        "tree2": "italy_tree_olive.png",
+        "people": "people_fans.png"
+      },
+      "sky": {
+        "zenith": [
+          0.22,
+          0.45,
+          0.85
+        ],
+        "horizon": [
+          0.74,
+          0.83,
+          0.9
+        ],
+        "hills": [
+          0.4,
+          0.5,
+          0.38
+        ]
+      },
+      "light": {
+        "dir": [
+          0.4,
+          0.75,
+          0.5
+        ],
+        "color": [
+          0.8,
+          0.76,
+          0.66
+        ],
+        "ambient": [
+          0.42,
+          0.45,
+          0.55
+        ]
+      },
+      "tree2Height": 0.6
+    },
+    "boundary": {
+      "offset": [
+        7,
+        11
+      ],
+      "gap": [
+        4,
+        7
+      ],
+      "rock": 0.25
+    },
     "stages": [
       {
         "id": "italy-01",
@@ -209,6 +269,63 @@
       ]
     },
     "maxGap": 12,
+    "boundary": {
+      "offset": [
+        6,
+        9
+      ],
+      "gap": [
+        3,
+        5
+      ],
+      "rock": 0.05
+    },
+    "look": {
+      "textures": {
+        "road": "poland_road.png",
+        "ground": "poland_ground.png",
+        "verge": "poland_verge.png",
+        "rock": "italy_rock.png",
+        "people": "people_fans.png",
+        "tree": "poland_tree_birch.png",
+        "tree2": "poland_tree_pine.png"
+      },
+      "sky": {
+        "zenith": [
+          0.35,
+          0.5,
+          0.72
+        ],
+        "horizon": [
+          0.7,
+          0.76,
+          0.82
+        ],
+        "hills": [
+          0.2,
+          0.32,
+          0.22
+        ]
+      },
+      "light": {
+        "dir": [
+          0.3,
+          0.8,
+          0.5
+        ],
+        "color": [
+          0.72,
+          0.72,
+          0.66
+        ],
+        "ambient": [
+          0.45,
+          0.48,
+          0.52
+        ]
+      },
+      "tree2Height": 1.25
+    },
     "stages": [
       {
         "id": "poland-01",
@@ -361,6 +478,63 @@
         1,
         99
       ]
+    },
+    "boundary": {
+      "offset": [
+        7,
+        12
+      ],
+      "gap": [
+        4,
+        7
+      ],
+      "rock": 0.6
+    },
+    "look": {
+      "textures": {
+        "road": "mexico_road.png",
+        "ground": "mexico_ground.png",
+        "verge": "mexico_verge.png",
+        "rock": "mexico_rock.png",
+        "people": "people_fans.png",
+        "tree": "mexico_cactus_organ.png",
+        "tree2": "mexico_agave.png"
+      },
+      "sky": {
+        "zenith": [
+          0.12,
+          0.32,
+          0.8
+        ],
+        "horizon": [
+          0.84,
+          0.78,
+          0.68
+        ],
+        "hills": [
+          0.62,
+          0.42,
+          0.3
+        ]
+      },
+      "light": {
+        "dir": [
+          0.5,
+          0.85,
+          0.2
+        ],
+        "color": [
+          0.92,
+          0.84,
+          0.7
+        ],
+        "ambient": [
+          0.45,
+          0.4,
+          0.38
+        ]
+      },
+      "tree2Height": 0.4
     },
     "stages": [
       {
@@ -525,6 +699,66 @@
       ]
     },
     "maxShare": 0.6,
+    "boundary": {
+      "offset": [
+        6,
+        10
+      ],
+      "gap": [
+        4,
+        6
+      ],
+      "rock": 0.3
+    },
+    "look": {
+      "textures": {
+        "road": "france_road.png",
+        "ground": "france_ground.png",
+        "verge": "france_verge.png",
+        "rock": "france_rock.png",
+        "wall": "france_wall.png",
+        "snow": "france_snow.png",
+        "ice": "france_ice.png",
+        "people": "people_winter.png",
+        "tree": "france_tree_pine.png",
+        "tree2": "france_tree_larch.png"
+      },
+      "sky": {
+        "zenith": [
+          0.15,
+          0.38,
+          0.78
+        ],
+        "horizon": [
+          0.78,
+          0.84,
+          0.9
+        ],
+        "hills": [
+          0.55,
+          0.58,
+          0.62
+        ]
+      },
+      "light": {
+        "dir": [
+          0.4,
+          0.8,
+          0.4
+        ],
+        "color": [
+          0.82,
+          0.82,
+          0.8
+        ],
+        "ambient": [
+          0.45,
+          0.5,
+          0.58
+        ]
+      },
+      "tree2Height": 0.9
+    },
     "stages": [
       {
         "id": "france-01",
@@ -689,6 +923,65 @@
         1,
         99
       ]
+    },
+    "boundary": {
+      "offset": [
+        8,
+        12
+      ],
+      "gap": [
+        4,
+        6
+      ],
+      "rock": 0
+    },
+    "look": {
+      "textures": {
+        "road": "sweden_road.png",
+        "ground": "sweden_ground.png",
+        "verge": "sweden_verge.png",
+        "rock": "italy_rock.png",
+        "bank": "sweden_bank.png",
+        "ice": "sweden_ice.png",
+        "people": "people_winter.png",
+        "tree": "sweden_tree_pine.png",
+        "tree2": "sweden_tree_birch.png"
+      },
+      "sky": {
+        "zenith": [
+          0.45,
+          0.58,
+          0.75
+        ],
+        "horizon": [
+          0.9,
+          0.82,
+          0.72
+        ],
+        "hills": [
+          0.3,
+          0.38,
+          0.35
+        ]
+      },
+      "light": {
+        "dir": [
+          0.8,
+          0.35,
+          0.4
+        ],
+        "color": [
+          0.95,
+          0.78,
+          0.58
+        ],
+        "ambient": [
+          0.55,
+          0.6,
+          0.7
+        ]
+      },
+      "tree2Height": 0.85
     },
     "stages": [
       {

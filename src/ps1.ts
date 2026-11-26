@@ -10,6 +10,9 @@ export const shared = {
   uAmbient: { value: new THREE.Color(0.45, 0.48, 0.55) },
   uFogColor: { value: new THREE.Color(0.68, 0.78, 0.88) },
   uFog: { value: new THREE.Vector2(80, 240) },
+  // How much of the PS1's affine texture warp to keep: 1 = full swim on big polygons near the camera,
+  // 0 = perspective-correct. A little keeps the look without the swimming (D85).
+  uAffine: { value: 0.25 },
 }
 
 const vertexShader = /* glsl */ `
@@ -17,11 +20,19 @@ uniform vec2 uRes;
 uniform vec3 uLightDir, uLightColor, uAmbient;
 uniform vec2 uFog;
 varying vec3 vUvw;
+varying vec2 vUv;
 varying vec3 vColor;
 varying float vFog;
 
+#ifdef SPRITE
+attribute vec2 corner; // view-space offset from the anchor (feet) in metres, so the card faces the camera
+#endif
+
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
+#ifdef SPRITE
+  mv.xy += corner;
+#endif
 #ifdef UNLIT
   vColor = vec3(1.0);
   vFog = 0.0;
@@ -41,13 +52,16 @@ void main() {
   gl_Position = clip;
   // GLSL ES 3.00 has no noperspective: interpolate uv*w and w, divide per fragment.
   vUvw = vec3(uv * clip.w, clip.w);
+  vUv = uv;
 }
 `
 
 const fragmentShader = /* glsl */ `
 uniform sampler2D map;
 uniform vec3 uFogColor;
+uniform float uAffine;
 varying vec3 vUvw;
+varying vec2 vUv;
 varying vec3 vColor;
 varying float vFog;
 
@@ -60,7 +74,7 @@ float bayer4(vec2 p) {
 void main() {
   vec4 tex = vec4(1.0);
 #ifdef HAS_MAP
-  tex = texture2D(map, vUvw.xy / vUvw.z);
+  tex = texture2D(map, mix(vUv, vUvw.xy / vUvw.z, uAffine));
 #endif
 #ifndef BLEND
   if (tex.a < 0.5) discard;
@@ -75,13 +89,14 @@ void main() {
 }
 `
 
-type Opts = { map?: THREE.Texture; vertexColors?: boolean; unlit?: boolean; blend?: boolean; side?: THREE.Side }
+type Opts = { map?: THREE.Texture; vertexColors?: boolean; unlit?: boolean; blend?: boolean; side?: THREE.Side; sprite?: boolean }
 
 export function ps1Material(o: Opts = {}): THREE.ShaderMaterial {
   const defines: Record<string, string> = {}
   if (o.map) defines.HAS_MAP = ''
   if (o.unlit) defines.UNLIT = ''
   if (o.blend) defines.BLEND = ''
+  if (o.sprite) defines.SPRITE = ''
   return new THREE.ShaderMaterial({
     uniforms: { ...shared, map: { value: o.map ?? null } },
     vertexShader,
@@ -132,6 +147,17 @@ export const textures = {
   dirt: texture(64, 64, 9, (_x, _y, r) => [...vary([176, 112, 62], (r() - 0.5) * 34 + (r() < 0.06 ? -30 : 0)), 255]),
   sand: texture(64, 64, 10, (_x, _y, r) => [...vary([198, 150, 96], (r() - 0.5) * 26), 255]),
   ice: texture(64, 64, 11, (x, y, r) => [...vary((x + y * 2) % 23 < 2 ? [236, 244, 252] : [168, 196, 220], (r() - 0.5) * 12), 255]),
+  rock: texture(64, 64, 16, (x, y, r) => [...vary([118, 112, 104], (r() - 0.5) * 40 + ((x * 7 + y * 3) % 17 < 2 ? -30 : 0)), 255]),
+  white: texture(1, 1, 17, () => [255, 255, 255, 255]),
+  tape: texture(16, 4, 18, (x) => (x < 8 ? [220, 30, 30, 255] : [240, 240, 240, 255])),
+  // Spectators until the drawn ones arrive: four 16 × 32 figures side by side (jacket, trousers, skin, hair).
+  people: texture(64, 32, 19, (x, y) => {
+    const v = x >> 4, cx = (x & 15) - 7.5, jacket = [[200, 40, 40], [40, 80, 180], [230, 190, 40], [40, 140, 70]][v], legs = [[40, 40, 60], [70, 60, 50], [30, 30, 30], [90, 90, 110]][v]
+    if (y < 13 && Math.abs(cx + (y < 6 ? 0 : 0)) < 2.5 && (Math.abs(cx) > 0.5 || y > 1)) return [...legs, 255]
+    if (y >= 13 && y < 25 && Math.abs(cx) < 4.5 - (y > 22 ? 1 : 0)) return [...jacket, 255]
+    if (y >= 25 && y < 31 && Math.abs(cx) < 2.5) return y > 28 ? [70, 45, 25, 255] : [225, 180, 140, 255]
+    return [0, 0, 0, 0]
+  }),
   water: texture(64, 64, 15, (x, y, r) => [...vary((x * 3 + y * 5) % 29 < 3 ? [150, 190, 220] : [60, 110, 160], (r() - 0.5) * 14), 255]),
   metal: texture(16, 16, 12, (_x, y, r) => [...vary(y % 8 < 2 ? [120, 124, 130] : [172, 176, 182], (r() - 0.5) * 10), 255]),
   // Dry-stone wall: offset courses of blocks with darker joints.

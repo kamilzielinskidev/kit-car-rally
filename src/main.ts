@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { ps1Material, shared } from './ps1'
+import { shared } from './ps1'
+import { type LookMaps, loadMaps, Sky } from './look'
 import { Track } from './track'
 import { type Country, type Note, reversed, type Stage, STEP } from './stage/road'
 import { Car, carLook, type CarModel, type CarSpec } from './car'
@@ -20,7 +21,6 @@ const canvas = document.querySelector('canvas')!
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace
 renderer.setPixelRatio(1)
-renderer.setClearColor(shared.uFogColor.value)
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(62, 4 / 3, 0.3, 250)
@@ -35,25 +35,13 @@ function resize() {
 addEventListener('resize', resize)
 resize()
 
-const skyGeo = new THREE.SphereGeometry(200, 12, 6)
-const zenith = new THREE.Color(0.3, 0.48, 0.78)
-const skyCol: number[] = []
-for (let i = 0; i < skyGeo.attributes.position.count; i++) {
-  const t = Math.max(0, skyGeo.attributes.position.getY(i) / 200)
-  const col = shared.uFogColor.value.clone().lerp(zenith, Math.sqrt(t))
-  skyCol.push(col.r, col.g, col.b)
-}
-skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(skyCol, 3))
-const skyMat = ps1Material({ unlit: true, vertexColors: true, side: THREE.BackSide })
-skyMat.depthWrite = false
-const sky = new THREE.Mesh(skyGeo, skyMat)
-sky.renderOrder = -1
-sky.frustumCulled = false
+const sky = new Sky()
 
 const load = async <T>(url: string): Promise<T> => (await fetch(url)).json()
 const cars = await load<CarSpec[]>('data/cars.json')
 const countries = await load<Country[]>('data/countries.json')
 const stages = (await Promise.all(countries.map((c) => load<Stage[]>(`data/stages/${c.id}.json`)))).flat()
+const maps: Record<string, LookMaps> = Object.fromEntries(await Promise.all(countries.map(async (c) => [c.id, await loadMaps(c)] as const)))
 
 let stageNo = 0
 let rev = false
@@ -67,9 +55,10 @@ const looks = Object.fromEntries(
   ),
 )
 
-let track = new Track(stages[0], countries[0])
+let track = new Track(stages[0], countries[0], maps[countries[0].id])
+renderer.setClearColor(sky.apply(countries[0]))
 const car = new Car(track, cars[0], looks)
-scene.add(sky, track.group, car.mesh, car.shadow)
+scene.add(sky.group, track.group, car.mesh, car.shadow)
 
 const stats = new Stats(document.getElementById('stats')!, renderer, target)
 const notesEl = document.getElementById('notes')!
@@ -98,7 +87,9 @@ function loadStage() {
   scene.remove(track.group)
   track.dispose()
   const st = rev ? reversed(stages[stageNo]) : stages[stageNo]
-  track = new Track(st, countries.find((c) => c.id === st.country)!)
+  const country = countries.find((c) => c.id === st.country)!
+  track = new Track(st, country, maps[country.id])
+  renderer.setClearColor(sky.apply(country))
   scene.add(track.group)
   car.track = track
   minimap.setTrack(track)
@@ -168,6 +159,7 @@ function frame(now: number) {
     }
   }
   car.sync()
+  track.animate(now / 1000)
   showNotes()
   minimap.draw(car)
 
@@ -180,7 +172,7 @@ function frame(now: number) {
   camPos.lerp(want, 1 - Math.exp(-dt * 10))
   camera.position.copy(camPos)
   camera.lookAt(car.pos.x + camDir.x * 3, car.pos.y + 1, car.pos.z + camDir.z * 3)
-  sky.position.copy(camera.position)
+  sky.group.position.copy(camera.position)
 
   renderer.render(scene, camera)
   stats.frame(

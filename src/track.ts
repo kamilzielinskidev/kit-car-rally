@@ -3,10 +3,14 @@ import type { LookMaps } from './look'
 import { ps1Material, textures } from './ps1'
 import { type Country, type EdgeType, RoadIndex, RUNOFF, type Stage, STEP, type Surface, SURFACES, type SurfaceId, sampleRoad } from './stage/road'
 
-// A stage built from its data file (D18): road, terrain around it, walls and props, plus the
-// queries the car needs (where am I, what am I on, what am I touching).
+// A road built from its data file (D18): road, terrain around it, walls and props, plus the
+// queries the car needs (where am I, what am I on, what am I touching). The physics data covers the
+// whole road; meshes are built in pieces near the camera and thrown away behind it (D130).
 
-const CHUNK = 25 // road samples per mesh chunk, so frustum culling works
+const CHUNK = 25 // samples per wall or lake mesh run
+const PIECE = 100 // road samples per streamed piece (200 m)
+const NEAR = 330 // m: pieces and terrain tiles closer than this to the camera are built (fog ends by 240 m)
+const FAR = 450 // m: and further than this, thrown away
 const LANES = [-1, -0.33, 0.33, 1] // road columns as a share of the half width
 const CELL = 8 // terrain grid, m
 const TILE = 16 // terrain cells per mesh tile
@@ -60,6 +64,9 @@ export type Contact = { nx: number; nz: number; depth: number; bounce: number; f
 // Something moving on the road (road hazards, design.md §8): a round solid the stage session moves.
 export type Obstacle = { x: number; z: number; y: number; r: number; harm: number }
 type Prop = { x: number; z: number; r: number; y0: number; y1: number } // y0..y1: height it stands over
+type Box = [number, number, number, number] // min x, min z, max x, max z
+type Piece = { i0: number; i1: number; box: Box; group?: THREE.Group; crowd?: { phase: number[]; uv: THREE.BufferAttribute } }
+type Placed = { i: number; x: number; y: number; z: number; scale: number; seed: number; fx: number; fz: number; what: 'tree' | 'rock' | 'house' }
 
 export class Track {
   readonly pts: THREE.Vector3[]
@@ -72,7 +79,13 @@ export class Track {
   private edgeL: Uint8Array // KINDS index + 1 per sample, 0 = open
   private edgeR: Uint8Array
   private skip: Uint8Array // samples the terrain ignores: bridge decks and tunnel insides
-  private crowd: { phase: number[]; uv?: THREE.BufferAttribute; rows: number } = { phase: [], rows: 1 }
+  private mats = new Map<string, THREE.Material>() // shared by every piece, disposed with the track
+  private pieces: Piece[] = []
+  private tiles: { a: number; b: number; box: Box; mesh?: THREE.Mesh }[] = []
+  private placed: Placed[] = [] // trees, rocks and houses where they stand
+  private piers: { i: number; base: number; top: number }[] = []
+  private ao = new Float32Array(0) // terrain vertex shade
+  private crowdRows = 1
   private crowdZones: { a: number; b: number; side: number; near: number }[] = [] // s range, side, m behind the road edge
   private props = new Map<number, Prop[]>() // by grid cell, key cell(x, z)
   private surf: SurfaceId[] // road surface per sample, with patches
@@ -81,7 +94,7 @@ export class Track {
   private grid = { x0: 0, z0: 0, w: 0, h: 0, y: new Float32Array(0) }
   obstacles: Obstacle[] = []
 
-  constructor(readonly stage: Stage, country: Country, private maps: LookMaps = {}) {
+  constructor(readonly stage: Stage, private country: Country, private maps: LookMaps = {}) {
     const road = sampleRoad(stage.points, stage.width, stage.length)
     this.pts = road.pts
     this.fwd = road.fwd
@@ -119,26 +132,106 @@ export class Track {
     this.lake = new Int8Array(n)
     for (const [kind, a, b, side] of stage.pieces) if (kind === 'lake') span(a, b, (i) => (this.lake[i] = side))
 
-    this.terrain(maps.ground ?? MAPS[country.offroad])
-    // Road in chunks of one surface each, so patches get their own texture, each with its shoulders.
-    const mats = new Map<SurfaceId, THREE.Material>(), vergeMat = ps1Material({ map: maps.verge ?? maps.ground ?? MAPS[country.offroad] })
-    for (let from = 0; from < n - 1; ) {
+    this.terrain()
+    this.solids(new RoadIndex(road))
+    for (let i0 = 0; i0 < n - 1; i0 += PIECE) {
+      const i1 = Math.min(n - 1, i0 + PIECE), box: Box = [Infinity, Infinity, -Infinity, -Infinity]
+      for (let i = i0; i <= i1; i++) {
+        const p = this.pts[i]
+        box[0] = Math.min(box[0], p.x); box[1] = Math.min(box[1], p.z); box[2] = Math.max(box[2], p.x); box[3] = Math.max(box[3], p.z)
+      }
+      // Wide enough for the roadside: trees stand up to 55 m out, lake ice 75 m.
+      this.pieces.push({ i0, i1, box: [box[0] - 80, box[1] - 80, box[2] + 80, box[3] + 80] })
+    }
+  }
+
+  // Builds the pieces and terrain tiles near x, z and throws the far ones away (D130). The game calls
+  // it every frame with the camera; headless drives never do, so they build no meshes at all.
+  stream(x: number, z: number) {
+    const dist = (b: Box) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3]))
+    for (const p of this.pieces) {
+      const d = dist(p.box)
+      if (!p.group && d < NEAR) this.group.add((p.group = this.piece(p)))
+      else if (p.group && d > FAR) {
+        drop(p.group)
+        p.group = p.crowd = undefined
+      }
+    }
+    for (const t of this.tiles) {
+      const d = dist(t.box)
+      if (!t.mesh && d < NEAR) {
+        t.mesh = this.tile(t.a, t.b)
+        if (t.mesh) this.group.add(t.mesh)
+      } else if (t.mesh && d > FAR) {
+        drop(t.mesh)
+        t.mesh = undefined
+      }
+    }
+  }
+
+  // Everything drawn along one piece of road.
+  private piece(p: Piece) {
+    const g = new THREE.Group(), { i0, i1 } = p
+    // Road in runs of one surface each, so patches get their own texture.
+    for (let from = i0; from < i1; ) {
       let to = from + 1
-      while (to < n - 1 && to - from < CHUNK && this.surf[to] === this.surf[from]) to++
-      const id = this.surf[from]
-      const patch = id === 'snow' || id === 'ice' ? maps[id] : undefined
-      if (!mats.has(id)) mats.set(id, ps1Material({ map: (id === country.surface && maps.road) || patch || MAPS[id] }))
-      this.group.add(new THREE.Mesh(this.strip(to, from), mats.get(id)))
+      while (to < i1 && this.surf[to] === this.surf[from]) to++
+      const id = this.surf[from], patch = id === 'snow' || id === 'ice' ? this.maps[id] : undefined
+      g.add(new THREE.Mesh(this.strip(to, from), this.material(`road-${id}`, () => ps1Material({ map: (id === this.country.surface && this.maps.road) || patch || MAPS[id] }))))
       from = to
     }
-    // Shoulders in longer pieces: they are cheap, and fewer meshes keep the draw calls down.
-    for (let from = 0; from < n - 1; from += 4 * CHUNK) this.group.add(new THREE.Mesh(this.verge(Math.min(n - 1, from + 4 * CHUNK), from), vergeMat))
-    this.walls()
-    this.lakes()
-    this.bridges(new RoadIndex(road))
-    this.tunnels()
-    this.roadside(maps.tree ?? TREES[country.trees.map], country.trees.height, maps.tree2, country.look?.tree2Height)
-    this.spectators(maps.people ?? textures.people)
+    g.add(new THREE.Mesh(this.verge(i1, i0), this.material('verge', () => ps1Material({ map: this.maps.verge ?? this.maps.ground ?? MAPS[this.country.offroad] }))))
+    this.walls(g, i0, i1)
+    this.lakes(g, i0, i1)
+    this.bridges(g, i0, i1)
+    this.tunnels(g, i0, i1)
+    this.roadside(g, i0, i1)
+    p.crowd = this.spectators(g, i0, i1)
+    return g
+  }
+
+  private material(key: string, make: () => THREE.Material) {
+    let m = this.mats.get(key)
+    if (!m) this.mats.set(key, (m = make()))
+    return m
+  }
+
+  // What the car can hit, for the whole road: trees, rocks and houses, bridge piers; and where the
+  // crowds stand (D118). Meshes come later, per piece.
+  private solids(index: RoadIndex) {
+    const treeHeight = this.country.trees.height
+    for (const [s, lat, kind, scale] of this.stage.props) {
+      const i = Math.min(this.pts.length - 1, Math.round(s / STEP))
+      const [x, z] = this.at(i, lat)
+      const g = this.groundAt(x, z)
+      const y = (Number.isNaN(g) ? this.pts[i].y : g) - 0.2
+      const what = (['tree', 'rock', 'house', 'tree', 'rock'] as const)[kind], fx = this.fwd[i].x, fz = this.fwd[i].z
+      this.placed.push({ i, x, y, z, scale, seed: s * 12.9898 + lat * 78.233, fx, fz, what })
+      // A house (half 3 × 2.5 m at size 1, 4.5 m to the eaves) is two circles along its ridge (D117).
+      if (what === 'house') for (const u of [-0.5, 0.5]) this.addProp(x + fx * u * scale, z + fz * u * scale, 2.5 * scale, y, y + 4.5 * scale)
+      else this.addProp(x, z, what === 'rock' ? 0.7 * scale : 0.35, y, y + (what === 'rock' ? 1.1 : treeHeight) * scale)
+    }
+    // Bridge piers every 16 m, left out where they would stand on the road underneath.
+    for (const [kind, a, b] of this.stage.structures) {
+      if (kind !== 'bridge') continue
+      const i0 = Math.ceil(a / STEP), i1 = Math.min(this.pts.length - 1, Math.floor(b / STEP))
+      for (let i = i0 + 4; i < i1 - 3; i += 8) {
+        const p = this.pts[i]
+        if (index.near(p.x, p.z, 12).some((j) => !this.skip[j] && Math.hypot(this.pts[j].x - p.x, this.pts[j].z - p.z) < this.half[j] + 2.5)) continue
+        const g = this.groundAt(p.x, p.z), base = (Number.isNaN(g) ? p.y - 30 : g) - 0.5, top = p.y - 0.9
+        this.piers.push({ i, base, top })
+        this.addProp(p.x, p.z, 1.15, base, top)
+      }
+    }
+    for (const [s, side, people] of this.stage.crowds) {
+      const spot = this.crowdSpot(s, side)
+      if (spot.ok) this.crowdZones.push({ a: s - (people * PERSON.spacing) / 2, b: s + (people * PERSON.spacing) / 2, side, near: this.behind(spot.kind) })
+    }
+  }
+
+  // How far behind the road edge spectators stand: behind the wall or snowbank, else the tape.
+  private behind(kind?: Edge) {
+    return kind && kind !== 'tape' ? EDGES[kind].gap + (kind === 'bank' ? 3 : 1.2) : EDGES.tape.gap + 1.2
   }
 
   // Where a crowd stands on an open side, run tape in front of it (behind walls and snowbanks the
@@ -162,15 +255,15 @@ export class Track {
   // Spectators: camera-facing cards in one or two rows, behind the tape, wall or snowbank. The sheet
   // has one 16 × 32 px cell per person; a second row of cells is the same people waving, and
   // animate() flips each person between the rows at their own rhythm.
-  private spectators(map: THREE.Texture) {
-    const pos: number[] = [], corner: number[] = [], uv: number[] = [], nor: number[] = [], index: number[] = []
+  private spectators(group: THREE.Group, i0: number, i1: number) {
+    const map = this.maps.people ?? textures.people
+    const pos: number[] = [], corner: number[] = [], uv: number[] = [], nor: number[] = [], index: number[] = [], phase: number[] = []
     const { width, height } = map.image as { width: number; height: number }
     const variants = Math.max(1, Math.round(width / 16)), rows = Math.max(1, Math.round(height / 32))
     for (const [s, side, people] of this.stage.crowds) {
       const spot = this.crowdSpot(s, side)
-      if (!spot.ok) continue
-      const behind = spot.kind && spot.kind !== 'tape' ? EDGES[spot.kind].gap + (spot.kind === 'bank' ? 3 : 1.2) : EDGES.tape.gap + 1.2
-      this.crowdZones.push({ a: s - (people * PERSON.spacing) / 2, b: s + (people * PERSON.spacing) / 2, side, near: behind })
+      if (!spot.ok || spot.i < i0 || spot.i >= i1) continue
+      const behind = this.behind(spot.kind)
       for (let k = 0; k < people; k++) {
         const hash = Math.abs(Math.sin(s * 12.9898 + k * 78.233) * 43758.5453) % 1
         const i = Math.min(this.pts.length - 1, Math.max(0, Math.round((s + (k - people / 2) * PERSON.spacing) / STEP)))
@@ -184,7 +277,7 @@ export class Track {
           nor.push(0, 1, 0)
         }
         index.push(o, o + 1, o + 2, o, o + 2, o + 3)
-        this.crowd.phase.push(hash * 10)
+        phase.push(hash * 10)
       }
     }
     if (!index.length) return
@@ -194,10 +287,11 @@ export class Track {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
     g.setIndex(index)
-    const mesh = new THREE.Mesh(g, ps1Material({ map, sprite: true, side: THREE.DoubleSide }))
+    const mesh = new THREE.Mesh(g, this.material('people', () => ps1Material({ map, sprite: true, side: THREE.DoubleSide })))
     mesh.frustumCulled = false // the cards grow from their anchors in view space
-    this.group.add(mesh)
-    if (rows > 1) Object.assign(this.crowd, { uv: g.attributes.uv as THREE.BufferAttribute, rows })
+    group.add(mesh)
+    this.crowdRows = rows
+    return rows > 1 ? { phase, uv: g.attributes.uv as THREE.BufferAttribute } : undefined
   }
 
   // A car centred at s, lateral is in among the spectators (with its body's reach around the centre).
@@ -210,13 +304,15 @@ export class Track {
 
   // Wave: each spectator is in the waving row for a moment now and then (cheap: a few hundred UVs).
   animate(t: number) {
-    const { uv, rows, phase } = this.crowd
-    if (!uv) return
-    phase.forEach((p, k) => {
-      const wave = Math.sin(t * 6 + p) > 0.3 && Math.sin(t * 0.7 + p * 3) > -0.2
-      for (let c = 0; c < 4; c++) uv.setY(k * 4 + c, 1 - ((c < 2 ? 1 : 0) + (wave ? 1 : 0)) / rows)
-    })
-    uv.needsUpdate = true
+    const rows = this.crowdRows
+    for (const { crowd } of this.pieces) {
+      if (!crowd) continue
+      crowd.phase.forEach((p, k) => {
+        const wave = Math.sin(t * 6 + p) > 0.3 && Math.sin(t * 0.7 + p * 3) > -0.2
+        for (let c = 0; c < 4; c++) crowd.uv.setY(k * 4 + c, 1 - ((c < 2 ? 1 : 0) + (wave ? 1 : 0)) / rows)
+      })
+      crowd.uv.needsUpdate = true
+    }
   }
 
   // Right of forward f is (-f.z, 0, f.x).
@@ -265,7 +361,7 @@ export class Track {
   // Height grid around the road. Each vertex is flat near its nearest road sample and rises away
   // from it; where another part of the road (a switchback leg) is also near, the two heights blend
   // across the gap instead of meeting at a cliff.
-  private terrain(map: THREE.Texture) {
+  private terrain() {
     let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity
     for (const p of this.pts) {
       minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x)
@@ -336,7 +432,7 @@ export class Track {
 
     // Fake ambient occlusion in the vertex colours: darker shoulders, wall bases and ground under
     // trees, rocks and houses, which also breaks up the texture repeat.
-    const ao = new Float32Array(w * h).fill(1)
+    const ao = (this.ao = new Float32Array(w * h).fill(1))
     for (let k = 0; k < w * h; k++) {
       if (!(best[k] < REACH * REACH)) continue
       const i = near[k], p = this.pts[i], f = this.fwd[i], d = Math.sqrt(best[k])
@@ -352,38 +448,48 @@ export class Track {
           if (a >= 0 && b >= 0 && a < w && b < h && (x0 + a * CELL - x) ** 2 + (z0 + b * CELL - z) ** 2 < reach * reach) ao[b * w + a] *= 0.78
     }
 
-    const mats = [ps1Material({ map, vertexColors: true }), ps1Material({ map: this.maps.rock ?? textures.rock, vertexColors: true })]
+    // Mesh tiles that have ground in them; built when the camera comes near (D130).
     for (let ta = 0; ta < w - 1; ta += TILE)
       for (let tb = 0; tb < h - 1; tb += TILE) {
-        const pos: number[] = [], uv: number[] = [], col: number[] = [], index: number[] = [], ids = new Map<number, number>()
-        const vert = (a: number, b: number) => {
-          const k = b * w + a
-          let v = ids.get(k)
-          if (v === undefined) {
-            ids.set(k, (v = pos.length / 3))
-            pos.push(x0 + a * CELL, y[k], z0 + b * CELL)
-            uv.push(a, b)
-            col.push(ao[k], ao[k], ao[k])
-          }
-          return v
-        }
-        const steep: number[] = []
-        for (let a = ta; a < Math.min(ta + TILE, w - 1); a++)
-          for (let b = tb; b < Math.min(tb + TILE, h - 1); b++) {
-            const k = b * w + a, ys = [k, k + 1, k + w, k + w + 1].map((q) => y[q])
-            if (ys.some(Number.isNaN)) continue
-            // Split along the 10–01 diagonal; groundAt() follows the same split. Cuts steeper than 1:1 are rock.
-            const cell = [vert(a, b), vert(a, b + 1), vert(a + 1, b), vert(a + 1, b), vert(a, b + 1), vert(a + 1, b + 1)]
-            if (Math.max(...ys) - Math.min(...ys) > CELL) steep.push(...cell)
-            else index.push(...cell)
-          }
-        if (!index.length && !steep.length) continue
-        const g = geometry(pos, uv, [...index, ...steep])
-        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-        g.addGroup(0, index.length, 0)
-        g.addGroup(index.length, steep.length, 1)
-        this.group.add(new THREE.Mesh(g, mats))
+        let any = false
+        for (let a = ta; a < Math.min(ta + TILE, w - 1) && !any; a++)
+          for (let b = tb; b < Math.min(tb + TILE, h - 1) && !any; b++) any = !Number.isNaN(y[b * w + a])
+        if (any) this.tiles.push({ a: ta, b: tb, box: [x0 + ta * CELL, z0 + tb * CELL, x0 + (ta + TILE) * CELL, z0 + (tb + TILE) * CELL] })
       }
+  }
+
+  private tile(ta: number, tb: number) {
+    const { x0, z0, w, h, y } = this.grid, ao = this.ao
+    const ground = this.material('ground', () => ps1Material({ map: this.maps.ground ?? MAPS[this.country.offroad], vertexColors: true }))
+    const rock = this.material('rock', () => ps1Material({ map: this.maps.rock ?? textures.rock, vertexColors: true }))
+    const pos: number[] = [], uv: number[] = [], col: number[] = [], index: number[] = [], ids = new Map<number, number>()
+    const vert = (a: number, b: number) => {
+      const k = b * w + a
+      let v = ids.get(k)
+      if (v === undefined) {
+        ids.set(k, (v = pos.length / 3))
+        pos.push(x0 + a * CELL, y[k], z0 + b * CELL)
+        uv.push(a, b)
+        col.push(ao[k], ao[k], ao[k])
+      }
+      return v
+    }
+    const steep: number[] = []
+    for (let a = ta; a < Math.min(ta + TILE, w - 1); a++)
+      for (let b = tb; b < Math.min(tb + TILE, h - 1); b++) {
+        const k = b * w + a, ys = [k, k + 1, k + w, k + w + 1].map((q) => y[q])
+        if (ys.some(Number.isNaN)) continue
+        // Split along the 10–01 diagonal; groundAt() follows the same split. Cuts steeper than 1:1 are rock.
+        const cell = [vert(a, b), vert(a, b + 1), vert(a + 1, b), vert(a + 1, b), vert(a, b + 1), vert(a + 1, b + 1)]
+        if (Math.max(...ys) - Math.min(...ys) > CELL) steep.push(...cell)
+        else index.push(...cell)
+      }
+    if (!index.length && !steep.length) return
+    const g = geometry(pos, uv, [...index, ...steep])
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+    g.addGroup(0, index.length, 0)
+    g.addGroup(index.length, steep.length, 1)
+    return new THREE.Mesh(g, [ground, rock])
   }
 
   // Terrain mesh height at x, z; NaN outside the terrain.
@@ -406,20 +512,19 @@ export class Track {
     return { y: this.groundAt(x, z), gx: (lower ? y10 - y00 : y11 - y01) / CELL, gz: (lower ? y01 - y00 : y11 - y10) / CELL }
   }
 
-  // Each edge kind's cross-section swept along its runs, split into chunks for culling.
-  private walls() {
-    const n = this.pts.length, mats = new Map<Edge, THREE.Material>(), posts = out()
+  // Each edge kind's cross-section swept along its runs in samples i0..i1, split into chunks.
+  private walls(group: THREE.Group, i0: number, i1: number) {
+    const posts = out()
     for (const [side, edge] of [[-1, this.edgeL], [1, this.edgeR]] as const)
-      for (let i = 0; i < n; ) {
+      for (let i = i0; i < i1; ) {
         const kind = KINDS[edge[i] - 1]
         if (!kind || !EDGES[kind].profile.length) { i++; continue }
         let e = i
-        while (e + 1 < n && edge[e + 1] === edge[i] && e - i < CHUNK) e++
+        while (e + 1 <= i1 && edge[e + 1] === edge[i] && e - i < CHUNK) e++
         const { gap, profile, map } = EDGES[kind], rows = profile.length
         const vs = profile.map((_, k) => profile.slice(1, k + 1).reduce((v, q, m) => v + Math.hypot(q[0] - profile[m][0], q[1] - profile[m][1]), 0))
         const look = kind === 'wall' ? this.maps.wall : kind === 'bank' ? this.maps.bank : undefined
-        if (!mats.has(kind)) mats.set(kind, ps1Material({ map: look ?? map, side: THREE.DoubleSide }))
-        const mat = mats.get(kind)
+        const mat = this.material(`edge-${kind}`, () => ps1Material({ map: look ?? map, side: THREE.DoubleSide }))
         if (e > i) {
           const pos: number[] = [], uv: number[] = [], index: number[] = []
           for (let j = i; j <= e; j++) {
@@ -433,23 +538,22 @@ export class Track {
               for (let k = 0; k < rows - 1; k++) index.push(a + k, b + k, a + k + 1, b + k, b + k + 1, a + k + 1)
             }
           }
-          this.group.add(new THREE.Mesh(geometry(pos, uv, index), mat))
-          // Tape hangs from thin posts every 4 m.
+          group.add(new THREE.Mesh(geometry(pos, uv, index), mat))
+          // Tape hangs from thin posts every 4 m (even samples, so pieces agree).
           if (kind === 'tape')
-            for (let j = i; j <= e; j += 2) {
+            for (let j = i + (i % 2); j <= e; j += 2) {
               const f = this.fwd[j], lat = side * (this.half[j] + gap), [x, z] = this.at(j, lat), y = this.pts[j].y
               const a: V = [x - f.x * 0.05, y - 0.25, z - f.z * 0.05], b: V = [x + f.x * 0.05, y - 0.25, z + f.z * 0.05]
               quad(posts, a, b, [b[0], y + 1.1, b[2]], [a[0], y + 1.1, a[2]], [0.3, 0.3, 0.32], [x - f.z * side, y, z + f.x * side])
             }
         }
-        i = e > i && edge[e + 1] === edge[e] ? e : e + 1 // a run cut for culling continues from its last sample
+        i = e > i && edge[e + 1] === edge[e] ? e : e + 1 // a run cut into chunks continues from its last sample
       }
-    if (posts.pos.length) this.group.add(solid([posts], [ps1Material({ vertexColors: true, side: THREE.DoubleSide })]))
+    if (posts.pos.length) group.add(solid([posts], [this.material('posts', () => ps1Material({ vertexColors: true, side: THREE.DoubleSide }))]))
   }
 
-  // Bridge decks (D80): a slab under the road, and square piers every 16 m down to the ground below,
-  // left out where they would stand on the road underneath. Piers are solid.
-  private bridges(index: RoadIndex) {
+  // Bridge decks (D80) in samples i0..i1: a slab under the road, and the square piers (solids()).
+  private bridges(group: THREE.Group, i0: number, i1: number) {
     const o = out(), grey: V = [0.56, 0.55, 0.53]
     const P = (j: number, lat: number, dy: number): V => {
       const [x, z] = this.at(j, lat)
@@ -457,8 +561,7 @@ export class Track {
     }
     for (const [kind, a, b] of this.stage.structures) {
       if (kind !== 'bridge') continue
-      const i0 = Math.ceil(a / STEP), i1 = Math.min(this.pts.length - 1, Math.floor(b / STEP))
-      for (let i = i0; i < i1; i++) {
+      for (let i = Math.max(i0, Math.ceil(a / STEP)); i < Math.min(i1, this.pts.length - 1, Math.floor(b / STEP)); i++) {
         const w = this.half[i] + 0.7, w2 = this.half[i + 1] + 0.7, centre: V = [this.pts[i].x, this.pts[i].y - 0.5, this.pts[i].z]
         for (const sd of [-1, 1]) {
           quad(o, P(i, sd * w, -0.05), P(i + 1, sd * w2, -0.05), P(i + 1, sd * w2, -0.9), P(i, sd * w, -0.9), grey, centre)
@@ -467,29 +570,28 @@ export class Track {
         }
         quad(o, P(i, -w, -0.9), P(i + 1, -w2, -0.9), P(i + 1, w2, -0.9), P(i, w, -0.9), grey, centre)
       }
-      for (let i = i0 + 4; i < i1 - 3; i += 8) {
-        const p = this.pts[i], f = this.fwd[i]
-        if (index.near(p.x, p.z, 12).some((j) => !this.skip[j] && Math.hypot(this.pts[j].x - p.x, this.pts[j].z - p.z) < this.half[j] + 2.5)) continue
-        const g = this.groundAt(p.x, p.z), base = (Number.isNaN(g) ? p.y - 30 : g) - 0.5, top = p.y - 0.9
-        const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]): [number, number] => [p.x + (f.x * u - f.z * v) * 0.8, p.z + (f.z * u + f.x * v) * 0.8])
-        const centre: V = [p.x, (base + top) / 2, p.z]
-        for (let k = 0; k < 4; k++) {
-          const [ax, az] = c[k], [bx, bz] = c[(k + 1) % 4]
-          quad(o, [ax, base, az], [bx, base, bz], [bx, top, bz], [ax, top, az], grey, centre)
-        }
-        this.addProp(p.x, p.z, 1.15, base, top)
+    }
+    for (const { i, base, top } of this.piers) {
+      if (i < i0 || i >= i1) continue
+      const p = this.pts[i], f = this.fwd[i]
+      const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]): [number, number] => [p.x + (f.x * u - f.z * v) * 0.8, p.z + (f.z * u + f.x * v) * 0.8])
+      const centre: V = [p.x, (base + top) / 2, p.z]
+      for (let k = 0; k < 4; k++) {
+        const [ax, az] = c[k], [bx, bz] = c[(k + 1) % 4]
+        quad(o, [ax, base, az], [bx, base, bz], [bx, top, bz], [ax, top, az], grey, centre)
       }
     }
-    if (o.pos.length) this.group.add(solid([o], [ps1Material({ vertexColors: true })]))
+    if (o.pos.length) group.add(solid([o], [this.material('bridge', () => ps1Material({ vertexColors: true }))]))
   }
 
-  // Tunnel tubes (D80): walls and a peaked roof over the road; the hillside lies over them.
-  private tunnels() {
-    const mat = ps1Material({ map: this.maps.wall ?? textures.stone, side: THREE.DoubleSide })
+  // Tunnel tubes (D80) in samples i0..i1: walls and a peaked roof over the road; the hillside lies over them.
+  private tunnels(group: THREE.Group, p0: number, p1: number) {
+    const mat = this.material('tunnel', () => ps1Material({ map: this.maps.wall ?? textures.stone, side: THREE.DoubleSide }))
+    const last = this.pts.length - 1, mine = (j: number) => j >= p0 && (j < p1 || p1 === last) // a shared end sample belongs to the next piece
     for (const [kind, a, b] of this.stage.structures) {
       if (kind !== 'tunnel') continue
       const pos: number[] = [], uv: number[] = [], index: number[] = [], rows = TUBE.length
-      const i0 = Math.max(0, Math.ceil(a / STEP)), i1 = Math.min(this.pts.length - 1, Math.floor(b / STEP))
+      const t0 = Math.max(0, Math.ceil(a / STEP)), t1 = Math.min(last, Math.floor(b / STEP)), i0 = Math.max(t0, p0), i1 = Math.min(t1, p1)
       for (let j = i0; j <= i1; j++) {
         TUBE.forEach(([side, gap, h], k) => {
           const [x, z] = this.at(j, side * (this.half[j] + gap))
@@ -501,9 +603,9 @@ export class Track {
           for (let k = 0; k < rows - 1; k++) index.push(p + k, q + k, p + k + 1, q + k, q + k + 1, p + k + 1)
         }
       }
-      if (i1 > i0) this.group.add(new THREE.Mesh(geometry(pos, uv, index), mat))
+      if (i1 > i0) group.add(new THREE.Mesh(geometry(pos, uv, index), mat))
       // A portal face round each mouth, so the tube reads as cut into the hillside.
-      for (const j of [i0, i1]) {
+      for (const j of [t0, t1].filter(mine)) {
         const w = this.half[j] + 0.5, W = w + 4, y0 = -1, P = (lat: number, h: number) => {
           const [x, z] = this.at(j, lat)
           return [x, this.pts[j].y + h, z]
@@ -521,7 +623,7 @@ export class Track {
         fp.push(...P(-w, 4.2), ...P(0, 5.6), ...P(-w, 5.6), ...P(w, 4.2), ...P(w, 5.6), ...P(0, 5.6))
         fu.push(0, 2.1, w / 2, 2.8, 0, 2.8, w, 2.1, w, 2.8, w / 2, 2.8)
         fi.push(o, o + 1, o + 2, o + 3, o + 4, o + 5)
-        this.group.add(new THREE.Mesh(geometry(fp, fu, fi), mat))
+        group.add(new THREE.Mesh(geometry(fp, fu, fi), mat))
       }
     }
   }
@@ -538,13 +640,13 @@ export class Track {
   }
 
   // Flat ice beside the road along a lake edge set piece, out from a short shore.
-  private lakes() {
-    const n = this.pts.length, mat = ps1Material({ map: this.maps.ice ?? textures.ice })
-    for (let i = 0; i < n; ) {
+  private lakes(group: THREE.Group, i0: number, i1: number) {
+    const mat = this.material('ice', () => ps1Material({ map: this.maps.ice ?? textures.ice }))
+    for (let i = i0; i < i1; ) {
       const side = this.lake[i]
       if (!side) { i++; continue }
       let e = i
-      while (e + 1 < n && this.lake[e + 1] === side && e - i < CHUNK) e++
+      while (e + 1 <= i1 && this.lake[e + 1] === side && e - i < CHUNK) e++
       const pos: number[] = [], uv: number[] = [], index: number[] = []
       for (let j = i; j <= e; j++) {
         for (const off of [LAKE.shore, LAKE.far]) {
@@ -557,36 +659,25 @@ export class Track {
           index.push(a, a + 2, a + 1, a + 2, a + 3, a + 1)
         }
       }
-      if (e > i) this.group.add(new THREE.Mesh(geometry(pos, uv, index), mat))
+      if (e > i) group.add(new THREE.Mesh(geometry(pos, uv, index), mat))
       i = e > i && this.lake[e + 1] === side ? e : e + 1
     }
   }
 
-  // Trees (two crossed cards) and rocks (rough octahedra), both solid, and village houses, merged
-  // per road chunk. A second tree card, when the country has one, takes 40% of the trees at its own height.
-  private roadside(treeMap: THREE.Texture, treeHeight: number, tree2?: THREE.Texture, tree2Height = 0.6) {
-    const chunks = new Map<number, { tree: number[][]; rock: number[][]; house: number[][] }>()
-    for (const [s, lat, kind, scale] of this.stage.props) {
-      const i = Math.min(this.pts.length - 1, Math.round(s / STEP))
-      const [x, z] = this.at(i, lat)
-      const g = this.groundAt(x, z)
-      const y = (Number.isNaN(g) ? this.pts[i].y : g) - 0.2
-      const c = Math.floor(i / (2 * CHUNK)) // props in 100 m pieces: fewer draw calls, still culled
-      if (!chunks.has(c)) chunks.set(c, { tree: [], rock: [], house: [] })
-      const what = (['tree', 'rock', 'house', 'tree', 'rock'] as const)[kind]
-      chunks.get(c)![what].push([x, y, z, scale, s * 12.9898 + lat * 78.233, this.fwd[i].x, this.fwd[i].z])
-      // A house (half 3 × 2.5 m at size 1, 4.5 m to the eaves) is two circles along its ridge (D117).
-      if (what === 'house') for (const u of [-0.5, 0.5]) this.addProp(x + this.fwd[i].x * u * scale, z + this.fwd[i].z * u * scale, 2.5 * scale, y, y + 4.5 * scale)
-      else this.addProp(x, z, what === 'rock' ? 0.7 * scale : 0.35, y, y + (what === 'rock' ? 1.1 : treeHeight) * scale)
-    }
-    const cards = [treeMap, tree2].filter((t) => t !== undefined).map((map, v) => ({
-      mat: ps1Material({ map, side: THREE.DoubleSide }),
+  // Trees (two crossed cards), rocks (rough octahedra) and village houses standing by samples
+  // i0..i1, merged per kind. A second tree card, when the country has one, takes 40% of the trees at its own height.
+  private roadside(group: THREE.Group, i0: number, i1: number) {
+    const treeHeight = this.country.trees.height, tree2Height = this.country.look?.tree2Height ?? 0.6
+    const chunks = [{ tree: [] as number[][], rock: [] as number[][], house: [] as number[][] }]
+    for (const q of this.placed) if (q.i >= i0 && q.i < i1) chunks[0][q.what].push([q.x, q.y, q.z, q.scale, q.seed, q.fx, q.fz])
+    const cards = [this.maps.tree ?? TREES[this.country.trees.map], this.maps.tree2].filter((t) => t !== undefined).map((map, v) => ({
+      mat: this.material(`tree-${v}`, () => ps1Material({ map, side: THREE.DoubleSide })),
       aspect: ((map.image as { width: number }).width / (map.image as { height: number }).height) * 0.9,
       height: v ? tree2Height : 1,
     }))
-    const rockMat = ps1Material({ map: this.maps.rock ?? textures.white, vertexColors: true })
-    const houseMats = [ps1Material({ map: this.maps.house ?? textures.white, vertexColors: true }), ps1Material({ map: this.maps.roof ?? textures.white, vertexColors: true })]
-    for (const { tree, rock, house } of chunks.values()) {
+    const rockMat = this.material('boulder', () => ps1Material({ map: this.maps.rock ?? textures.white, vertexColors: true }))
+    const houseMats = [this.material('house', () => ps1Material({ map: this.maps.house ?? textures.white, vertexColors: true })), this.material('roof', () => ps1Material({ map: this.maps.roof ?? textures.white, vertexColors: true }))]
+    for (const { tree, rock, house } of chunks) {
       for (const [v, card] of cards.entries()) {
         const mine = tree.filter(([, , , , seed]) => (cards.length > 1 && Math.abs(seed * 7.13) % 1 < 0.4 ? 1 : 0) === v)
         if (!mine.length) continue
@@ -607,7 +698,7 @@ export class Track {
         g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
         g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
         g.setIndex(index)
-        this.group.add(new THREE.Mesh(g, card.mat))
+        group.add(new THREE.Mesh(g, card.mat))
       }
       if (rock.length) {
         const o = out()
@@ -623,7 +714,7 @@ export class Track {
             tri(o, bottom, a, b, [shade * 0.8, shade * 0.8, shade * 0.8], centre, [[0.5, 0], [k / 4, 0.4], [(k + 1) / 4, 0.4]])
           }
         }
-        this.group.add(solid([o], [rockMat]))
+        group.add(solid([o], [rockMat]))
       }
       if (house.length) {
         // Box with a pitched roof, ridge along the road. Plaster and roof textures repeat every 4 m;
@@ -649,7 +740,7 @@ export class Track {
           tri(walls, top[0], top[3], ridge[0], tint, centre, [[0, h * m], [2 * d * m, h * m], [d * m, (h + rise) * m]])
           tri(walls, top[1], top[2], ridge[1], tint, centre, [[0, h * m], [2 * d * m, h * m], [d * m, (h + rise) * m]])
         }
-        this.group.add(solid([walls, roof], houseMats))
+        group.add(solid([walls, roof], houseMats))
       }
     }
   }
@@ -731,13 +822,15 @@ export class Track {
   }
 
   dispose() {
-    this.group.traverse((o) => {
-      if (o instanceof THREE.Mesh) {
-        o.geometry.dispose()
-        for (const m of [o.material].flat()) m.dispose()
-      }
-    })
+    drop(this.group)
+    for (const m of this.mats.values()) m.dispose()
   }
+}
+
+// Off the scene, geometry freed; materials are the track's and stay.
+function drop(o: THREE.Object3D) {
+  o.removeFromParent()
+  o.traverse((m) => m instanceof THREE.Mesh && m.geometry.dispose())
 }
 
 type V = [number, number, number]

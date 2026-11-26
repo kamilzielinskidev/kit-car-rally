@@ -106,6 +106,7 @@ export class Session {
     shared.uHeadRange.value = 55 * (1 + (o.fx.lights ?? 0))
     this.camDir.set(Math.sin(car.heading), 0, Math.cos(car.heading))
     this.camPos.copy(car.pos).addScaledVector(this.camDir, -6.2).add(new THREE.Vector3(0, 2.4, 0))
+    this.track.stream(this.camPos.x, this.camPos.z)
   }
 
   dispose() {
@@ -222,6 +223,7 @@ export class Session {
     car.sync()
     this.track.animate(now / 1000)
     this.camera(dt)
+    this.track.stream(this.camPos.x, this.camPos.z)
   }
 
   private split(k: number) {

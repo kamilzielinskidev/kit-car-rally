@@ -16,6 +16,7 @@ const DROP = { flat: 5, slope: -0.7, depth: 28 } // behind a rail the ground fal
 const PART = 50 // samples: road parts further apart than this along the road blend their ground instead of meeting at a cliff
 const BLEND = 60 // m: how close the other road part must be to blend with it
 const VERGE = 1.5 // m of ground-textured shoulder from the road edge down to the terrain
+const CLIMB = 0.5 // m: a rock cut face rising more than this above the car stops it (D117)
 const GAP = 15 // m: shorter breaks between edge runs of one kind are closed
 const LAKE = { shore: 4, level: -0.35, far: 75 } // lake edge set piece: shore width, ice level, extent (m)
 
@@ -385,6 +386,16 @@ export class Track {
     return tx + tz <= 1 ? y00 + (y10 - y00) * tx + (y01 - y00) * tz : y11 + (y01 - y11) * (1 - tx) + (y10 - y11) * (1 - tz)
   }
 
+  // Rock cut at x, z (a terrain cell steeper than 1:1, drawn as rock): its height and uphill slope.
+  private cut(x: number, z: number) {
+    const g = this.grid, fx = (x - g.x0) / CELL, fz = (z - g.z0) / CELL, a = Math.floor(fx), b = Math.floor(fz)
+    if (a < 0 || b < 0 || a >= g.w - 1 || b >= g.h - 1) return
+    const k = b * g.w + a, y00 = g.y[k], y10 = g.y[k + 1], y01 = g.y[k + g.w], y11 = g.y[k + g.w + 1]
+    if (!(Math.max(y00, y10, y01, y11) - Math.min(y00, y10, y01, y11) > CELL)) return // also NaN: no terrain
+    const lower = fx - a + fz - b <= 1 // the same triangle split as groundAt()
+    return { y: this.groundAt(x, z), gx: (lower ? y10 - y00 : y11 - y01) / CELL, gz: (lower ? y01 - y00 : y11 - y10) / CELL }
+  }
+
   // Each edge kind's cross-section swept along its runs, split into chunks for culling.
   private walls() {
     const n = this.pts.length, mats = new Map<Edge, THREE.Material>(), posts = out()
@@ -554,7 +565,9 @@ export class Track {
       if (!chunks.has(c)) chunks.set(c, { tree: [], rock: [], house: [] })
       const what = (['tree', 'rock', 'house', 'tree', 'rock'] as const)[kind]
       chunks.get(c)![what].push([x, y, z, scale, s * 12.9898 + lat * 78.233, this.fwd[i].x, this.fwd[i].z])
-      if (what !== 'house') this.addProp(x, z, what === 'rock' ? 0.7 * scale : 0.35, y, y + (what === 'rock' ? 1.1 : treeHeight) * scale) // houses stand behind walls
+      // A house (half 3 × 2.5 m at size 1, 4.5 m to the eaves) is two circles along its ridge (D117).
+      if (what === 'house') for (const u of [-0.5, 0.5]) this.addProp(x + this.fwd[i].x * u * scale, z + this.fwd[i].z * u * scale, 2.5 * scale, y, y + 4.5 * scale)
+      else this.addProp(x, z, what === 'rock' ? 0.7 * scale : 0.35, y, y + (what === 'rock' ? 1.1 : treeHeight) * scale)
     }
     const cards = [treeMap, tree2].filter((t) => t !== undefined).map((map, v) => ({
       mat: ps1Material({ map, side: THREE.DoubleSide }),
@@ -674,6 +687,20 @@ export class Track {
       const mid = back === undefined ? lim + 0.5 : lim + back / 2
       if (l + r > lim && l < mid) out.push({ nx: side * f.z, nz: -side * f.x, depth: l + r - lim, bounce, friction, harm })
       else if (back !== undefined && l >= mid && l - r < lim + back) out.push({ nx: -side * f.z, nz: side * f.x, depth: lim + back - l + r, bounce, friction, harm })
+    }
+    // Rock cuts (D117): off the road, the rim point deepest under a face rising more than CLIMB above
+    // the car pushes it back downhill. Not in tunnels, where the hillside lies over the road.
+    if (!this.skip[idx]) {
+      let deepest: Contact | undefined
+      for (let k = 0; k < 8; k++) {
+        const c = Math.cos((k * Math.PI) / 4), sn = Math.sin((k * Math.PI) / 4)
+        if (Math.abs(lateral + r * (sn * f.x - c * f.z)) < this.half[idx] + VERGE) continue // on the road or its shoulder
+        const q = this.cut(x + c * r, z + sn * r), up = q ? Math.hypot(q.gx, q.gz) : 0
+        if (!q || !up) continue
+        const depth = Math.min(0.5, (q.y - y - CLIMB) / up)
+        if (depth > (deepest?.depth ?? 0)) deepest = { nx: -q.gx / up, nz: -q.gz / up, depth, bounce: 0.2, friction: 0.5, harm: 1 }
+      }
+      if (deepest) out.push(deepest)
     }
     const end = (this.pts.length - 1) * STEP
     if (s < r) out.push({ nx: f.x, nz: f.z, depth: r - s, bounce: 0.2, friction: 0.5, harm: 0 })

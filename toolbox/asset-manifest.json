@@ -2104,6 +2104,1253 @@
         "technical_checks_passed": true,
         "approved_by": "Claude (D89 self-approval, user review pending)"
       }
+    },
+    {
+      "id": "card_fresh-rubber",
+      "role": "Card illustration: fresh-rubber",
+      "path": "public/textures/cards/fresh-rubber.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/fresh-rubber.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_remap-chip",
+      "role": "Card illustration: remap-chip",
+      "path": "public/textures/cards/remap-chip.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/remap-chip.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_short-gears",
+      "role": "Card illustration: short-gears",
+      "path": "public/textures/cards/short-gears.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/short-gears.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_tall-gears",
+      "role": "Card illustration: tall-gears",
+      "path": "public/textures/cards/tall-gears.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/tall-gears.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_torque-curve",
+      "role": "Card illustration: torque-curve",
+      "path": "public/textures/cards/torque-curve.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/torque-curve.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_stripped-interior",
+      "role": "Card illustration: stripped-interior",
+      "path": "public/textures/cards/stripped-interior.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/stripped-interior.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_sump-guard",
+      "role": "Card illustration: sump-guard",
+      "path": "public/textures/cards/sump-guard.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/sump-guard.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_reinforced-arms",
+      "role": "Card illustration: reinforced-arms",
+      "path": "public/textures/cards/reinforced-arms.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/reinforced-arms.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_roll-cage",
+      "role": "Card illustration: roll-cage",
+      "path": "public/textures/cards/roll-cage.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/roll-cage.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_kevlar-tyres",
+      "role": "Card illustration: kevlar-tyres",
+      "path": "public/textures/cards/kevlar-tyres.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/kevlar-tyres.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_lucky-mascot",
+      "role": "Card illustration: lucky-mascot",
+      "path": "public/textures/cards/lucky-mascot.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/lucky-mascot.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_sponsor-decal",
+      "role": "Card illustration: sponsor-decal",
+      "path": "public/textures/cards/sponsor-decal.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/sponsor-decal.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_sticky-compound",
+      "role": "Card illustration: sticky-compound",
+      "path": "public/textures/cards/sticky-compound.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/sticky-compound.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_studded-tyres",
+      "role": "Card illustration: studded-tyres",
+      "path": "public/textures/cards/studded-tyres.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/studded-tyres.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_rally-lights",
+      "role": "Card illustration: rally-lights",
+      "path": "public/textures/cards/rally-lights.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/rally-lights.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_recce-footage",
+      "role": "Card illustration: recce-footage",
+      "path": "public/textures/cards/recce-footage.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/recce-footage.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_aero-kit",
+      "role": "Card illustration: aero-kit",
+      "path": "public/textures/cards/aero-kit.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/aero-kit.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_grudge",
+      "role": "Card illustration: grudge",
+      "path": "public/textures/cards/grudge.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/grudge.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_clean-streak",
+      "role": "Card illustration: clean-streak",
+      "path": "public/textures/cards/clean-streak.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/clean-streak.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_race-engine",
+      "role": "Card illustration: race-engine",
+      "path": "public/textures/cards/race-engine.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/race-engine.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_works-dampers",
+      "role": "Card illustration: works-dampers",
+      "path": "public/textures/cards/works-dampers.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/works-dampers.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_second-wind",
+      "role": "Card illustration: second-wind",
+      "path": "public/textures/cards/second-wind.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/second-wind.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_bald-tyres",
+      "role": "Card illustration: bald-tyres",
+      "path": "public/textures/cards/bald-tyres.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/bald-tyres.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_no-sump-guard",
+      "role": "Card illustration: no-sump-guard",
+      "path": "public/textures/cards/no-sump-guard.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/no-sump-guard.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_lightened-shell",
+      "role": "Card illustration: lightened-shell",
+      "path": "public/textures/cards/lightened-shell.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/lightened-shell.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_nitrous-bottle",
+      "role": "Card illustration: nitrous-bottle",
+      "path": "public/textures/cards/nitrous-bottle.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/nitrous-bottle.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_sleepy-co-driver",
+      "role": "Card illustration: sleepy-co-driver",
+      "path": "public/textures/cards/sleepy-co-driver.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/sleepy-co-driver.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_duct-tape",
+      "role": "Card illustration: duct-tape",
+      "path": "public/textures/cards/duct-tape.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/duct-tape.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_spare-wheel",
+      "role": "Card illustration: spare-wheel",
+      "path": "public/textures/cards/spare-wheel.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/spare-wheel.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_mechanics-kit",
+      "role": "Card illustration: mechanics-kit",
+      "path": "public/textures/cards/mechanics-kit.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/mechanics-kit.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_field-workshop",
+      "role": "Card illustration: field-workshop",
+      "path": "public/textures/cards/field-workshop.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/field-workshop.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_bull-bar",
+      "role": "Card illustration: bull-bar",
+      "path": "public/textures/cards/bull-bar.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/bull-bar.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_torque-fill",
+      "role": "Card illustration: torque-fill",
+      "path": "public/textures/cards/torque-fill.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/torque-fill.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_autobahn-gears",
+      "role": "Card illustration: autobahn-gears",
+      "path": "public/textures/cards/autobahn-gears.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/autobahn-gears.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_redline",
+      "role": "Card illustration: redline",
+      "path": "public/textures/cards/redline.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/redline.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_featherweight",
+      "role": "Card illustration: featherweight",
+      "path": "public/textures/cards/featherweight.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/featherweight.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_screamer",
+      "role": "Card illustration: screamer",
+      "path": "public/textures/cards/screamer.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/screamer.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_handbrake-hero",
+      "role": "Card illustration: handbrake-hero",
+      "path": "public/textures/cards/handbrake-hero.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/handbrake-hero.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_downhill-legend",
+      "role": "Card illustration: downhill-legend",
+      "path": "public/textures/cards/downhill-legend.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/downhill-legend.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_smoke-show",
+      "role": "Card illustration: smoke-show",
+      "path": "public/textures/cards/smoke-show.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/smoke-show.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_spare-parts-bin",
+      "role": "Card illustration: spare-parts-bin",
+      "path": "public/textures/cards/spare-parts-bin.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/spare-parts-bin.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_underdog",
+      "role": "Card illustration: underdog",
+      "path": "public/textures/cards/underdog.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/underdog.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "card_village-mechanic",
+      "role": "Card illustration: village-mechanic",
+      "path": "public/textures/cards/village-mechanic.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "64x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh), brief toolbox/codex-brief-cards.md",
+        "file": "assets/incoming/cards/village-mechanic.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-26",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
     }
   ]
 }

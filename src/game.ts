@@ -444,8 +444,8 @@ export class Game {
       fx: run.fx(),
       damage: run.damage,
       conditions: run.conditions,
-      leader: Math.min(...times),
-      rival: times[run.track.rival],
+      field: run.track.field.map((d, k) => ({ name: d.name, time: times[k] })),
+      rival: run.track.rival,
       weatherGrip: (w) => ({ tarmac: rules.weather.grip[w], loose: rules.weather.loose[w] }),
       useOnce: (key) => run.useOnce(key),
       seed: run.seed * 31 + run.row,
@@ -560,6 +560,7 @@ export class Game {
     audio.sfx(res.wrecked ? 'crash' : res.retired ? 'fail' : 'finish')
     if (!res.wrecked && !res.retired) audio.sfx('cheer', 0.7)
     if (res.wrecked) this.hud.message(t('hud.wreck'), 3)
+    else if (!res.retired) this.hud.board(res.time, s.o.field.map((d) => d.time))
     // Keep one frame for the newspaper photo.
     this.world.onFrame = () => {
       try {

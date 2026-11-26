@@ -108,8 +108,6 @@
   "intro.start": "Start stage",
   "intro.km": "{km} km",
 
-  "hud.leader": "Leader",
-  "hud.rival": "Rival",
   "hud.lost": "Sorry! Lost the page!",
   "hud.go": "GO!",
   "hud.wreck": "Wrecked!",

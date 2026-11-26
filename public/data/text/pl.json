@@ -108,8 +108,6 @@
   "intro.start": "Start odcinka",
   "intro.km": "{km} km",
 
-  "hud.leader": "Lider",
-  "hud.rival": "Rywal",
   "hud.lost": "Sorry! Zgubiłem kartkę!",
   "hud.go": "START!",
   "hud.wreck": "Rozbite!",

@@ -39,11 +39,12 @@ const TREES = { pine: textures.tree, birch: textures.birch, cactus: textures.cac
 type Edge = EdgeType | 'tunnel' | 'tape'
 const KINDS: Edge[] = ['wall', 'bank', 'rail', 'tunnel', 'tape']
 // harm: share of impact damage (D43): snowbanks and tape are forgiving, walls are not.
-const EDGES: Record<Edge, { gap: number; bounce: number; friction: number; harm: number; profile: number[][]; map: THREE.Texture }> = {
-  wall: { gap: 0.5, bounce: 0.2, friction: 0.5, harm: 1, profile: [[0, -0.15], [0, 1.1], [0.4, 1.1]], map: textures.stone },
+// back: hard edges are solid from behind too, this thick, with a post at each end (D115).
+const EDGES: Record<Edge, { gap: number; bounce: number; friction: number; harm: number; back?: number; profile: number[][]; map: THREE.Texture }> = {
+  wall: { gap: 0.5, bounce: 0.2, friction: 0.5, harm: 1, back: 0.4, profile: [[0, -0.15], [0, 1.1], [0.4, 1.1]], map: textures.stone },
   bank: { gap: 0.4, bounce: 0.05, friction: 0.15, harm: 0.3, profile: [[-0.4, -0.1], [0.3, 0.9], [1.3, 1.1], [2.6, 0.2]], map: textures.snow },
-  rail: { gap: 0.6, bounce: 0.3, friction: 0.25, harm: 0.8, profile: [[0, 0.2], [0, 0.75], [0.1, 0.75]], map: textures.metal },
-  tunnel: { gap: 0.5, bounce: 0.2, friction: 0.5, harm: 1, profile: [], map: textures.stone },
+  rail: { gap: 0.6, bounce: 0.3, friction: 0.25, harm: 0.8, back: 0.1, profile: [[0, 0.2], [0, 0.75], [0.1, 0.75]], map: textures.metal },
+  tunnel: { gap: 0.5, bounce: 0.2, friction: 0.5, harm: 1, back: 0.5, profile: [], map: textures.stone },
   // Spectator tape: well off the road, soft, and it holds the car back from the crowd behind it.
   tape: { gap: 4, bounce: 0.05, friction: 0.6, harm: 0.1, profile: [[0, 0.8], [0, 1.05]], map: textures.tape },
 }
@@ -103,6 +104,14 @@ export class Track {
       span(s === 'tunnel' ? a + 10 : a, s === 'tunnel' ? b - 10 : b, (i) => (this.skip[i] = 1))
     }
     this.tapes()
+    // Hard edges end in a solid post, so a car coming off the road cannot slip in where one starts or ends.
+    for (const [side, edge] of [[-1, this.edgeL], [1, this.edgeR]] as const)
+      for (let i = 0; i < n; i++) {
+        const kind = KINDS[edge[i] - 1], back = kind && EDGES[kind].back
+        if (back === undefined || (edge[i - 1] === edge[i] && edge[i + 1] === edge[i])) continue
+        const [x, z] = this.at(i, side * (this.half[i] + EDGES[kind].gap + back / 2)), y = this.pts[i].y
+        this.addProp(x, z, 0.3, y - 0.15, y + Math.max(1, ...EDGES[kind].profile.map(([, h]) => h)))
+      }
     this.surf = this.pts.map(() => country.surface)
     for (const [a, b, id] of stage.patches) span(a, b, (i) => (this.surf[i] = id))
     this.lake = new Int8Array(n)
@@ -659,9 +668,12 @@ export class Track {
     for (const [side, edge] of [[1, this.edgeR], [-1, this.edgeL]] as const) {
       const kind = KINDS[edge[idx] - 1]
       if (!kind) continue
-      const { gap, bounce, friction, harm } = EDGES[kind], lim = this.half[idx] + gap, l = side * lateral
-      // Only from the road side: a car that got behind an edge is not pulled through it.
-      if (l + r > lim && l < lim + 0.5) out.push({ nx: side * f.z, nz: -side * f.x, depth: l + r - lim, bounce, friction, harm })
+      const { gap, bounce, friction, harm, back } = EDGES[kind], lim = this.half[idx] + gap, l = side * lateral
+      // A hard edge pushes out to whichever side of its middle the car is on. A soft one only pushes
+      // from the road side, so a car that got behind a snowbank or tape is not pulled through it.
+      const mid = back === undefined ? lim + 0.5 : lim + back / 2
+      if (l + r > lim && l < mid) out.push({ nx: side * f.z, nz: -side * f.x, depth: l + r - lim, bounce, friction, harm })
+      else if (back !== undefined && l >= mid && l - r < lim + back) out.push({ nx: -side * f.z, nz: side * f.x, depth: lim + back - l + r, bounce, friction, harm })
     }
     const end = (this.pts.length - 1) * STEP
     if (s < r) out.push({ nx: f.x, nz: f.z, depth: r - s, bounce: 0.2, friction: 0.5, harm: 0 })

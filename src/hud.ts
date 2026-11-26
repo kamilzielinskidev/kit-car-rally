@@ -1,29 +1,42 @@
 import type { Car } from './car'
-import type { Calls, Session, Split } from './session'
+import { SPLITS, type Calls, type Session, type Split } from './session'
 import type { Damage } from './run'
+import { STEP } from './stage/road'
 import { call, damageIcon } from './icons'
-import { clock, delta, t } from './i18n'
+import { clock, t } from './i18n'
+import { esc } from './ui'
 import { Minimap } from './minimap'
 
-// Stage HUD (design.md §12), inside the safe area: time and splits top left, pace notes top centre,
-// position and damage top right, speed and gear bottom centre. Updated from session events; only
-// the clock, notes and speed refresh per frame, and only when their text changes.
+// Stage HUD (design.md §12), inside the safe area: time, times table and split points top left,
+// pace notes top centre, position and damage top right, speed and gear bottom centre. Updated from
+// session events; only the clock, notes, speed and progress marker refresh per frame, and only when
+// they change.
 
 const $ = (id: string) => document.getElementById(id)!
 
 export class Hud {
   private root = $('hud')
   private minimap = new Minimap($('map') as HTMLCanvasElement)
-  private last = { clock: '', calls: '', speed: '', dmg: '' }
+  private last = { clock: '', calls: '', speed: '', dmg: '', bar: -1 }
   private msgTimer = 0
+  private boardTimer = 0
+  private field: { name: string; time: number }[] = []
+  private rival = -1
+  private span = { from: 0, len: 1 } // stage start and length along the road, m
 
   show(session: Session, position: string, lastChance: boolean) {
     this.root.hidden = false
     document.body.classList.add('driving')
     this.minimap.setTrack(session.track)
     $('h-pos').textContent = position
-    $('h-split-l').textContent = $('h-split-r').textContent = ''
-    this.last = { clock: '', calls: '', speed: '', dmg: '' }
+    this.field = session.o.field
+    this.rival = session.o.rival
+    const tr = session.track
+    this.span = { from: tr.startIdx * STEP, len: (tr.finishIdx - tr.startIdx) * STEP }
+    clearTimeout(this.boardTimer)
+    $('h-board').hidden = true
+    $('h-bar').innerHTML = SPLITS.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
+    this.last = { clock: '', calls: '', speed: '', dmg: '', bar: -1 }
     $('h-count').textContent = ''
     this.message(lastChance ? t('hud.lastChance') : '', 3)
   }
@@ -42,15 +55,30 @@ export class Hud {
     if (n === 0) setTimeout(() => (el.textContent = ''), 800)
   }
 
+  // Split point (D116): green when faster than the leader there, red otherwise, as in Colin McRae Rally 2.0.
   split(s: Split) {
-    const set = (id: string, v?: number) => {
-      const el = $(id)
-      if (v === undefined) return
-      el.textContent = delta(v)
-      el.className = v > 0 ? 'behind' : 'ahead'
-    }
-    set('h-split-l', s.leader)
-    set('h-split-r', s.rival)
+    $('h-bar').children[s.k].className = s.time < Math.min(...s.field) ? 'ahead' : 'behind'
+    this.board(s.time, s.field)
+  }
+
+  // Times table for 6 s (D116): the top 3, you with the drivers just ahead and behind, and the rival,
+  // at most 6 rows; the leader shows a time, the rest the gap to it.
+  board(me: number, times: number[]) {
+    const rows = [...times.map((time, k) => ({ time, k })), { time: me, k: -1 }].sort((a, b) => a.time - b.time || a.k - b.k)
+    const p = rows.findIndex((r) => r.k < 0)
+    const pick = new Set([0, 1, 2, p - 1, p, rows.findIndex((r) => r.k === this.rival)].filter((i) => i >= 0))
+    if (pick.size < 6 && p + 1 < rows.length) pick.add(p + 1)
+    const el = $('h-board')
+    el.innerHTML = [...pick]
+      .sort((a, b) => a - b)
+      .map((i) => {
+        const { time, k } = rows[i], name = k < 0 ? t('results.you') : this.field[k].name.split(' ').pop()!
+        return `<tr class="${k < 0 ? 'me' : k === this.rival ? 'rival' : ''}"><td>${i + 1}</td><td>${esc(name)}${k === this.rival ? ' ⚔' : ''}</td><td>${i ? `+${(time - rows[0].time).toFixed(1)}` : clock(time)}</td></tr>`
+      })
+      .join('')
+    el.hidden = false
+    clearTimeout(this.boardTimer)
+    this.boardTimer = window.setTimeout(() => (el.hidden = true), 6000)
   }
 
   message(text: string, seconds = 2.5) {
@@ -71,6 +99,8 @@ export class Hud {
       $('h-gear').textContent = car.gearLabel
     }
     this.damage(car.damage)
+    const bar = Math.round(Math.min(1, Math.max(0, (car.s - this.span.from) / this.span.len)) * 200) / 2
+    if (bar !== this.last.bar) $('h-you').style.bottom = `${(this.last.bar = bar)}%`
     this.minimap.draw(car)
   }
 

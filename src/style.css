@@ -193,10 +193,22 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 #hud { position: fixed; inset: 0; z-index: 5; pointer-events: none; font-family: 'Racing', sans-serif; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
 #hud .tl { position: absolute; top: max(8px, var(--st)); left: max(10px, var(--sl)); }
 #h-clock { font-size: 2em; line-height: 1; }
-.split { display: flex; gap: 0.4em; font-size: 1em; font-family: 'Chakra', sans-serif; font-weight: 700; }
-.split span { color: var(--muted); min-width: 3.6em; }
-.split .behind { color: #ff7a5a; }
-.split .ahead { color: #7dff8a; }
+/* times table and split points (D116): the bar sits below the table's six rows, so it never moves */
+#h-board { margin-top: 0.3em; border-collapse: collapse; font: 700 0.9em 'Chakra', sans-serif; background: rgba(0, 0, 0, 0.45); border: 2px solid rgba(0, 0, 0, 0.6); }
+#h-board td { padding: 0 0.35em; line-height: 1.25; white-space: nowrap; }
+#h-board td:first-child { color: var(--muted); text-align: right; }
+#h-board td:nth-child(2) { text-transform: uppercase; max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; }
+#h-board td:last-child { text-align: right; }
+#h-board tr.me { color: var(--yellow); }
+#h-board tr.rival td:nth-child(2) { color: #ff8a6a; }
+#h-bar { position: absolute; top: 10.5em; left: 0.6em; width: 4px; height: 8em; background: rgba(255, 255, 255, 0.35); border: 1px solid #000; }
+#h-bar::before, #h-bar::after { content: ''; position: absolute; left: -6px; width: 14px; height: 3px; background: #fff; border: 1px solid #000; }
+#h-bar::before { top: -3px; }
+#h-bar::after { bottom: -3px; }
+#h-bar i { position: absolute; left: -5px; width: 10px; height: 10px; margin-bottom: -7px; border-radius: 50%; background: #6b6b6b; border: 2px solid #000; }
+#h-bar i.ahead { background: #7dff8a; }
+#h-bar i.behind { background: #ff5a3a; }
+#h-you { position: absolute; left: 9px; margin-bottom: -6px; border: 6px solid transparent; border-left: 0; border-right: 9px solid var(--yellow); filter: drop-shadow(1px 1px 0 #000); }
 #h-notes { position: absolute; top: max(6px, var(--st)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.4em; white-space: nowrap; }
 .call { display: flex; align-items: center; gap: 0.15em; background: rgba(0, 0, 0, 0.45); padding: 0.1em 0.5em 0.1em 0.2em; border: 2px solid rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.9em; }
 .call.big { font-size: 1.35em; border-color: #fff; }

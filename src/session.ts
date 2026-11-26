@@ -11,8 +11,8 @@ import type { Conditions, Damage, StageResult } from './run'
 import type { World } from './world'
 import { hazardMesh } from './models'
 
-// One stage being driven (design.md §5, §11): countdown, clock, splits against the leader and the
-// rival at three checkpoints, pace notes, run events and road hazards, damage, finish or failure.
+// One stage being driven (design.md §5, §11): countdown, clock, splits against the field at three
+// checkpoints, pace notes, run events and road hazards, damage, finish or failure.
 
 const DT = 1 / 240 // fixed physics step; tyre forces at low speed need small steps
 const COUNT = 3 // s of countdown
@@ -31,14 +31,15 @@ export type SessionOpts = {
   fx: Fx
   damage: Damage
   conditions: Conditions
-  leader: number // field leader's stage time, s
-  rival?: number // rival's stage time, s
+  field: { name: string; time: number }[] // the field's stage times, s
+  rival: number // the rival's index in the field
   weatherGrip: (w: Weather) => { tarmac: number; loose: number }
   useOnce: (key: string) => boolean // consume a once-per-run perk
   seed: number // run seed and stage row: punctures repeat with the run (D16)
 }
 
-export type Split = { k: number; leader: number; rival?: number }
+export const SPLITS = [0.25, 0.5, 0.75] // checkpoints, as shares of the stage
+export type Split = { k: number; time: number; field: number[] } // your time and the field's at checkpoint k, s
 export type Calls = { notes: Note[]; lost: boolean }
 
 export class Session {
@@ -90,7 +91,7 @@ export class Session {
     this.pace = pace(o.stage, o.country)
     this.vmax = this.pace.vmax
     const a = this.track.startIdx * STEP, b = this.track.finishIdx * STEP
-    this.checkpoints = [0.25, 0.5, 0.75].map((f) => a + f * (b - a))
+    this.checkpoints = SPLITS.map((f) => a + f * (b - a))
     this.notes = o.stage.notes.map((n) => ({ ...n, mods: [...n.mods] }))
     const ev = o.conditions.event
     if (ev) {
@@ -225,10 +226,10 @@ export class Session {
 
   private split(k: number) {
     const frac = this.pace.t[Math.round(this.checkpoints[k] / STEP)] / this.pace.t[this.pace.finish]
-    const s: Split = { k, leader: this.clock - frac * this.o.leader, rival: this.o.rival === undefined ? undefined : this.clock - frac * this.o.rival }
+    const s: Split = { k, time: this.clock, field: this.o.field.map((d) => frac * d.time) }
     this.splits.push(s)
     // Grudge: extra speed while the rival is ahead on the split.
-    this.car.boost = (s.rival ?? -1) > 0 ? this.o.fx.grudge ?? 0 : 0
+    this.car.boost = s.time > s.field[this.o.rival] ? this.o.fx.grudge ?? 0 : 0
     this.onSplit?.(s)
   }
 

@@ -1,6 +1,6 @@
 # Rally PS1 Roguelike — Playbook
 
-Status (2026-11-26): steps 0–4 done (D0–D75). Steps 5–10 run autonomously with self-passed gates (D89): step 5 route maps D100, step 6 roguelike layer D101–D103, step 7 presentation D104, step 8 mobile hardening D105, step 9 balance D106, step 10 local production build D107. Pending the user: real-phone check, playtest sign-off, and every "Claude default, review" decision; publishing and PWA deferred (D90, D95).
+Status (2026-11-26): steps 0–4 done (D0–D75). Steps 5–10 run autonomously with self-passed gates (D89): step 5 route maps D100, step 6 roguelike layer D101–D103, step 7 presentation D104, step 8 mobile hardening D105, step 9 balance D106 (Fable balance review resolved, D108), step 10 local production build D107 (Fable final review resolved, D111). Golf remake from photo references in progress (D110). Pending the user: real-phone check, playtest sign-off, and every "Claude default, review" decision; publishing and PWA deferred (D90, D95).
 
 ## Goal
 

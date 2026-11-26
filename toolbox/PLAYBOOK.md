@@ -1,6 +1,6 @@
 # Rally PS1 Roguelike — Playbook
 
-Status (2026-11-25): step 0 (grilling) done, D0–D69 in `toolbox/decisions.md`; step 1 (skills) done, D7. Step 2 (design doc) done, D70. Step 3 (tech spike) done on desktop, phone check deferred, D71–D73. Step 4 (driving feel) done, D74–D75. Step 5 (stages + pace notes) in progress.
+Status (2026-11-26): steps 0–4 done (D0–D75). Steps 5–10 run autonomously with self-passed gates (D89): step 5 route maps D100, step 6 roguelike layer D101–D103, step 7 presentation D104, step 8 mobile hardening D105, step 9 balance D106, step 10 local production build D107. Pending the user: real-phone check, playtest sign-off, and every "Claude default, review" decision; publishing and PWA deferred (D90, D95).
 
 ## Goal
 
@@ -69,23 +69,23 @@ Raised during reanalysis. Each one is decided in `decisions.md` or becomes a tas
 
 Rewritten 2026-11-25 against D0–D68. Confirmed by the user (D69).
 
-- [ ] All 4 cars (Golf, Civic, AE86 Corolla, Škoda Felicia lookalikes with parody names) are playable from the start, each with its own stats, signature trait, 3 car-only perks, driver/co-driver story, wallet, upgrades and 15-track campaign (D14, D22, D24, D32).
-- [ ] All 15 tracks (real villages in Poland, Italy, Mexico, France, Sweden; interleaved, rising difficulty) exist as branching route maps over ~60 regional stages (~120 with reversed versions) in data files, with Shakedown, Power Stage and Sponsor Bet nodes, weather forecasts and personal bests on nodes; every stage passes the acceptance check, reversed ones included; the user has approved each track (D18, D20, D45, D47, D60, D64, D66).
-- [ ] A full run is playable start to finish: 8–10 stages of 1–2 min (~15–20 min), live split delta against the leader and a named rival, standings against a ~9-driver field after each stage, route pick, perk pick at the service park, automatic repair, a newspaper clipping at the end; podium beats the track (D16, D20, D25, D31, D35, D58, D67).
-- [ ] Damage works in 4 zones with visible dents and comic parts flying off; every service repairs 20% per zone free, then auto-repairs as far as money covers, the rest carries over; a wreck fails the run, a first stage over 150% of the leader's time puts it on last chance, a second fails it (D31, D36, D43, D56, D57, D63).
-- [ ] Perks (temporary, whole-run and devil's-deal) work; perk offers react to stage time, top speed and each car's own trigger; weather, time of day, run events and country road hazards come from a run seed, same seed gives the same run (D16, D17, D19, D59, D61, D62).
-- [ ] Money, the failed-run repair bill, upgrades (5 lines × 5 levels + 1 car-unique line × 3), visible comic parts at levels 1/3/5, and 3 stacking rule-changing heroic tiers per track (open after normal, with a recommended upgrade level and money multipliers) all work and persist (D21, D23, D37, D46, D47, D48, D65).
-- [ ] Pace notes (icons + text) call every corner of every stage (D12).
-- [ ] Handling is sim-cade with the touch assist, automatic gearbox, one chase camera (D33).
-- [ ] The PS1 look and bright late-90s mood from the art bible are on every screen; textures come from Codex, reduced to PS1 style (D3, D42, D49).
-- [ ] Touch controls work in landscape on iOS Safari and Android Chrome; keyboard and gamepad work on desktop (D11).
-- [ ] Steady 30 FPS on the iPhone 17 and Galaxy S23, 60 FPS on desktop (D8, D53).
-- [ ] Onboarding, settings and pause menu work as decided; no mid-run saves, exit mid-run = retire; profile saved on the device (D38, D44, D50, D51).
-- [ ] Engine sound, SFX and music are in, each with its licence or tool terms on record (D26, D42).
-- [ ] English and Polish are complete (D30, D49).
-- [ ] Kit Car Rally is installable as an offline PWA, deployed on Vercel from the user's personal GitHub repo (D27, D28, D40, D41).
-- [ ] Every item in "Things to not forget" is handled or logged as skipped in `decisions.md`.
-- [ ] The user has played full runs and signed off.
+- [x] All 4 cars (Golf, Civic, AE86 Corolla, Škoda Felicia lookalikes with parody names) are playable from the start, each with its own stats, signature trait, 3 car-only perks, driver/co-driver story, wallet, upgrades and 15-track campaign (D14, D22, D24, D32).
+- [x] *(user approval of each track pending, D89)* All 15 tracks (real villages in Poland, Italy, Mexico, France, Sweden; interleaved, rising difficulty) exist as branching route maps over ~60 regional stages (~120 with reversed versions) in data files, with Shakedown, Power Stage and Sponsor Bet nodes, weather forecasts and personal bests on nodes; every stage passes the acceptance check, reversed ones included; the user has approved each track (D18, D20, D45, D47, D60, D64, D66).
+- [x] A full run is playable start to finish: 8–10 stages of 1–2 min (~15–20 min), live split delta against the leader and a named rival, standings against a ~9-driver field after each stage, route pick, perk pick at the service park, automatic repair, a newspaper clipping at the end; podium beats the track (D16, D20, D25, D31, D35, D58, D67).
+- [x] Damage works in 4 zones with visible dents and comic parts flying off; every service repairs 20% per zone free, then auto-repairs as far as money covers, the rest carries over; a wreck fails the run, a first stage over 150% of the leader's time puts it on last chance, a second fails it (D31, D36, D43, D56, D57, D63).
+- [x] Perks (temporary, whole-run and devil's-deal) work; perk offers react to stage time, top speed and each car's own trigger; weather, time of day, run events and country road hazards come from a run seed, same seed gives the same run (D16, D17, D19, D59, D61, D62).
+- [x] Money, the failed-run repair bill, upgrades (5 lines × 5 levels + 1 car-unique line × 3), visible comic parts at levels 1/3/5, and 3 stacking rule-changing heroic tiers per track (open after normal, with a recommended upgrade level and money multipliers) all work and persist (D21, D23, D37, D46, D47, D48, D65).
+- [x] Pace notes (icons + text) call every corner of every stage (D12).
+- [x] Handling is sim-cade with the touch assist, automatic gearbox, one chase camera (D33).
+- [x] *(textures: CC0 photo sources plus Codex, D84)* The PS1 look and bright late-90s mood from the art bible are on every screen; textures come from Codex, reduced to PS1 style (D3, D42, D49).
+- [ ] *(built and checked in phone emulation; real iOS Safari and Android Chrome pending the user, D96)* Touch controls work in landscape on iOS Safari and Android Chrome; keyboard and gamepad work on desktop (D11).
+- [ ] *(30 FPS in phone emulation with 4–6× CPU slowdown, D105; real phones pending the user)* Steady 30 FPS on the iPhone 17 and Galaxy S23, 60 FPS on desktop (D8, D53).
+- [x] Onboarding, settings and pause menu work as decided; no mid-run saves, exit mid-run = retire; profile saved on the device (D38, D44, D50, D51).
+- [x] *(engine and tyres synthesized, D104)* Engine sound, SFX and music are in, each with its licence or tool terms on record (D26, D42).
+- [x] English and Polish are complete (D30, D49).
+- [ ] *(deferred: D90 no publishing yet, D95 no PWA yet)* Kit Car Rally is installable as an offline PWA, deployed on Vercel from the user's personal GitHub repo (D27, D28, D40, D41).
+- [x] *(D105)* Every item in "Things to not forget" is handled or logged as skipped in `decisions.md`.
+- [ ] *(pending the user)* The user has played full runs and signed off.
 
 ### B. Quality gate for anything shown to the user
 

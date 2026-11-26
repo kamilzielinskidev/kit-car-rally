@@ -130,6 +130,7 @@ export class Game {
           <span class="pitch">${t(`car.${c.id}.pitch`)}</span>
           <span class="stats">${(['power', 'grip', 'weight', 'toughness'] as const).map((s) => `<span>${t(`stat.${s}`)}</span>${bar(c[s])}`).join('')}</span>
           <span class="trait">${t(`car.${c.id}.trait`)}</span>
+          <span class="trait">${t(`car.${c.id}.trigger`)}</span>
         </button>`,
         )
         .join('')}</div>

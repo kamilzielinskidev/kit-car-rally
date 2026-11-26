@@ -1,6 +1,7 @@
 // Browser check runner (D96: step 8 is checked in desktop Chrome with mobile emulation): opens the
 // dev server in Google Chrome, runs steps, saves screenshots and prints console errors.
 // Run: node toolbox/shot.mjs <path?query> <phone|desktop> '<steps json>'
+// BASE=http://localhost:4173 checks the production build served by `npm run preview` instead.
 // Steps: {"wait":ms} {"key":"Enter"} {"hold":"ArrowUp","ms":2000} {"click":"css"} {"shot":"file.png"}
 //        {"eval":"js expression"} {"cpu":4} (CPU slowdown factor, like a mid-range phone)
 import { chromium } from 'playwright-core'
@@ -17,7 +18,7 @@ page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && er
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.stack ?? e.message}`))
 page.on('requestfailed', (r) => errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`))
 page.on('response', (r) => r.status() >= 400 && errors.push(`http ${r.status()}: ${r.url()}`))
-await page.goto(`http://localhost:5173${path}`)
+await page.goto(`${process.env.BASE ?? "http://localhost:5173"}${path}`)
 await page.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 30000 }).catch(() => errors.push('still loading after 30 s'))
 for (const s of JSON.parse(stepsJson)) {
   if (s.wait) await page.waitForTimeout(s.wait)

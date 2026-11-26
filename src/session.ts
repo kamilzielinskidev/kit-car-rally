@@ -36,7 +36,6 @@ export type SessionOpts = {
   weatherGrip: (w: Weather) => { tarmac: number; loose: number }
   useOnce: (key: string) => boolean // consume a once-per-run perk
   seed: number // run seed and stage row: punctures repeat with the run (D16)
-  practice?: boolean // dev drive: no clock limit, keys switch stages
 }
 
 export type Split = { k: number; leader: number; rival?: number }
@@ -66,7 +65,7 @@ export class Session {
   private pace: ReturnType<typeof pace>
   private hazard?: { mesh: THREE.Object3D; frames: THREE.Object3D[]; lat: number; dir: number; s: number; on: boolean; done: boolean; kind: (typeof HAZARD)[string] }
   private eventS = Infinity
-  private lostUntil = -1
+  private lostUntil = -Infinity
   private showered = false
   private camDir = new THREE.Vector3()
   private camPos = new THREE.Vector3()
@@ -87,6 +86,7 @@ export class Session {
     car.weatherGrip = o.weatherGrip(o.conditions.weather)
     car.rand = rng(o.seed)
     car.reset()
+    car.punctured = car.wrecked = false // a puncture lasts until the stage ends, even through a reset
     this.pace = pace(o.stage, o.country)
     this.vmax = this.pace.vmax
     const a = this.track.startIdx * STEP, b = this.track.finishIdx * STEP
@@ -188,7 +188,9 @@ export class Session {
     const car = this.car
     this.acc += dt
     const inp = this.input?.() ?? readInput()
-    const held: Input = { steer: inp.steer, throttle: 0, brake: 1, handbrake: false }
+    // Before the start and after the finish the handbrake holds the car (the brake pedal at a standstill
+    // would select reverse).
+    const held: Input = { steer: this.state === 'count' ? inp.steer : 0, throttle: 0, brake: 0, handbrake: true }
     this.throttle = this.state === 'done' ? 0 : inp.throttle
     this.brake = this.state === 'run' ? inp.brake : 1
     while (this.acc >= DT) {
@@ -199,7 +201,7 @@ export class Session {
         if (Math.ceil(-this.clock) !== before) this.onCount?.(Math.max(0, Math.ceil(-this.clock)))
         if (this.clock >= 0) this.state = 'run'
       } else if (this.state === 'run') this.clock += DT
-      car.step(DT, this.state === 'run' ? inp : this.state === 'count' ? held : { steer: 0, throttle: 0, brake: 0.6, handbrake: false })
+      car.step(DT, this.state === 'run' ? inp : held)
       if (this.state !== 'run') continue
       this.top = Math.max(this.top, car.speed)
       const slipDeg = (Math.abs(car.slip) * 180) / Math.PI

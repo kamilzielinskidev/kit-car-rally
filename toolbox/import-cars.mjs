@@ -6,7 +6,7 @@
 import fs from 'node:fs'
 
 const NAMES = { golf: 'wolf', civic: 'civil', ae86: 'kurolla', skoda: 'felicity' }
-const LIMITS = { body: 500, wheel: 24 }
+const LIMITS = { body: 600, wheel: 32 } // design.md §13: car body ≤ 600 triangles
 
 const mirror = ({ positions, uvs }) => {
   const p = positions.slice(), t = uvs.slice()

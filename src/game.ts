@@ -58,7 +58,7 @@ export class Game {
     addEventListener('keydown', (e) => {
       if ((e.code === 'Escape' || e.code === 'KeyP') && this.session?.state !== 'done' && this.session && !hasOverlay()) this.pause()
     })
-    document.getElementById('pause')!.addEventListener('click', () => this.session && !hasOverlay() && this.pause())
+    document.getElementById('pause')!.addEventListener('click', () => this.session && this.session.state !== 'done' && !hasOverlay() && this.pause())
     document.addEventListener('visibilitychange', () => document.hidden && this.session?.state === 'run' && !hasOverlay() && this.pause())
   }
 
@@ -86,7 +86,15 @@ export class Game {
     this.fitted = fitParts(this.car, this.models[this.carId], this.save.up)
   }
 
+  // Leaving a stage for any screen: nothing may stay paused.
+  private unpause() {
+    closeOverlay()
+    this.world.paused = false
+    audio.pause(false)
+  }
+
   private backdrop() {
+    this.unpause()
     audio.stopEngine()
     this.world.scene.remove(this.fx.group)
     this.fx.clear()
@@ -95,8 +103,37 @@ export class Game {
     this.hud.hide()
     this.clearDebris()
     this.dressCar()
-    this.car.undent()
+    if (!this.run) this.car.undent() // dents stay on the car through a run's menus
     this.garageView.enter()
+  }
+
+  // Menu between stages (route map, service, intro, results): settings or exit to the title.
+  private wireMenu(el: HTMLElement) {
+    el.insertAdjacentHTML('afterbegin', `<button class="menu-btn" data-menu aria-label="${t('pause.title')}">≡</button>`)
+    on(el, '[data-menu]', () => {
+      const o = openOverlay(html`<h2>${t('pause.title')}</h2>
+        <div class="col"><button class="primary" data-resume>${t('pause.resume')}</button>
+        <button data-settings>${t('title.settings')}</button>
+        <button class="danger" data-exit>${t('pause.exit')}</button></div>
+        <p class="muted">${t('pause.retireNote')}</p>`, () => closeOverlay())
+      on(o, '[data-resume]', () => closeOverlay())
+      on(o, '[data-settings]', () => this.settings())
+      on(o, '[data-exit]', async () => {
+        if (await confirmBox(`${t('confirm')} ${t('pause.retireNote')}`, t('yes'), t('no'))) this.exitRun()
+      })
+    })
+  }
+
+  // Exit to the title mid-run = retire (D51): the run is settled as failed and the profile saved.
+  private exitRun() {
+    if (this.run) {
+      if (!this.run.done) this.run.retire()
+      this.run.end()
+      this.profile.cars[this.carId] = this.run.save
+      this.persist()
+      this.run = undefined
+    }
+    this.title()
   }
 
   // Title (design.md §12).
@@ -206,7 +243,7 @@ export class Game {
         .map((tr, k) => {
           const ts = s.tracks[tr.id], open = this.unlocked(k)
           return html`<button class="track ${open ? '' : 'locked'}" data-track="${tr.id}" ${open ? '' : 'disabled'}>
-            <span class="no">${tr.no}</span><span class="tn">${esc(tr.name)}<small>${t(`country.${tr.country}`)} · ${t('tracks.stages', { n: tr.rows })}</small></span>
+            <span class="no">${tr.no}</span><span class="tn">${esc(tr.name)}<small>${open ? `${t(`country.${tr.country}`)} · ${t('tracks.stages', { n: tr.rows })}` : t('tracks.locked')}</small></span>
             <span class="badges">${ts?.beaten ? `<i class="badge gold">${t('tracks.beaten')}</i>` : ''}${ts?.heroic ? `<i class="badge">${t(`tier.${ts.heroic}`)}</i>` : ''}${open ? '' : '🔒'}</span>
           </button>`
         })
@@ -280,6 +317,7 @@ export class Game {
       <div class="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines.join('')}</svg>${nodes}</div>
       <div class="nodeinfo" id="nodeinfo"></div>
       ${this.tip('route')}`, null, 'run routemap')
+    this.wireMenu(el)
     const info = (r: number, i: number) => {
       const node = tr.map[r][i], st = this.data.stages.get(node.stage)!, f = run.forecasts[r][i]
       const country = this.data.countries.find((c) => c.id === st.country)!
@@ -292,10 +330,14 @@ export class Game {
         ${can.includes(i) && r === run.row ? `<button class="primary" data-go="${i}">${t('map.drive')}</button>` : ''}`
       on(el.querySelector('#nodeinfo') as HTMLElement, '[data-go]', (b) => this.pickNode(Number(b.dataset.go)))
     }
+    // A tap selects a node and shows its details; Drive (or a second tap on it) starts it.
+    let armed = ''
     on(el, '[data-node]', (b) => info(...(b.dataset.node!.split(',').map(Number) as [number, number])), 'focus')
     on(el, '[data-node]', (b) => {
       const [r, i] = b.dataset.node!.split(',').map(Number)
-      if (r === run.row && can.includes(i)) this.pickNode(i)
+      info(r, i)
+      if (armed === b.dataset.node && r === run.row && can.includes(i)) return this.pickNode(i)
+      armed = b.dataset.node!
     })
     const first = el.querySelector<HTMLElement>('.node.open')
     first?.focus()
@@ -342,6 +384,7 @@ export class Game {
         </div>
         <div class="perks"><h3>${t('service.pick')}</h3><div class="cards">${offers.map(perkCard).join('')}</div>${this.tip('perk')}</div>
       </div>`, null, 'run')
+    this.wireMenu(el)
     on(el, '[data-perk]', (b) => {
       run.take(b.dataset.perk!)
       audio.sfx('perk')
@@ -360,7 +403,6 @@ export class Game {
     let story = ''
     if (run.row === 0 && STORY.includes(run.track.no)) {
       story = `<div class="story">${portrait(this.def.crew[0], 'small')}${portrait(this.def.crew[1], 'small')}<p>${t(`story.${this.carId}.${run.track.no}`)}</p></div>`
-      if (!run.save.beats.includes(run.track.no)) run.save.beats.push(run.track.no)
     }
     const el = screen(html`<div class="intro">
       <p class="kicker">${esc(run.track.name)} · ${t('intro.ss', { n: run.row + 1, total: run.track.rows })}</p>
@@ -372,6 +414,7 @@ export class Game {
       ${run.row === 0 ? this.tip('notes') : ''}
       <button class="primary big" data-start>${t('intro.start')}</button>
     </div>`, null, 'run')
+    this.wireMenu(el)
     on(el, '[data-start]', () => this.drive())
   }
 
@@ -387,7 +430,10 @@ export class Game {
     const times = run.fieldTimes()
     this.car.setSpec(this.def, run.fx())
     this.fitted = fitParts(this.car, this.models[this.carId], this.save.up)
-    this.car.undent()
+    // Damage carries over, so do its looks: dents stay, parts lost above a threshold stay off (D63).
+    if (run.damage.body < 1) this.car.undent()
+    const gone = [40, 65, 85].filter((v) => run.damage.body >= v).length
+    for (const p of this.fitted.splice(0, gone)) p.removeFromParent()
     this.car.pull = run.pull
     audio.exhaust = this.save.up.engine
     const rules = this.data.rules
@@ -410,7 +456,6 @@ export class Game {
     this.fx.setWeather(run.conditions.weather)
     const s = this.session
     this.car.onLand = (vy) => vy > 4 && s.hit(Math.min(0.6, (vy - 4) / 8))
-    this.hud.hasRival = true
     const last = run.log.length ? `P${this.lastOverall ?? '-'}` : 'P-'
     this.hud.show(s, last, run.lastChance)
     if (run.track.no === 1 && run.row === 0 && !this.profile.tips.includes('controls')) {
@@ -525,7 +570,8 @@ export class Game {
       this.world.onFrame = undefined
     }
     window.setTimeout(() => {
-      const report = this.run!.finish(res, s.vmax)
+      if (!this.run || this.session !== s) return // exited meanwhile
+      const report = this.run.finish(res, s.vmax)
       this.lastOverall = report.overall || this.lastOverall
       this.results(report)
     }, res.retired ? 0 : 1800)
@@ -534,6 +580,7 @@ export class Game {
   // Stage results (design.md §5): time, stage and overall position, standings, money.
   results(rep: StageReport) {
     const run = this.run!
+    this.unpause()
     audio.stopEngine()
     this.session?.dispose()
     this.session = undefined
@@ -564,7 +611,9 @@ export class Game {
         ${rep.failed ? '' : `<table class="standings">${table}</table>`}
       </div>
       ${rep.failed ? '' : this.tip('standings')}
+      ${run.damage.body > 10 ? this.tip('damage') : ''}
       <div class="row"><button class="primary" data-next>${t('continue')}</button></div>`, null, 'run')
+    if (!run.done) this.wireMenu(el)
     on(el, '[data-next]', () => (run.done ? this.runEnd() : this.routeMap()))
   }
 
@@ -590,7 +639,7 @@ export class Game {
           <p class="sub">${esc(sub)}</p>
           ${end.position ? `<p>${t('end.position')}: <b>P${end.position}</b></p>` : ''}
           <table class="money">${end.bonuses.map((b) => `<tr><td>${t(b.label)}</td><td>${money(b.amount)}</td></tr>`).join('')}<tr class="sum"><td>${t('end.banked', { car: esc(car) })}</td><td>${money(end.banked)}</td></tr></table>
-          ${end.unlocked ? `<p class="good">${t('end.unlocked')}</p>` : ''}
+          ${end.unlocked ? `<p class="good">${t(end.unlocked === 'next' ? 'end.unlocked' : 'end.heroicOpen')}</p>` : ''}
         </div>
       </div>
       <div class="row"><button class="primary" data-garage>${t('end.garage')}</button></div>
@@ -640,19 +689,7 @@ export class Game {
       this.world.paused = false
       audio.pause(false)
       this.session?.retire()
-      if (exit) {
-        // Exit = retire (D51): settle the failed run, then go to the title.
-        window.setTimeout(() => {
-          if (this.run && !this.run.done) this.run.retire()
-          if (this.run) {
-            this.run.end()
-            this.profile.cars[this.carId] = this.run.save
-            this.persist()
-            this.run = undefined
-          }
-          this.title()
-        }, 50)
-      }
+      if (exit) this.exitRun() // exit = retire (D51)
     }
     on(o, '[data-retire]', () => retire(false))
     on(o, '[data-exit]', () => retire(true))
@@ -704,6 +741,7 @@ export class Game {
       this.profile.cars = fresh.cars
       this.profile.tips = []
       this.persist()
+      this.run = undefined
       this.title()
     })
   }

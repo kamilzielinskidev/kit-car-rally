@@ -193,7 +193,6 @@ class Audio {
   // Per frame while driving: pitch and filter follow rpm, loudness follows throttle (design.md §14).
   engine(car: Car, state: string, throttle: number) {
     if (!this.ctx || this.ctx.state !== 'running') return
-    if (state === 'off') return this.stopEngine()
     if (this.carId !== car.spec.id) this.buildEngine(car.spec.id)
     const v = this.voice!, t = this.ctx.currentTime, ch = CHARACTER[car.spec.id] ?? CHARACTER.golf
     const f = car.rpm / 30 // 4 cylinders: two firings per revolution

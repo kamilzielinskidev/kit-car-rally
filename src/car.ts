@@ -125,6 +125,7 @@ export class Car {
   onLand?: (vy: number) => void
   private hbTime = 0
   private stuckTime = 0
+  private lookId = ''
   private stuckS = 0
   rand = Math.random // the stage session seeds it from the run seed, so punctures repeat with the run
   private ax = 0 // smoothed longitudinal acceleration, drives weight transfer
@@ -160,9 +161,12 @@ export class Car {
     this.fx = fx
     this.p = physics(spec, fx)
     const look = this.looks[spec.id]
-    if (this.body.geometry !== look.body) this.body.geometry.dispose()
-    this.body.geometry = look.body.clone() // own copy, so dents stay on this car
-    this.base = undefined
+    if (this.lookId !== spec.id) {
+      this.lookId = spec.id
+      this.body.geometry.dispose()
+      this.body.geometry = look.body.clone() // own copy, so dents stay on this car between stages
+      this.base = undefined
+    }
     this.body.material = look.material
     this.wheels.forEach(({ pivot, mesh }, k) => {
       pivot.position.fromArray(look.wheels[k])
@@ -234,7 +238,6 @@ export class Car {
     this.spinRate = [0, 0]
     this.groundY = this.pos.y
     this.surface = this.track.surface(this.idx, 0)
-    this.punctured = this.wrecked = false
     this.hbTime = this.stuckTime = 0
   }
 

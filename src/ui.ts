@@ -95,7 +95,7 @@ function move(dx: number, dy: number) {
   best?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
-export let uiActive = () => !root.hidden || !!overlay
+export const uiActive = () => !root.hidden || !!overlay
 
 addEventListener('keydown', (e) => {
   if (!uiActive()) return
@@ -107,6 +107,7 @@ addEventListener('keydown', (e) => {
   }
   if (e.code === 'Escape' || e.code === 'Backspace') {
     e.preventDefault()
+    e.stopImmediatePropagation() // the game's own Escape (pause) must not reopen what was just closed
     ;(overlay ? overlayBack : back)?.()
   }
 })

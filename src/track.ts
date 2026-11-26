@@ -51,6 +51,8 @@ const PERSON = { h: 1.75, w: 0.8, spacing: 0.9, row: 1.1 } // spectator card siz
 // Tunnel cross-section from the left road edge round to the right one: [side, metres beyond the road edge, height].
 const TUBE = [[-1, 0, -0.02], [-1, 0.5, -0.15], [-1, 0.5, 4.2], [0, 0, 5.6], [1, 0.5, 4.2], [1, 0.5, -0.15], [1, 0, -0.02]]
 
+const cell = (a: number, b: number) => a * 100003 + b // grid cell key without building strings
+
 export type Location = { idx: number; lateral: number; y: number; s: number }
 export type Contact = { nx: number; nz: number; depth: number; bounce: number; friction: number; harm: number }
 // Something moving on the road (road hazards, design.md §8): a round solid the stage session moves.
@@ -69,7 +71,7 @@ export class Track {
   private edgeR: Uint8Array
   private skip: Uint8Array // samples the terrain ignores: bridge decks and tunnel insides
   private crowd: { phase: number[]; uv?: THREE.BufferAttribute; rows: number } = { phase: [], rows: 1 }
-  private props = new Map<string, Prop[]>()
+  private props = new Map<number, Prop[]>() // by grid cell, key cell(x, z)
   private surf: SurfaceId[] // road surface per sample, with patches
   private lake: Int8Array // side of a lake edge set piece per sample (-1 left, 1 right, 0 none)
   private off: Surface
@@ -500,7 +502,7 @@ export class Track {
   }
 
   private addProp(x: number, z: number, r: number, y0: number, y1: number) {
-    const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`
+    const key = cell(Math.floor(x / CELL), Math.floor(z / CELL))
     if (!this.props.has(key)) this.props.set(key, [])
     this.props.get(key)!.push({ x, z, r, y0, y1 })
   }
@@ -671,7 +673,7 @@ export class Track {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL)
     for (let a = cx - 1; a <= cx + 1; a++)
       for (let b = cz - 1; b <= cz + 1; b++)
-        for (const q of this.props.get(`${a},${b}`) ?? []) {
+        for (const q of this.props.get(cell(a, b)) ?? []) {
           if (y < q.y0 - 1 || y > q.y1) continue
           const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz)
           if (d < r + q.r && d > 1e-6) out.push({ nx: dx / d, nz: dz / d, depth: r + q.r - d, bounce: 0.3, friction: 0.3, harm: 1 })

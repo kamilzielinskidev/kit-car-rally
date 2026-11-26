@@ -74,11 +74,19 @@ class Particles {
         s = Math.max(0, p.size + p.grow * (p.max - p.life))
       }
       const w = s / 2, h = (s * p.h) / 2
-      for (let k = 0; k < 4; k++) {
-        pos.set([p.x, p.y, p.z], i * 12 + k * 3)
-        col.set([p.r, p.g, p.b], i * 12 + k * 3)
+      for (let k = 0, o = i * 12; k < 4; k++, o += 3) {
+        pos[o] = p.x
+        pos[o + 1] = p.y
+        pos[o + 2] = p.z
+        col[o] = p.r
+        col[o + 1] = p.g
+        col[o + 2] = p.b
       }
-      cor.set([-w, -h, w, -h, w, h, -w, h], i * 8)
+      const c = i * 8
+      cor[c] = cor[c + 6] = -w
+      cor[c + 2] = cor[c + 4] = w
+      cor[c + 1] = cor[c + 3] = -h
+      cor[c + 5] = cor[c + 7] = h
     })
     this.pos.needsUpdate = this.corner.needsUpdate = this.col.needsUpdate = true
   }
@@ -116,7 +124,11 @@ export class Fx {
     this.lamps.rear = [-1, 1].map((sd) => [sd * hw * 0.72, (m.rearBumper?.[1] ?? 0.4) + 0.3, (m.rearBumper?.[2] ?? -2) + 0.02])
     this.lamps.exhaust = m.exhaust ?? [0.5, 0.26, -1.9]
     // Blurred rim discs on the outer wheel faces (shown above ~40 km/h).
-    for (const b of this.blur) b.removeFromParent()
+    for (const b of this.blur) {
+      b.removeFromParent()
+      b.geometry.dispose()
+      ;(b.material as THREE.Material).dispose()
+    }
     this.blur = model.wheels.map((w) => {
       const disc = new THREE.Mesh(new THREE.CircleGeometry(0.21, 8).rotateY(w[0] > 0 ? Math.PI / 2 : -Math.PI / 2), ps1Material({ unlit: true, vertexColors: false }))
       ;(disc.material as THREE.ShaderMaterial).defines.FLAT = ''

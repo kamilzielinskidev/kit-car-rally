@@ -16,7 +16,6 @@ export class Hud {
   private minimap = new Minimap($('map') as HTMLCanvasElement)
   private last = { clock: '', calls: '', speed: '', dmg: '' }
   private msgTimer = 0
-  hasRival = true
 
   show(session: Session, position: string, lastChance: boolean) {
     this.root.hidden = false
@@ -24,7 +23,6 @@ export class Hud {
     this.minimap.setTrack(session.track)
     $('h-pos').textContent = position
     $('h-split-l').textContent = $('h-split-r').textContent = ''
-    $('h-split-r').parentElement!.hidden = !this.hasRival
     this.last = { clock: '', calls: '', speed: '', dmg: '' }
     $('h-count').textContent = ''
     this.message(lastChance ? t('hud.lastChance') : '', 3)

@@ -16,7 +16,7 @@ with a commit on main; a Fable xhigh review closes it (D131).
    time of day and 3–4 events (D128). `cards.json` replaces `perks.json`; `shop.json` holds the
    permanent perks (D125); `gen-tracks.mjs` writes one road per track (D127).
 4. **Stage session.** Splits from the road data, the card moment (slow motion → freeze → slow
-   motion, D121), several events, save at each split and resume (D129). HUD: card panel, split bar
+   motion, D121), several events; no resume, a quit race starts over (D134). HUD: card panel, split bar
    for 10–12 points, minimap around the car.
 5. **Screens.** Track list, race intro with forecast, race results and newspaper, garage shop tab;
    route map, service and between-stage results go. EN and PL texts.

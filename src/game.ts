@@ -4,7 +4,7 @@ import { type CarSave, type Profile, carSave, newProfile, saveProfile } from './
 import { type RunEnd, Run, type StageResult, ZONES } from './run'
 import { Car, type CarLook, type CarModel } from './car'
 import type { LookMaps } from './look'
-import { type RaceSave, Session, type SessionSave } from './session'
+import { Session } from './session'
 import type { Track } from './track'
 import { Hud } from './hud'
 import { Garage } from './garage'
@@ -19,7 +19,8 @@ import { Fx } from './fx'
 
 // Game flow (design.md §2, §12, D120): title → car select → garage (upgrades, team perks) → rallies
 // → race intro → the race, with a card pick at every split → race end newspaper → garage. The
-// profile is saved when a race ends, at every split (D129), after a purchase and on settings changes.
+// profile is saved when a race ends, after a purchase and on settings changes; a race quit midway
+// starts over (D134).
 
 const STORY = [1, 4, 8, 12, 15] // tracks with a story beat per car (design.md §3)
 const portrait = (id: string, cls = '') => `<img class="portrait ${cls}" src="textures/portrait_${id}.png" alt="" onerror="this.style.visibility='hidden'">`
@@ -120,11 +121,10 @@ export class Game {
     this.title()
   }
 
-  // The race is over: money and records onto the profile, the resume snapshot gone.
+  // The race is over: money and records onto the profile.
   private settle(res: StageResult): RunEnd {
     const run = this.run!, end = run.end(res)
     this.profile.cars[this.carId] = run.save
-    this.profile.race = undefined
     this.persist()
     return end
   }
@@ -138,11 +138,9 @@ export class Game {
       <h1 class="logo">Kit Car<br><span>Rally</span></h1>
       <p class="tag">${t('title.tagline')}</p>
       <div class="col">
-        ${this.profile.race ? `<button class="primary big" data-resume>${t('title.resume')}</button>` : ''}
-        <button class="${this.profile.race ? '' : 'primary big'}" data-play>${t('title.play')}</button>
+        <button class="primary big" data-play>${t('title.play')}</button>
         <button data-settings>${t('title.settings')}</button>
       </div></div>`, null, 'menu')
-    on(document.body, '[data-resume]', () => this.resumeRace())
     on(document.body, '[data-play]', () => this.carSelect())
     on(document.body, '[data-settings]', () => this.settings())
   }
@@ -314,22 +312,6 @@ export class Game {
     this.raceIntro()
   }
 
-  // Back into a race left at a split (D129).
-  private async resumeRace() {
-    const r = this.profile.race!
-    const track = this.data.tracks.find((x) => x.id === r.track)
-    if (!track || !this.data.cars.some((c) => c.id === r.car)) {
-      this.profile.race = undefined
-      return this.title()
-    }
-    this.carId = r.car
-    this.run = new Run(this.data, track, this.def, structuredClone(this.save), r.heroic, r.seed)
-    for (const id of Object.keys(r.run.cards)) if (!this.data.cards.some((c) => c.id === id)) delete r.run.cards[id] // a card since removed
-    this.run.restore(r.run)
-    await loadRoad(this.data, track.road)
-    this.drive(r.session)
-  }
-
   // Race intro (design.md §2): the road, its length, the forecast and the rival; a story beat on the
   // story tracks (design.md §3).
   raceIntro() {
@@ -355,14 +337,13 @@ export class Game {
     on(el, '[data-start]', () => this.drive())
   }
 
-  // Drive the race; `resume` puts it back at a split (D129). A loading frame first: building a long
-  // road's terrain takes a moment on a phone.
-  private drive(resume?: SessionSave) {
+  // Drive the race, after a loading frame: building a long road's terrain takes a moment on a phone.
+  private drive() {
     screen(html`<div class="intro"><h1>${t('loading')}</h1></div>`, null, 'run')
-    requestAnimationFrame(() => setTimeout(() => this.start(resume), 0))
+    requestAnimationFrame(() => setTimeout(() => this.start(), 0))
   }
 
-  private start(resume?: SessionSave) {
+  private start() {
     if (!this.run) return
     const run = this.run, stage = run.road
     hideScreen()
@@ -373,9 +354,6 @@ export class Game {
     this.car.setSpec(this.def, run.fx())
     this.car.undent()
     this.fitted = fitParts(this.car, this.models[this.carId], this.save.up)
-    const damage = resume?.car.damage ?? { body: 0, engine: 0, susp: 0, tyres: 0 }
-    const gone = [40, 65, 85].filter((v) => damage.body >= v).length
-    for (const p of this.fitted.splice(0, gone)) p.removeFromParent()
     this.car.pull = run.pull
     audio.exhaust = this.save.up.engine
     const rules = this.data.rules
@@ -384,23 +362,22 @@ export class Game {
       country,
       maps: this.maps[country.id],
       fx: run.fx(),
-      damage,
+      damage: { body: 0, engine: 0, susp: 0, tyres: 0 },
       conditions: run.conditions,
       field: run.track.field.map((d, k) => ({ name: d.name, time: times[k] })),
       rival: run.track.rival,
       weatherGrip: (w) => ({ tarmac: rules.weather.grip[w], loose: rules.weather.loose[w] }),
       forgive: () => run.forgive(),
       seed: run.seed * 31,
-      resume,
     })
     this.world.scene.add(this.car.mesh, this.car.shadow, this.fx.group)
     this.fx.fit(this.car, this.models[this.carId])
     this.fx.flames = this.save.up.engine >= 5
-    this.fx.setWeather(resume?.showered ? 'rain' : run.conditions.weather)
+    this.fx.setWeather(run.conditions.weather)
     const s = this.session
     this.car.onLand = (vy) => vy > 4 && s.hit(Math.min(0.6, (vy - 4) / 8))
-    this.hud.show(s, run.splits.length ? `P${run.splits[run.splits.length - 1].position}` : 'P-')
-    if (run.track.no === 1 && !resume && !this.profile.tips.includes('controls')) {
+    this.hud.show(s)
+    if (run.track.no === 1 && !this.profile.tips.includes('controls')) {
       this.profile.tips.push('controls')
       this.hud.message(`${t('tip.controls')}  ${phone ? t('hud.hint') : t('hud.hintKeys')}`, 8)
     }
@@ -414,6 +391,7 @@ export class Game {
       for (const z of ZONES) this.car.damage[z] = Math.max(0, this.car.damage[z] - rep.patch)
       this.hud.split(sp)
       this.hud.position(`P${rep.position}`)
+      this.hud.earned(run.money)
       this.hud.message(`+${money(rep.money.reduce((a, m) => a + m.amount, 0)).slice(1)}`, 2)
       audio.sfx('split')
     }
@@ -427,7 +405,7 @@ export class Game {
         audio.sfx('alarm')
       }
     }
-    let crossed = gone
+    let crossed = 0
     let scraped = 0
     this.car.onDamage = (add, lx, lz, speed) => {
       if (add.body > 0 && add.body <= 0.6 && performance.now() - scraped > 400) {
@@ -468,7 +446,7 @@ export class Game {
   }
 
   // The card pick (D121, D122): the game is frozen; pick one of the offers (or reroll), then it eases
-  // back to speed. The race saves itself right after (D129).
+  // back to speed.
   private cards(k: number, better: boolean) {
     const run = this.run!, s = this.session!
     const offers = run.offers(k, better, this.car.damage, this.car.punctured)
@@ -502,8 +480,6 @@ export class Game {
       closeOverlay()
       audio.sfx('perk')
       s.resume()
-      this.profile.race = { car: this.carId, track: run.track.id, heroic: run.heroic, seed: run.seed, run: run.snapshot(), session: s.snapshot() } satisfies RaceSave
-      this.persist()
     })
     on(o, '[data-reroll]', () => {
       if (!run.reroll()) return
@@ -569,9 +545,6 @@ export class Game {
 
   private finished(res: StageResult) {
     const s = this.session!
-    // Over: a tab closed before the newspaper must not replay the last sector.
-    this.profile.race = undefined
-    this.persist()
     audio.sfx(res.wrecked ? 'crash' : res.retired ? 'fail' : 'finish')
     if (!res.wrecked && !res.retired) audio.sfx('cheer', 0.7)
     if (res.wrecked) this.hud.message(t('hud.wreck'), 3)
@@ -717,7 +690,6 @@ export class Game {
       fresh.settings = s
       this.profile.cars = fresh.cars
       this.profile.tips = []
-      this.profile.race = undefined
       this.persist()
       this.run = undefined
       this.title()

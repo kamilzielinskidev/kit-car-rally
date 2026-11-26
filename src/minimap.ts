@@ -7,8 +7,8 @@ import { STEP } from './stage/road'
 // the 3D view). World +z is up and x is mirrored, since the right of forward +z is -x: a right turn
 // in the car is a right turn on the map.
 
-const SIZE = 96 // canvas pixels
-const SPAN = 700 // m across the map
+const SIZE = 128 // canvas pixels
+const SPAN = 800 // m across the map
 const REACH = 500 // road samples drawn each way of the car (1 km)
 
 export class Minimap {

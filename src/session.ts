@@ -7,13 +7,13 @@ import { pace } from './stage/generate'
 import type { Car } from './car'
 import { type Input, readInput } from './input'
 import type { Data, Fx, Weather } from './data'
-import type { Conditions, Damage, RunSave, StageResult } from './run'
+import type { Conditions, Damage, StageResult } from './run'
 import type { World } from './world'
 import { hazardMesh } from './models'
 
 // One race being driven (design.md §5, §11, D120): countdown, clock, splits against the field, the
-// card moment at each split (D121), pace notes, road events and hazards, damage, finish or failure,
-// and the snapshot the race resumes from (D129).
+// card moment at each split (D121), pace notes, road events and hazards, damage, finish or failure.
+// A race quit midway starts over (D134).
 
 const DT = 1 / 240 // fixed physics step; tyre forces at low speed need small steps
 const COUNT = 3 // s of countdown
@@ -38,26 +38,12 @@ export type SessionOpts = {
   weatherGrip: (w: Weather) => { tarmac: number; loose: number }
   forgive: () => boolean // a wreck the car survives (Second wind, Insurance)
   seed: number // run seed: punctures repeat with the run (D16)
-  resume?: SessionSave
 }
 
 // share: the split's share of the leader's race time, for the field's split times.
 // top, drift, km: the sector that ended here (the cars' card triggers, D32).
 export type Split = { k: number; time: number; share: number; field: number[]; top: number; drift: number; km: number }
 export type Calls = { notes: Note[]; lost: boolean }
-// Where a race stands at a split, to resume it there after the tab was closed (D129).
-export type SessionSave = {
-  clock: number
-  splits: Split[]
-  done: boolean[] // road events already passed
-  showered: boolean
-  top: number
-  drift: number
-  smoke: number
-  car: { idx: number; pos: number[]; vel: number[]; heading: number; yawRate: number; gear: number; damage: Damage; punctured: boolean }
-}
-export type RaceSave = { car: string; track: string; heroic: number; seed: number; run: RunSave; session: SessionSave }
-
 type RoadEvent = Conditions['events'][number] & { s: number; done: boolean }
 
 export class Session {
@@ -91,7 +77,6 @@ export class Session {
   private logs: THREE.Object3D[] = []
   private logObstacles: Obstacle[] = []
   private moment?: { phase: 'in' | 'hold' | 'out'; t: number; split: Split }
-  private resumed: boolean
   private lostUntil = -Infinity
   private showered = false
   private camDir = new THREE.Vector3()
@@ -128,8 +113,6 @@ export class Session {
       if (ev.kind === 'tree') this.fallenTree(ev.s)
     }
     this.notes.sort((x, y) => x.s - y.s)
-    this.resumed = !!o.resume
-    if (o.resume) this.restore(o.resume)
     this.setFx(o.fx)
     this.camDir.set(Math.sin(car.heading), 0, Math.cos(car.heading))
     this.camPos.copy(car.pos).addScaledVector(this.camDir, -6.2).add(new THREE.Vector3(0, 2.4, 0))
@@ -140,36 +123,6 @@ export class Session {
   setFx(fx: Fx) {
     this.o.fx = fx
     shared.uHeadRange.value = 55 * (1 + (fx.lights ?? 0))
-  }
-
-  snapshot(): SessionSave {
-    const c = this.car
-    return {
-      clock: this.clock,
-      splits: this.splits,
-      done: this.events.map((e) => e.done),
-      showered: this.showered,
-      top: this.top,
-      drift: this.drift,
-      smoke: this.smoke,
-      car: { idx: c.idx, pos: c.pos.toArray(), vel: c.vel.toArray(), heading: c.heading, yawRate: c.yawRate, gear: c.gear, damage: { ...c.damage }, punctured: c.punctured },
-    }
-  }
-
-  // Back to a snapshot: the car stands frozen through the countdown, then carries on at its speed.
-  private restore(r: SessionSave) {
-    const c = this.car
-    Object.assign(this, { clock: r.clock, splits: r.splits, top: r.top, drift: r.drift, smoke: r.smoke })
-    this.events.forEach((e, k) => (e.done = r.done[k] ?? false))
-    c.idx = r.car.idx
-    c.pos.fromArray(r.car.pos)
-    c.vel.fromArray(r.car.vel)
-    Object.assign(c, { heading: r.car.heading, yawRate: r.car.yawRate, gear: r.car.gear, damage: { ...r.car.damage }, punctured: r.car.punctured })
-    const loc = this.track.locate(c.pos.x, c.pos.z, c.idx)
-    Object.assign(c, { idx: loc.idx, lateral: loc.lateral, s: loc.s })
-    if (r.showered) this.shower()
-    const last = r.splits[r.splits.length - 1]
-    if (last) c.boost = last.time > last.field[this.o.rival] ? this.o.fx.grudge ?? 0 : 0
   }
 
   dispose() {
@@ -270,7 +223,6 @@ export class Session {
         this.countLeft -= DT
         if (Math.ceil(this.countLeft) !== before) this.onCount?.(Math.max(0, Math.ceil(this.countLeft)))
         if (this.countLeft <= 0) this.state = 'run'
-        if (this.resumed) continue // a resumed race stands frozen at its speed until GO
       } else if (this.state === 'run') this.clock += DT
       car.step(DT, this.state === 'run' ? inp : held)
       if (this.state !== 'run') continue

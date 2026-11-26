@@ -1,8 +1,7 @@
 import type { Line } from './data'
-import type { RaceSave } from './session'
 
 // Profile saved on the device (D38): IndexedDB plus a request for persistent storage. Written when a
-// race ends, after a garage purchase, when settings change and at every split of a race (D129).
+// race ends, after a garage purchase and when settings change; a race quit midway starts over (D134).
 
 export type TrackSave = { beaten: boolean; heroic: number; best: number }
 export type CarSave = {
@@ -14,7 +13,7 @@ export type CarSave = {
   shop: Record<string, number> // permanent shop perk → level (D125)
 }
 export type Settings = { lang: 'en' | 'pl'; music: number; sfx: number; vibration: boolean }
-export type Profile = { v: 1; cars: Record<string, CarSave>; settings: Settings; tips: string[]; race?: RaceSave }
+export type Profile = { v: 1; cars: Record<string, CarSave>; settings: Settings; tips: string[] }
 
 const DB = 'kit-car-rally', STORE = 'save', KEY = 'profile'
 

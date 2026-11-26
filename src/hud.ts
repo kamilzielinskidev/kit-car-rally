@@ -3,7 +3,7 @@ import type { Calls, Session, Split } from './session'
 import type { Damage } from './run'
 import { STEP } from './stage/road'
 import { call, damageIcon } from './icons'
-import { clock, t } from './i18n'
+import { clock, money, t } from './i18n'
 import { esc } from './ui'
 import { Minimap } from './minimap'
 
@@ -18,25 +18,25 @@ export class Hud {
   private root = $('hud')
   private minimap = new Minimap($('map') as HTMLCanvasElement)
   private last = { clock: '', calls: '', speed: '', dmg: '', bar: -1 }
-  private msgLeft = 0 // s; HUD timers run on game time, so they wait through a card pick
-  private boardLeft = 0
+  private msgLeft = 0 // s; runs on game time, so it waits through a card pick
+  private cash = { shown: 0, target: 0 } // race money, counted up towards the target
   private field: { name: string; time: number }[] = []
   private rival = -1
   private span = { from: 0, len: 1 } // stage start and length along the road, m
 
-  show(session: Session, position: string) {
+  show(session: Session) {
     this.root.hidden = false
     document.body.classList.add('driving')
     this.minimap.setTrack(session.track)
-    $('h-pos').textContent = position
+    $('h-pos').textContent = 'P-'
     this.field = session.o.field
     this.rival = session.o.rival
     const tr = session.track
     this.span = { from: tr.startIdx * STEP, len: (tr.finishIdx - tr.startIdx) * STEP }
-    this.boardLeft = 0
-    $('h-board').hidden = true
+    this.board()
+    this.cash = { shown: 0, target: 0 }
+    $('h-cash').textContent = money(0)
     $('h-bar').innerHTML = session.shares.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
-    session.splits.forEach((sp) => this.mark(sp))
     this.last = { clock: '', calls: '', speed: '', dmg: '', bar: -1 }
     $('h-count').textContent = ''
     this.message('')
@@ -70,10 +70,16 @@ export class Hud {
     $('h-pos').textContent = text
   }
 
-  // Times table for 6 s (D116): the top 3, you with the drivers just ahead and behind, and the rival,
-  // at most 6 rows; the leader shows a time, the rest the gap to it.
-  board(me: number, times: number[]) {
-    const rows = [...times.map((time, k) => ({ time, k })), { time: me, k: -1 }].sort((a, b) => a.time - b.time || a.k - b.k)
+  // Race money: the counter runs up to it.
+  earned(n: number) {
+    this.cash.target = n
+  }
+
+  // Times table, always on (D116): the top 3, you with the drivers just ahead and behind, and the
+  // rival, at most 6 rows; the leader shows a time, the rest the gap to it. Before the first split,
+  // the start list with no times.
+  board(me = 0, times?: number[]) {
+    const rows = [...(times ?? this.field.map(() => 0)).map((time, k) => ({ time, k })), { time: times ? me : Infinity, k: -1 }].sort((a, b) => a.time - b.time || a.k - b.k)
     const p = rows.findIndex((r) => r.k < 0)
     const pick = new Set([0, 1, 2, p - 1, p, rows.findIndex((r) => r.k === this.rival)].filter((i) => i >= 0))
     if (pick.size < 6 && p + 1 < rows.length) pick.add(p + 1)
@@ -82,11 +88,10 @@ export class Hud {
       .sort((a, b) => a - b)
       .map((i) => {
         const { time, k } = rows[i], name = k < 0 ? t('results.you') : this.field[k].name.split(' ').pop()!
-        return `<tr class="${k < 0 ? 'me' : k === this.rival ? 'rival' : ''}"><td>${i + 1}</td><td>${esc(name)}${k === this.rival ? ' ⚔' : ''}</td><td>${i ? `+${(time - rows[0].time).toFixed(1)}` : clock(time)}</td></tr>`
+        const gap = !times ? '—' : i ? `+${(time - rows[0].time).toFixed(1)}` : clock(time)
+        return `<tr class="${k < 0 ? 'me' : k === this.rival ? 'rival' : ''}"><td>${i + 1}</td><td>${esc(name)}${k === this.rival ? ' ⚔' : ''}</td><td>${gap}</td></tr>`
       })
       .join('')
-    el.hidden = false
-    this.boardLeft = 6
   }
 
   message(text: string, seconds = 2.5) {
@@ -97,9 +102,11 @@ export class Hud {
   }
 
   frame(session: Session, car: Car, dt: number) {
-    if (!session.frozen) {
-      if (this.boardLeft > 0 && (this.boardLeft -= dt) <= 0) $('h-board').hidden = true
-      if (this.msgLeft > 0 && (this.msgLeft -= dt) <= 0) $('h-msg').hidden = true
+    if (!session.frozen && this.msgLeft > 0 && (this.msgLeft -= dt) <= 0) $('h-msg').hidden = true
+    const cash = this.cash
+    if (cash.shown !== cash.target) {
+      cash.shown = cash.shown < cash.target ? Math.min(cash.target, cash.shown + Math.max(40, (cash.target - cash.shown) * 3) * dt) : cash.target
+      $('h-cash').textContent = money(cash.shown)
     }
     const c = clock(Math.max(0, session.clock))
     if (c !== this.last.clock) $('h-clock').textContent = this.last.clock = c

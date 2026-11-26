@@ -45,9 +45,6 @@ export type RunEnd = {
   pb?: { old?: number }
 }
 
-// Where a race stands at a split (D129), with the session's own snapshot.
-export type RunSave = { money: number; cards: Record<string, number>; splits: SplitReport[]; rerolls: number; forgiven: number; cleanSplits: number; lastDamage: Damage; lastSmoke: number }
-
 const hash = (...k: (string | number)[]) => k.join('|').split('').reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7)
 const EVENTS: [EventKind, number][] = [['hazard', 0.35], ['tree', 0.2], ['fogbank', 0.15], ['shower', 0.15], ['lostpage', 0.15]]
 
@@ -102,15 +99,6 @@ export class Run {
 
   get rules() {
     return this.data.rules
-  }
-
-  snapshot(): RunSave {
-    const { money, cards, splits, rerolls, forgiven, cleanSplits, lastDamage, lastSmoke } = this
-    return structuredClone({ money, cards, splits, rerolls, forgiven, cleanSplits, lastDamage, lastSmoke })
-  }
-
-  restore(r: RunSave) {
-    Object.assign(this, structuredClone(r))
   }
 
   get road() {

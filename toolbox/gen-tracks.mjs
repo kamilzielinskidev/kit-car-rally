@@ -12,7 +12,7 @@ const TRACKS = [
 // Field leader's score as a share of the road's reference score (D157: the drift autopilot, skill
 // good, in a Golf at upgrade level 0, no cards), per recommended level: upgrades and cards add
 // points, so the field rises with the level. *tune* (drift plan phase 7)
-const PACE = [1, 1.08, 1.16, 1.24]
+const PACE = [1.05, 1.12, 1.19, 1.26]
 // The first rallies teach the game (D44): a weaker field there.
 const EASE = { 1: 0.9, 2: 0.94, 3: 0.95, 4: 0.97 }
 // Field of 9 (D157): each driver's share of the leader's score. The rival is the third best, so

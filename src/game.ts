@@ -362,12 +362,8 @@ export class Game {
     this.fx.setWeather(run.conditions.weather)
     const s = this.session
     this.car.onLand = (vy) => vy > 4 && s.hit(Math.min(0.6, (vy - 4) / 8))
-    // A hit or a trip back onto the road loses the chain (D146); the Wolf GTi shrugs off taps (D159).
-    const lose = (speed = Infinity) => {
-      if (speed * 3.6 < (s.o.fx.wallTap ?? 0)) return
-      if (s.score.points > 0) this.hud.potLost()
-      s.score.drop()
-    }
+    // A hit or a trip back onto the road loses the chain (D146), knocks do not.
+    const lose = (speed = Infinity) => s.score.hit(speed) && this.hud.potLost()
     this.car.onReset = lose
     this.hud.show(s, this.def.gauge)
     if (run.track.no === 1 && !this.profile.tips.includes('controls')) {

@@ -70,12 +70,13 @@ if (mode === 'races') {
   const [carId, skill = 'good', level = '0'] = args
   const lv = Number(level), up = { angle: lv, engine: lv, diff: lv, suspension: lv, body: lv, unique: 0 }
   for (const def of cars.filter((c) => !carId || c.id === carId)) {
-    console.log(`\n${def.name}, skill ${skill}, upgrade level ${lv}, no cards: score / leader's, body damage at the finish`)
+    console.log(`\n${def.name}, skill ${skill}, upgrade level ${lv}, no cards: score / the leader's, body damage at the finish`)
     for (const tr of tracks) {
       const run = new Run(data, tr, def, { ...newCar(), up }, 0, 1)
       const r = drive(run.road, country(tr), def, undefined, skill, run.fx(), 'dry')
       const field = run.fieldScores().map((f) => f[f.length - 1]), place = 1 + field.filter((f) => f > r.score).length
-      console.log(`${String(tr.no).padStart(2)} ${tr.name.padEnd(22)} ${r.wrecked ? 'WRECKED'.padEnd(8) : pct(r.score / Math.max(...field)).padEnd(8)} P${place}  ${Math.round(r.score)} pts  body ${r.damage.body.toFixed(0)}%  engine ${r.damage.engine.toFixed(0)}%  susp ${r.damage.susp.toFixed(0)}%  resets ${r.resets}  ${(r.time / 60).toFixed(1)} min${r.punctured ? ' punctured' : ''}`)
+      const ref = (run.road.scores ?? []).reduce((a, b) => a + b, 0)
+      console.log(`${String(tr.no).padStart(2)} ${tr.name.padEnd(22)} ${r.wrecked ? 'WRECKED'.padEnd(8) : pct(r.score / Math.max(...field)).padEnd(8)} P${place}  ${Math.round(r.score)} pts (${pct(r.score / ref)} of the reference)  body ${r.damage.body.toFixed(0)}%  engine ${r.damage.engine.toFixed(0)}%  susp ${r.damage.susp.toFixed(0)}%  resets ${r.resets}  ${(r.time / 60).toFixed(1)} min${r.punctured ? ' punctured' : ''}`)
     }
   }
 }

@@ -13,6 +13,8 @@ const CHAIN = { rate: 0.1, min: 1, max: 5, time: 3, straight: 1 / 250 }
 // Where the scoring traits and cards (D158) pay more: a big angle, speed, a long drift, a fast drift
 // for VTEC kick, a flick straight into the other side; walls, hairpins and crowds nearby.
 const BIG_ANGLE = 35, FAST = 90 / 3.6, VTEC = 110 / 3.6, LONG = 3, FLICK = 0.5, CROWD = 20 // degrees, m/s, s, s, m
+// A knock closing slower than this (km/h) keeps the chain; the Wolf GTi's trait raises it (D159).
+const KNOCK = 20
 
 export class Score {
   points = 0 // the chain, not yet banked
@@ -89,6 +91,15 @@ export class Score {
     }
     this.time += dt
     this.bar = this.barTime
+  }
+
+  // A hit closing at `speed` m/s (Infinity: a trip back onto the road): the chain goes unless it was
+  // a knock. True when there was a chain to lose.
+  hit(speed: number) {
+    if (speed * 3.6 < Math.max(KNOCK, this.fx.wallTap ?? 0)) return false
+    const lost = this.points > 0
+    this.drop()
+    return lost
   }
 
   bank() {

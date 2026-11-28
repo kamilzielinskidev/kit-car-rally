@@ -67,11 +67,13 @@ const DRIFT = {
   enter: 40 / 3.6, // m/s: a drift starts above this…
   hold: 30 / 3.6, // … and ends below this
   angle: 10 * RAD, // least slip angle of a drift
+  exit: 8 * RAD, // the assist's target at full steering out of the corner, under `angle` so the drift ends
   kp: 6, // assist force per rad of angle error, × weight × the car's assist
   kd: 1.5, // … less this per rad/s the angle is already moving
   cap: 0.5, // assist force at most, × weight × the car's assist
   spin: 60 * RAD, // past this slip angle the spin guard acts…
   spinTime: 0.15, // … easing the yaw over this many s
+  swing: 90 * RAD, // rad/s the body may turn against the direction of travel while drifting
 }
 
 const clamp = THREE.MathUtils.clamp
@@ -109,8 +111,8 @@ function physics(s: CarSpec, fx: Fx) {
     band: (0.8 + f('highRevBand')) * REDLINE,
     // The car's drift numbers with the cards' and upgrades' (D158, D160).
     drift: {
-      target: (s.drift.target + f('driftAngle')) * RAD, // slip angle the assist aims for, plus:
-      steer: s.drift.steer * RAD, // × steering into the corner (−1 to 1)
+      target: s.drift.target * RAD, // slip angle the assist aims for, plus:
+      steer: (s.drift.steer + f('driftAngle')) * RAD, // × steering into the corner (0 to 1): the angle kit widens this
       gas: s.drift.gas * RAD, // × gas, faded out when steering out of the corner
       assist: s.drift.assist * Math.max(0.1, 1 + f('driftAssist')),
       giveBack: Math.min(0.9, s.drift.giveBack + f('driftKeep')),
@@ -415,12 +417,13 @@ export class Car {
     this.vel.y += ((c * fx + s * fy) / p.mass) * dt
     this.yawRate += ((p.a * front - p.b * (fyR + assist)) / p.inertia) * dt
     // Spin guard (D152): past `spin` of slip, while it still grows, the yaw eases towards the turn of
-    // the direction of travel.
-    if (Math.abs(this.slip) > DRIFT.spin && this.slipRate > 0) {
-      let turn = travel - Math.atan2(this.vel.x, this.vel.y) // positive turns right, as the yaw
-      turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI
-      this.yawRate += (turn / dt - this.yawRate) * (1 - Math.exp(-dt / DRIFT.spinTime))
-    }
+    // the direction of travel; while drifting, the body swings round no faster than `swing` against it,
+    // so a flick from one side to the other stays a swing, not a pendulum.
+    let turn = travel - Math.atan2(this.vel.x, this.vel.y) // positive turns right, as the yaw
+    turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI
+    const path = turn / dt, rel = this.yawRate - path, ease = 1 - Math.exp(-dt / DRIFT.spinTime)
+    if (Math.abs(this.slip) > DRIFT.spin && this.slipRate > 0) this.yawRate -= rel * ease
+    else if (this.drifting && Math.abs(rel) > DRIFT.swing) this.yawRate -= Math.sign(rel) * (Math.abs(rel) - DRIFT.swing) * ease
 
     // Slip angles mean little at walking pace: blend towards rolling without sliding
     // (rear axle has no sideways speed, front wheels roll where they point).
@@ -495,14 +498,16 @@ export class Car {
 
   // Drift assist (D152, D153): the turning a sideways force at the rear axle would give, signed to swing
   // the tail out further while the slip angle is under its target and to pull it back when over; damped,
-  // capped. Steering into the corner and the gas raise the target; steering out lowers it to
-  // `target − steer`.
+  // capped. Steering into the corner and the gas raise the target; steering out lowers it towards
+  // DRIFT.exit.
   private driftAssist(throttle: number) {
     const d = this.p.drift
     // Which way the tail is out; right after an entry, the way the steering asks for.
     const side = Math.abs(this.slip) > DRIFT.angle ? Math.sign(this.slip) : -Math.sign(this.steer)
     const into = clamp(-side * this.steer, -1, 1)
-    const target = d.target + d.steer * into + d.gas * throttle * Math.min(1, 1 + into)
+    // Into the corner: up to `steer` more; out of it: down to DRIFT.exit, whatever the angle kit adds.
+    const base = d.target + d.gas * throttle * Math.min(1, 1 + into)
+    const target = into >= 0 ? base + d.steer * into : base + (DRIFT.exit - base) * -into
     const cap = DRIFT.cap * d.assist
     const f = clamp(DRIFT.kp * d.assist * (target - Math.abs(this.slip)) - DRIFT.kd * this.slipRate, -cap, cap)
     return side * f * this.p.mass * G

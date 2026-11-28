@@ -118,10 +118,10 @@ export function race(track: Track, car: Car, pilot: Autopilot, score: Score, spl
     sectors.push(score.banked - last)
     last = score.banked
   }
-  car.onDamage = (add, _x, _z, speed) => (add.body > 0.6 || (add.body > 0 && speed > 4)) && speed * 3.6 >= (score.fx.wallTap ?? 0) && score.drop()
+  car.onDamage = (add, _x, _z, speed) => (add.body > 0.6 || (add.body > 0 && speed > 4)) && score.hit(speed)
   car.onReset = () => {
     resets++
-    score.drop()
+    score.hit(Infinity)
   }
   while (t < limit && !car.wrecked && car.s < end) {
     car.step(DT, pilot.input(DT))

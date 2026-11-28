@@ -56,9 +56,9 @@
   "tier.1": "Heroic I",
   "tier.2": "Heroic II",
   "tier.3": "Heroic III",
-  "tier.1.desc": "Night races. Field 3% faster. Money ×1.5",
-  "tier.2.desc": "Field 6% faster. Money ×2",
-  "tier.3.desc": "+ Hungover co-driver: pace notes one corner late. Field 9% faster. Money ×3",
+  "tier.1.desc": "Night races. Field scores +5%. Money ×1.5",
+  "tier.2.desc": "Field scores +10%. Money ×2",
+  "tier.3.desc": "+ Hungover co-driver: pace notes one corner late. Field scores +15%. Money ×3",
 
   "country.italy": "Italy",
   "country.poland": "Poland",
@@ -163,7 +163,7 @@
   "touch.hand": "HAND",
   "rotate": "Turn your phone sideways",
 
-  "tip.controls": "Long road ahead, take it easy. Brake before the corners, not in them.",
+  "tip.controls": "Steer into a corner and tap the handbrake to drift. Gas holds the angle, steering out ends it. Chain drifts for a bigger multiplier; a hit loses the chain.",
 
   "loading": "Loading…",
   "tracks.minutes": "about {n} min",
@@ -172,7 +172,7 @@
   "hud.forgiven": "Saved! Back on the road",
   "hud.points": "{n} pts",
   "cards.title": "Pick a card",
-  "cards.ahead": "Faster than the leader! Rarer cards",
+  "cards.ahead": "Ahead of the leader! Rarer cards",
   "cards.better": "Strong split! Rarer cards",
   "cards.reroll": "Reroll ({n} left) · R",
   "card.new": "New",

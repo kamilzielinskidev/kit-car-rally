@@ -56,9 +56,9 @@
   "tier.1": "Heroiczny I",
   "tier.2": "Heroiczny II",
   "tier.3": "Heroiczny III",
-  "tier.1.desc": "Nocne rajdy. Rywale 3% szybsi. Pieniądze ×1,5",
-  "tier.2.desc": "Rywale 6% szybsi. Pieniądze ×2",
-  "tier.3.desc": "+ Skacowany pilot: opisy o zakręt za późno. Rywale 9% szybsi. Pieniądze ×3",
+  "tier.1.desc": "Nocne rajdy. Rywale +5% punktów. Pieniądze ×1,5",
+  "tier.2.desc": "Rywale +10% punktów. Pieniądze ×2",
+  "tier.3.desc": "+ Skacowany pilot: opisy o zakręt za późno. Rywale +15% punktów. Pieniądze ×3",
 
   "country.italy": "Włochy",
   "country.poland": "Polska",
@@ -163,7 +163,7 @@
   "touch.hand": "RĘCZNY",
   "rotate": "Obróć telefon poziomo",
 
-  "tip.controls": "Długa droga przed nami, spokojnie. Hamuj przed zakrętem, nie w nim.",
+  "tip.controls": "Skręć w zakręt i szarpnij ręczny, żeby wejść w drift. Gaz trzyma kąt, kontra kończy drift. Łącz drifty w serię dla większego mnożnika; uderzenie kasuje serię.",
 
   "loading": "Wczytywanie…",
   "tracks.minutes": "ok. {n} min",
@@ -172,7 +172,7 @@
   "hud.forgiven": "Uratowani! Z powrotem na drodze",
   "hud.points": "{n} pkt",
   "cards.title": "Wybierz kartę",
-  "cards.ahead": "Szybciej niż lider! Rzadsze karty",
+  "cards.ahead": "Przed liderem! Rzadsze karty",
   "cards.better": "Mocny międzyczas! Rzadsze karty",
   "cards.reroll": "Losuj ponownie (zostało {n}) · R",
   "card.new": "Nowa",

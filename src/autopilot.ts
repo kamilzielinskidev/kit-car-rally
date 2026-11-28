@@ -2,29 +2,38 @@ import type { Car } from './car'
 import type { Input } from './input'
 import type { Track } from './track'
 import { STEP } from './stage/road'
+import type { Score } from './score'
 
-// Autopilot (D97): drives a stage with the real car physics, for balance measurements (step 9) and
-// for checking that every stage can be driven. Pure pursuit on the centre line for steering; a speed
-// plan from the road's curvature and grip (corner limit, then braking distance) for the pedals.
-// Skill: margin = share of the grip limit it dares to use, noise = steering wobble, brake = share of
-// full braking it plans with.
+// Drift autopilot (D97, D157): drives a road with the real car physics, for the field's reference
+// score (npm run roads), balance runs (npm run autopilot) and browser checks (?autopilot=good).
+// Steering: pure pursuit on the direction of travel, so it holds a line in a drift too. Pedals: a
+// speed plan from the road's curvature and grip, lower than a grip driver's because a drift corners
+// less hard (corner limit, then braking distance). Into a corner it flicks the steering and taps the
+// handbrake (D152). Skill: margin = share of the grip limit it dares to use, brake = share of full
+// braking it plans with, noise = steering wobble.
 
 export type Skill = { margin: number; brake: number; noise: number }
 export const SKILLS: Record<string, Skill> = {
-  ace: { margin: 0.97, brake: 0.85, noise: 0 },
-  good: { margin: 0.9, brake: 0.75, noise: 0.04 },
-  casual: { margin: 0.8, brake: 0.65, noise: 0.08 },
+  ace: { margin: 0.95, brake: 0.85, noise: 0 },
+  good: { margin: 0.85, brake: 0.75, noise: 0.04 },
+  casual: { margin: 0.75, brake: 0.65, noise: 0.08 },
 }
 
 const G = 9.81
+const DRIFTING = 0.75 // a drift corners at this share of the grip limit
+const TAP = 0.15, COOL = 1.2 // s of handbrake per entry, s before the next one
+const CORNER = 1 / 150 // curvature ahead (1/m) worth a drift entry
 
 export class Autopilot {
   private plan: Float32Array
+  private k: Float32Array // curvature per sample, smoothed
   private stuck = 0
   private reverse = 0
   private back = 0 // steering while backing out: opposite of the way the nose must swing
   private wobble = 0
   private seed = 1
+  private tap = 0
+  private cool = 0
 
   constructor(
     private track: Track,
@@ -40,17 +49,17 @@ export class Autopilot {
       d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI
       k[i] = Math.abs(d) / (2 * STEP)
     }
-    const ks = k.map((_, i) => Math.max(...Array.from({ length: 7 }, (_, j) => k[Math.min(n - 1, Math.max(0, i + j - 3))])))
+    this.k = k.map((_, i) => Math.max(...Array.from({ length: 7 }, (_, j) => k[Math.min(n - 1, Math.max(0, i + j - 3))])))
     this.plan = new Float32Array(n)
     for (let i = 0; i < n; i++) {
-      const mu = track.surface(i, 0).mu * grip * skill.margin
-      this.plan[i] = Math.min(60, Math.sqrt((mu * G) / Math.max(ks[i], 1e-4)))
+      const mu = track.surface(i, 0).mu * grip * skill.margin * DRIFTING
+      this.plan[i] = Math.min(32, Math.sqrt((mu * G) / Math.max(this.k[i], 1e-4)))
     }
     // Crests (D140): over one that leads into a corner within 60 m, stay near the take-off speed so
     // the car does not fly past the turn-in.
     for (let i = 1; i < n - 1; i++) {
       const b = -track.bend(i)
-      if (b > 0.01 && ks.slice(i, i + 30).some((v) => v > 1 / 150)) this.plan[i] = Math.min(this.plan[i], Math.sqrt(G / b) * 1.15)
+      if (b > 0.01 && this.k.slice(i, i + 30).some((v) => v > CORNER)) this.plan[i] = Math.min(this.plan[i], Math.sqrt(G / b) * 1.15)
     }
     for (let i = n - 2; i >= 0; i--) {
       const mu = track.surface(i, 0).mu * grip * skill.brake
@@ -70,21 +79,23 @@ export class Autopilot {
       this.reverse -= dt
       return { steer: this.back, throttle: 0, brake: 1, handbrake: false }
     }
-    const look = Math.min(22, Math.max(6, 4 + 0.5 * v))
-    const ti = Math.min(n - 1, car.idx + Math.round(look / STEP))
-    const p = t.pts[ti]
-    const dx = p.x - car.pos.x, dz = p.z - car.pos.z
-    const s = Math.sin(car.heading), c = Math.cos(car.heading)
-    const fwd = dx * s + dz * c, right = -dx * c + dz * s
-    const alpha = Math.atan2(right, Math.max(fwd, 0.1))
-    const delta = Math.atan((2.45 * 2 * Math.sin(alpha)) / look)
+    const p = t.pts[Math.min(n - 1, car.idx + 7)]
+    let err = Math.atan2(p.x - car.pos.x, p.z - car.pos.z) - Math.atan2(car.vel.x, car.vel.y)
+    err -= Math.round(err / (2 * Math.PI)) * 2 * Math.PI
     this.wobble += (this.rand() * this.skill.noise * 2 - this.wobble) * Math.min(1, dt * 3)
-    const steer = Math.max(-1, Math.min(1, (delta * (1 + Math.abs(v) / 18)) / 0.6 + this.wobble))
+    let steer = Math.max(-1, Math.min(1, -err * 4 + this.wobble))
     const want = this.plan[Math.min(n - 1, car.idx + 2)]
-    let throttle = v < want - 0.5 ? 1 : v < want ? 0.4 : 0
-    const brake = v > want + 1.5 ? Math.min(1, (v - want) / 4) : 0
-    if (brake) throttle = 0
-    if (Math.abs(car.slip) > 0.1) throttle = Math.min(throttle, 0.3) // ease off in a slide, as a driver would
+    const throttle = v < want ? 1 : 0
+    const brake = v > want + 3 ? 1 : 0
+    // Drift entry: a corner coming up and no drift yet.
+    this.tap -= dt
+    this.cool -= dt
+    const ahead = Math.max(...Array.from({ length: 15 }, (_, j) => this.k[Math.min(n - 1, car.idx + 5 + j)]))
+    if (this.tap <= 0 && this.cool <= 0 && !car.drifting && ahead > CORNER && Math.abs(steer) > 0.15 && v > 12) {
+      this.tap = TAP
+      this.cool = COOL
+    }
+    if (this.tap > 0) steer = Math.sign(steer) * Math.max(0.6, Math.abs(steer)) // flick into the corner
     // Stuck against something: back off for a moment.
     this.stuck = v < 1 && throttle ? this.stuck + dt : 0
     if (this.stuck > 1.5) {
@@ -92,6 +103,37 @@ export class Autopilot {
       this.reverse = 1.8
       this.back = -Math.sign(steer || 1)
     }
-    return { steer, throttle, brake, handbrake: false }
+    return { steer, throttle, brake, handbrake: this.tap > 0 }
   }
+}
+
+// One headless race for the toolbox (reference scores, balance runs): the pilot drives, the score
+// counts as in a race (a hit or a trip back onto the road loses the chain, splits and the finish bank
+// it), and `split(k)` runs at each split (card picks). Gives the banked score per sector.
+export function race(track: Track, car: Car, pilot: Autopilot, score: Score, splits: number[], split?: (k: number) => void, limit = 1500) {
+  const DT = 1 / 240, end = track.finishIdx * STEP, sectors: number[] = []
+  let t = 0, last = 0, resets = 0
+  const bank = () => {
+    score.bank()
+    sectors.push(score.banked - last)
+    last = score.banked
+  }
+  car.onDamage = (add, _x, _z, speed) => (add.body > 0.6 || (add.body > 0 && speed > 4)) && speed * 3.6 >= (score.fx.wallTap ?? 0) && score.drop()
+  car.onReset = () => {
+    resets++
+    score.drop()
+  }
+  while (t < limit && !car.wrecked && car.s < end) {
+    car.step(DT, pilot.input(DT))
+    score.step(car, DT)
+    t += DT
+    if (sectors.length < splits.length && car.s >= splits[sectors.length]) {
+      bank()
+      split?.(sectors.length - 1)
+    }
+  }
+  const done = car.s >= end
+  if (done) bank()
+  else score.drop()
+  return { sectors, score: score.banked, time: done ? t : Infinity, wrecked: car.wrecked, resets }
 }

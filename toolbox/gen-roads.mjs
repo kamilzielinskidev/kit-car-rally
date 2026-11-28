@@ -1,12 +1,39 @@
 // Long-road generator runner (D130): reads the roads of public/data/countries.json, writes
-// public/data/roads/<id>.json, prints each sector's checks, and draws the map sheet
-// toolbox/road-maps.html, plus the jump and drift test roads. Run: npm run roads [road id…]   (no ids: all 15 and both test roads)
+// public/data/roads/<id>.json with the field's reference score per sector (D157), prints each
+// sector's checks, and draws the map sheet toolbox/road-maps.html, plus the jump and drift test
+// roads. Run: npm run roads [road id…]   (no ids: all 15 and both test roads)
 import fs from 'node:fs'
 import { createServer } from 'vite'
+import * as THREE from 'three'
 
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
-const { generateRoad, jumpTest, driftTest } = await server.ssrLoadModule('/src/stage/generate.ts')
-const countries = JSON.parse(fs.readFileSync('public/data/countries.json', 'utf8'))
+const load = (m) => server.ssrLoadModule(m)
+const { generateRoad, jumpTest, driftTest } = await load('/src/stage/generate.ts')
+const { Track } = await load('/src/track.ts')
+const { Car, carLook } = await load('/src/car.ts')
+const { Autopilot, SKILLS, race } = await load('/src/autopilot.ts')
+const { Score } = await load('/src/score.ts')
+const { rng } = await load('/src/ps1.ts')
+const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'))
+const countries = read('public/data/countries.json'), rules = read('public/data/rules.json'), golf = read('public/data/cars.json')[0]
+const looks = { [golf.id]: carLook(read(`public/data/cars/${golf.id}.json`), new THREE.Texture()) }
+
+// The field's reference score (D157): the drift autopilot, skill good, in a Golf at upgrade level 0
+// with no trait or cards, dry, scored as in a race. A sector it did not finish gets the mean of the others.
+function reference(road, country) {
+  const track = new Track(road, country, {})
+  const car = new Car(track, golf, looks)
+  car.setSpec(golf, {})
+  car.dmgRules = rules.damage
+  car.rand = rng(1)
+  car.idx = track.startIdx
+  car.reset()
+  const r = race(track, car, new Autopilot(track, car, SKILLS.good, 0.8 + 0.1 * golf.grip), new Score(track), road.splits ?? [])
+  track.dispose()
+  const n = (road.splits?.length ?? 0) + 1, mean = r.sectors.reduce((a, b) => a + b, 0) / Math.max(1, r.sectors.length)
+  road.scores = Array.from({ length: n }, (_, k) => Math.round(r.sectors[k] ?? mean))
+  return `reference ${road.scores.reduce((a, b) => a + b, 0)} pts in ${Number.isFinite(r.time) ? `${(r.time / 60).toFixed(1)} min` : r.wrecked ? 'WRECKED' : 'TIME OUT'}, ${r.resets} resets`
+}
 const only = process.argv.slice(2)
 let failed = 0
 fs.mkdirSync('public/data/roads', { recursive: true })
@@ -15,14 +42,22 @@ for (const c of countries)
     if (only.length && !only.includes(def.id)) continue
     const t0 = Date.now(), { road, reports } = generateRoad(c, def)
     const bad = reports.find((r) => r.result !== 'pass')
-    console.log(`${def.id}: ${road ? `${(road.length / 1000).toFixed(1)} km, ref ${(road.ref / 60).toFixed(1)} min, ${road.splits.length} splits, ${road.notes.length} notes` : `FAILED at sector ${reports.length}: ${bad?.result}`} (${((Date.now() - t0) / 1000).toFixed(0)} s)`)
-    if (!road) { failed++; continue }
+    if (!road) {
+      console.log(`${def.id}: FAILED at sector ${reports.length}: ${bad?.result} (${((Date.now() - t0) / 1000).toFixed(0)} s)`)
+      failed++
+      continue
+    }
+    const ref = reference(road, c)
+    console.log(`${def.id}: ${(road.length / 1000).toFixed(1)} km, ref ${(road.ref / 60).toFixed(1)} min, ${road.splits.length} splits, ${road.notes.length} notes, ${ref} (${((Date.now() - t0) / 1000).toFixed(0)} s)`)
     fs.writeFileSync(`public/data/roads/${def.id}.json`, JSON.stringify(road))
   }
-// The jump test road (D141), Poland's gravel: ?race=jump-test in the game.
-if (!only.length || only.includes('jump-test')) fs.writeFileSync('public/data/roads/jump-test.json', JSON.stringify(jumpTest(countries.find((c) => c.id === 'poland'))))
-// The drift test road (D149), Italy's tarmac: ?race=drift-test in the game.
-if (!only.length || only.includes('drift-test')) fs.writeFileSync('public/data/roads/drift-test.json', JSON.stringify(driftTest(countries.find((c) => c.id === 'italy'))))
+// The test roads: jump (D141, Poland's gravel, ?race=jump-test) and drift (D149, Italy's tarmac, ?race=drift-test).
+for (const [id, make, country] of [['jump-test', jumpTest, 'poland'], ['drift-test', driftTest, 'italy']]) {
+  if (only.length && !only.includes(id)) continue
+  const c = countries.find((x) => x.id === country), road = make(c)
+  console.log(`${id}: ${reference(road, c)}`)
+  fs.writeFileSync(`public/data/roads/${id}.json`, JSON.stringify(road))
+}
 await server.close()
 writeMaps()
 if (failed) {

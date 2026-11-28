@@ -3,10 +3,11 @@ import type { Card, CarDef, Data, Fx, TrackDef, Weather } from './data'
 import type { CarSave } from './profile'
 import type { Split } from './session'
 
-// One run = one attempt at one track (D120): a single long road with the field timed at every
-// split, a money pot that grows while driving clean and is banked at the splits (D137), position money
-// at the finish, cards picked at the splits (D122) and the race end. No DOM and no meshes, so the autopilot can drive whole races headless. Randomness comes
-// only from the run seed (D16): same seed, same weather, events, field noise and card offers.
+// One run = one attempt at one track (D120): a single road with the field scored at every split, the
+// drift score paid out as money at the splits and the finish (D157), position money at the finish,
+// cards picked at the splits (D122) and the race end. No DOM and no meshes, so the autopilot can
+// drive whole races headless. Randomness comes only from the run seed (D16): same seed, same weather,
+// events, field noise and card offers.
 
 export type Zone = 'body' | 'engine' | 'susp' | 'tyres'
 export const ZONES: Zone[] = ['body', 'engine', 'susp', 'tyres']
@@ -19,6 +20,7 @@ export type Conditions = { weather: Weather; tod: TimeOfDay; events: StageEvent[
 
 export type StageResult = {
   time: number // s
+  score: number // banked drift score (D157)
   top: number // top speed, m/s
   drift: number // sliding angle × time, deg·s
   smoke: number // long drifts (Smoke show)
@@ -27,12 +29,13 @@ export type StageResult = {
   retired: boolean
 }
 export type MoneyLine = { label: string; amount: number }
-export type Standing = { name: string; nat: string; time: number; player?: boolean; rival?: boolean }
-// better: rarer cards next, for beating the leader there or the car's own trigger (D32).
-export type SplitReport = { k: number; time: number; position: number; ahead: boolean; better: boolean; money: MoneyLine[]; patch: number }
+export type Standing = { name: string; nat: string; score: number; player?: boolean; rival?: boolean }
+// better: rarer cards next, for leading the field's score there (D157).
+export type SplitReport = { k: number; score: number; position: number; ahead: boolean; better: boolean; money: MoneyLine[]; patch: number }
 export type RunEnd = {
   time: number
-  leader: number
+  score: number
+  leader: number // the field's best score
   position: number // 0 when failed
   podium: boolean
   rival: boolean
@@ -49,10 +52,8 @@ const hash = (...k: (string | number)[]) => k.join('|').split('').reduce((h, c) 
 const EVENTS: [EventKind, number][] = [['hazard', 0.35], ['tree', 0.2], ['fogbank', 0.15], ['shower', 0.15], ['lostpage', 0.15]]
 
 export class Run {
-  money = 0 // earned this race (banked)
-  pot = 0 // on the road, not yet banked; a hit loses it (D137)
-  clean = 0 // s since the last hit
-  private rate = 1 // pot money multiplier from track, tier, cards and perks
+  money = 0 // earned this race (paid at the splits)
+  private rate = 1 // money multiplier from track, tier, cards and perks
   cards: Record<string, number> = {} // card id → level
   splits: SplitReport[] = []
   rerolls: number
@@ -65,6 +66,8 @@ export class Run {
   readonly pull: number // side a damaged suspension pulls to
   private lastDamage: Damage = { body: 0, engine: 0, susp: 0, tyres: 0 }
   private lastSmoke = 0
+  private lastScore = 0 // banked score at the last split
+  private field?: number[][]
 
   constructor(
     readonly data: Data,
@@ -126,15 +129,17 @@ export class Run {
     return this.data.cards.find((c) => c.id === id)!
   }
 
-  // Field leader's time for the road (design.md §5): its reference at the track's recommended level,
-  // faster per heroic tier, slower in bad weather.
-  leaderTime(): number {
-    return this.road.ref * this.track.pace * this.rules.heroic[this.heroic].pace * this.rules.weather.field[this.conditions.weather]
-  }
-
-  fieldTimes(): number[] {
-    const lead = this.leaderTime(), n = this.rules.fieldNoise
-    return this.track.field.map((d, k) => lead * d.skill * (1 + n * (2 * rng(hash(this.seed, 'field', k))() - 1)))
+  // The field's score at each split and the finish (D157): the road's reference score per sector
+  // (the drift autopilot's) × the track's leader factor × each driver's share, higher per heroic tier,
+  // lower in bad weather, with noise per sector from the run seed.
+  fieldScores(): number[][] {
+    if (this.field) return this.field
+    const lead = (this.track.pace * this.rules.heroic[this.heroic].score) / this.rules.weather.field[this.conditions.weather], n = this.rules.fieldNoise
+    return (this.field = this.track.field.map((d, k) => {
+      const r = rng(hash(this.seed, 'field', k))
+      let sum = 0
+      return (this.road.scores ?? []).map((v) => (sum += v * lead * d.skill * (1 + n * (2 * r() - 1))))
+    }))
   }
 
   // Everything that changes the car: trait, upgrades, unique line, cards at their level and the shop
@@ -161,41 +166,25 @@ export class Run {
     return out
   }
 
-  // The pot (D137): money per km driven, ×1 more for every `step` s without a hit, up to `max`.
-  get potMult() {
-    return Math.min(this.rules.pot.max, 1 + Math.floor(this.clean / this.rules.pot.step))
-  }
-
-  drive(metres: number, dt: number) {
-    this.clean += dt
-    if (metres > 0) this.pot += (metres / 1000) * this.rules.pot.perKm * this.potMult * this.rate
-  }
-
-  // A dent or a trip back onto the road: the pot is gone and the multiplier starts again.
-  hit() {
-    this.pot = 0
-    this.clean = 0
-  }
-
-  // Money from the road scales with the track, the tier, money cards and Sponsor deal, and
+  // Money from points scales with the track, the tier, money cards and Sponsor deal, and
   // Underdog while outside the top 3 at the last split.
   private refresh() {
     const fx = this.fx(), last = this.splits[this.splits.length - 1]
     this.rate = this.mult * (1 + (fx.money ?? 0) + this.per('sponsor-deal') + (last && last.position > 3 ? fx.underdog ?? 0 : 0))
   }
 
-  // A split (D124, D137): position against the field there, the pot banked, style bonuses, and the
-  // patch-up the pit crew and spare parts give (% per zone, applied by the caller).
-  split(sp: Split, damage: Damage, smoke: number, vmax: number): SplitReport {
-    const { k, time, share } = sp, fx = this.fx(), field = this.fieldTimes().map((t) => t * share)
-    const position = 1 + field.filter((t) => t < time).length
+  // A split (D157): position against the field's score there, the sector's points paid out, style
+  // bonuses, and the patch-up the pit crew and spare parts give (% per zone, applied by the caller).
+  split(sp: Split, damage: Damage, smoke: number): SplitReport {
+    const { k, score } = sp, fx = this.fx(), field = this.fieldScores().map((f) => f[k])
+    const position = 1 + field.filter((f) => f > score).length
     const money: MoneyLine[] = []
     const add = (label: string, amount: number) => {
       amount = Math.round(amount)
       if (amount) money.push({ label, amount })
     }
-    add('money.pot', this.pot)
-    this.pot = 0
+    add('money.points', (score - this.lastScore) * this.rules.points * this.rate)
+    this.lastScore = score
     const clean = !Object.keys(damage).some((z) => damage[z as keyof Damage] > this.lastDamage[z as keyof Damage] + 0.5)
     if (clean) this.cleanSplits++
     if (fx.sponsorDecal && position <= 5) add('money.decal', fx.sponsorDecal * this.trackMult)
@@ -205,9 +194,8 @@ export class Run {
     const patch = this.per('pit-crew') + (fx.freeRepair ?? 0)
     this.lastDamage = { ...damage }
     for (const z of Object.keys(damage) as (keyof Damage)[]) this.lastDamage[z] = Math.max(0, damage[z] - patch)
-    const ahead = time < Math.min(...field), trig = this.car.trigger
-    const own = (trig === 'clean' && clean) || (trig === 'speed' && sp.top >= vmax * 0.9) || (trig === 'drift' && sp.drift >= 60 * sp.km) || (trig === 'thrift' && damage.body < 20)
-    const report = { k, time, position, ahead, better: ahead || own, money, patch }
+    const ahead = score > Math.max(...field)
+    const report = { k, score, position, ahead, better: ahead, money, patch }
     this.splits.push(report)
     this.refresh()
     return report
@@ -268,21 +256,22 @@ export class Run {
     this.done = true
   }
 
-  // Race end (design.md §5, §10): the finish pays by final position, plus the podium and rival
-  // bonuses and a personal best. A wreck or a retirement keeps the banked money (D123) and loses the
-  // pot. Everything goes to the car's wallet; unlocks and records go on the car save.
+  // Race end (design.md §5, §10, D157): the finish pays the last sector's points and the final
+  // position, plus the podium and rival bonuses and a best score. A wreck or a retirement keeps the
+  // split money (D123) and loses the last sector's points. Everything goes to the car's wallet; unlocks
+  // and records go on the car save.
   end(res: StageResult): RunEnd {
     const rules = this.rules, fx = this.fx(), mult = this.mult
     this.done = true
     if (res.wrecked) this.failed = 'wreck'
     if (res.retired) this.failed ??= 'retire'
-    const times = this.fieldTimes()
-    const standings: Standing[] = this.track.field.map((d, k) => ({ name: d.name, nat: d.nat, time: times[k], rival: k === this.track.rival }))
-    if (!this.failed) standings.push({ name: '', nat: '', time: res.time, player: true })
-    standings.sort((a, b) => a.time - b.time)
+    const totals = this.fieldScores().map((f) => f[f.length - 1] ?? 0)
+    const standings: Standing[] = this.track.field.map((d, k) => ({ name: d.name, nat: d.nat, score: totals[k], rival: k === this.track.rival }))
+    if (!this.failed) standings.push({ name: '', nat: '', score: res.score, player: true })
+    standings.sort((a, b) => b.score - a.score)
     const position = this.failed ? 0 : 1 + standings.findIndex((s) => s.player)
     const podium = position > 0 && position <= 3
-    const rival = !this.failed && res.time < times[this.track.rival]
+    const rival = !this.failed && res.score > totals[this.track.rival]
     const money: MoneyLine[] = []
     const add = (label: string, amount: number) => {
       amount = Math.round(amount)
@@ -291,14 +280,15 @@ export class Run {
     const s = this.save
     let pb: RunEnd['pb']
     if (!this.failed) {
+      add('money.points', (res.score - this.lastScore) * rules.points * this.rate)
       add('money.finish', rules.positionMoney[position - 1] * rules.finishMoney * mult * (1 + (fx.money ?? 0) + this.per('sponsor-deal')))
       if (podium) add('money.podium', rules.podiumBonus[position - 1] * mult)
       if (rival) add('money.rival', rules.rivalBonus * mult)
       const old = s.pb[this.track.id]
-      if (old === undefined || res.time < old) {
+      if (old === undefined || res.score > old) {
         if (old !== undefined) add('money.pb', rules.pbBonus * this.trackMult)
         pb = { old }
-        s.pb[this.track.id] = res.time
+        s.pb[this.track.id] = Math.round(res.score)
       }
     }
     const earned = this.money + money.reduce((a, m) => a + m.amount, 0)
@@ -313,6 +303,6 @@ export class Run {
       else t.heroic = Math.max(t.heroic, this.heroic)
     }
     if (position && (!t.best || position < t.best)) t.best = position
-    return { time: res.time, leader: Math.min(...times), position, podium, rival, standings, money, earned, banked, failed: this.failed, unlocked, pb }
+    return { time: res.time, score: res.score, leader: Math.max(...totals), position, podium, rival, standings, money, earned, banked, failed: this.failed, unlocked, pb }
   }
 }

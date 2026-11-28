@@ -3,13 +3,13 @@ import { rng, shared } from './ps1'
 import { FOG, type LookMaps } from './look'
 import { type Obstacle, Track } from './track'
 import { type Country, type Note, STEP, type Stage } from './stage/road'
-import { pace } from './stage/generate'
 import type { Car } from './car'
 import { type Input, readInput } from './input'
 import type { Data, Fx, Weather } from './data'
 import type { Conditions, Damage, StageResult } from './run'
 import type { World } from './world'
 import { hazardMesh } from './models'
+import { Score } from './score'
 
 // One race being driven (design.md §5, §11, D120): countdown, clock, splits against the field, the
 // card moment at each split (D121), pace notes, road events and hazards, damage, finish or failure.
@@ -18,11 +18,6 @@ import { hazardMesh } from './models'
 const DT = 1 / 240 // fixed physics step; tyre forces at low speed need small steps
 const COUNT = 3 // s of countdown
 const SLOW = { time: 1, scale: 0.25 } // the card moment: 1 s easing into and out of quarter speed (D121)
-// Drift score (D146, D149), while the car drifts (car.ts, D152): points per second = slip angle in degrees ×
-// speed in m/s × `rate`; a drift of `min` s or more adds 1 to the multiplier, up to `max`; the chain
-// bar runs `time` s after a drift and waits on straights (road bending less than `straight` rad/m).
-// When it empties, points × multiplier are banked. All *tune*.
-const CHAIN = { rate: 0.1, min: 1, max: 5, time: 3, straight: 1 / 250 }
 const HAZARD: Record<string, { model: string; r: number; harm: number; speed: number }> = {
   poland: { model: 'boar', r: 0.6, harm: 0.8, speed: 3 },
   sweden: { model: 'moose', r: 1.1, harm: 1.6, speed: 1.6 },
@@ -38,17 +33,15 @@ export type SessionOpts = {
   fx: Fx // the run's, refreshed after every card (setFx)
   damage: Damage
   conditions: Conditions
-  field: { name: string; time: number }[] // the field's race times, s
+  field: { name: string; scores: number[] }[] // the field's score at each split and the finish (D157)
   rival: number // the rival's index in the field
   weatherGrip: (w: Weather) => { tarmac: number; loose: number }
   forgive: () => boolean // a wreck the car survives (Second wind, Insurance)
   seed: number // run seed: punctures repeat with the run (D16)
-  score?: boolean // drift score and chain bar (drift test road)
 }
 
-// share: the split's share of the leader's race time, for the field's split times.
-// top, drift, km: the sector that ended here (the cars' card triggers, D32).
-export type Split = { k: number; time: number; share: number; field: number[]; top: number; drift: number; km: number }
+// score: banked so far, with the chain banked at the split (D157); field: the field's scores there.
+export type Split = { k: number; time: number; score: number; field: number[] }
 export type Calls = { notes: Note[]; lost: boolean }
 type RoadEvent = Conditions['events'][number] & { s: number; done: boolean }
 
@@ -74,12 +67,9 @@ export class Session {
   private drift = 0
   private slide = 0 // current slide, s
   private smoke = 0
-  private sector = { top: 0, drift: 0 }
-  readonly chain = { points: 0, mult: 1, bar: 0, banked: 0, time: 0 } // bar: s left; time: s into the current drift
-  private straight?: Uint8Array // per road sample: 1 where the chain bar waits
+  readonly score: Score
   private notes: Note[]
   private checkpoints: number[] // s, m
-  private pace: ReturnType<typeof pace>
   private events: RoadEvent[]
   private hazard?: { mesh: THREE.Object3D; frames: THREE.Object3D[]; lat: number; dir: number; s: number; on: boolean; done: boolean; kind: (typeof HAZARD)[string] }
   private logs: THREE.Object3D[] = []
@@ -90,7 +80,6 @@ export class Session {
   private camDir = new THREE.Vector3()
   private camPos = new THREE.Vector3()
   private shake = 0
-  readonly vmax: number
 
   constructor(
     private world: World,
@@ -107,8 +96,6 @@ export class Session {
     car.rand = rng(o.seed)
     car.reset()
     car.punctured = car.wrecked = false
-    this.pace = pace(o.stage, o.country)
-    this.vmax = this.pace.vmax
     const a = this.track.startIdx * STEP, b = this.track.finishIdx * STEP
     this.checkpoints = o.stage.splits ?? []
     this.shares = this.checkpoints.map((s) => (s - a) / (b - a))
@@ -121,15 +108,7 @@ export class Session {
       if (ev.kind === 'tree') this.fallenTree(ev.s)
     }
     this.notes.sort((x, y) => x.s - y.s)
-    if (o.score) {
-      // Straight: the road turns less than CHAIN.straight per metre over the 20 m around the sample.
-      const f = this.track.fwd, n = f.length, k = 5
-      this.straight = new Uint8Array(n)
-      for (let i = 0; i < n; i++) {
-        const a = f[Math.max(0, i - k)], b = f[Math.min(n - 1, i + k)]
-        this.straight[i] = Math.acos(Math.min(1, a.x * b.x + a.z * b.z)) < CHAIN.straight * 2 * k * STEP ? 1 : 0
-      }
-    }
+    this.score = new Score(this.track)
     this.setFx(o.fx)
     this.camDir.set(Math.sin(car.heading), 0, Math.cos(car.heading))
     this.camPos.copy(car.pos).addScaledVector(this.camDir, -6.2).add(new THREE.Vector3(0, 2.4, 0))
@@ -139,6 +118,7 @@ export class Session {
   // After a card: the run's new fx (the car gets them from the game).
   setFx(fx: Fx) {
     this.o.fx = fx
+    this.score.fx = fx
     shared.uHeadRange.value = 55 * (1 + (fx.lights ?? 0))
   }
 
@@ -246,15 +226,11 @@ export class Session {
       car.step(DT, this.state === 'run' ? inp : held)
       if (this.state !== 'run') continue
       this.top = Math.max(this.top, car.speed)
-      this.sector.top = Math.max(this.sector.top, car.speed)
       const slipDeg = (Math.abs(car.slip) * 180) / Math.PI
-      if (slipDeg > 10 && car.speed > 8 && !car.air) {
-        this.drift += slipDeg * DT
-        this.sector.drift += slipDeg * DT
-      }
+      if (slipDeg > 10 && car.speed > 8 && !car.air) this.drift += slipDeg * DT
       this.slide = slipDeg > 15 && car.speed > 11 ? this.slide + DT : 0
       if (Math.abs(this.slide - 1.5) < DT / 2) this.smoke++
-      if (this.straight) this.scoreDrift()
+      this.score.step(car, DT)
       const k = this.splits.length
       if (k < this.checkpoints.length && car.s >= this.checkpoints[k] && !this.moment) this.split(k)
       for (const ev of this.events) if (!ev.done && car.s >= ev.s) this.trigger(ev)
@@ -310,42 +286,11 @@ export class Session {
     return this.smoke
   }
 
-  // Share of the chain bar left, for the HUD.
-  get chainShare() {
-    return this.chain.bar / CHAIN.time
-  }
-
-  private scoreDrift() {
-    const ch = this.chain, car = this.car
-    if (car.drifting) {
-      ch.points += ((Math.abs(car.slip) * 180) / Math.PI) * car.speed * CHAIN.rate * DT
-      ch.time += DT
-      if (ch.time >= CHAIN.min && ch.time - DT < CHAIN.min) ch.mult = Math.min(CHAIN.max, ch.mult + 1)
-      ch.bar = CHAIN.time
-      return
-    }
-    ch.time = 0
-    if (ch.bar <= 0) return
-    if (!this.straight![car.idx]) ch.bar -= DT
-    if (ch.bar <= 0) {
-      ch.banked += ch.points * ch.mult
-      this.dropChain()
-    }
-  }
-
-  // A wall hit or a trip back onto the road (game.ts): the unbanked points and the multiplier go.
-  dropChain() {
-    Object.assign(this.chain, { points: 0, mult: 1, bar: 0, time: 0 })
-  }
-
+  // A split banks the chain (D157).
   private split(k: number) {
-    const share = this.pace.t[Math.round(this.checkpoints[k] / STEP)] / this.pace.t[this.pace.finish]
-    const from = k ? this.checkpoints[k - 1] : this.track.startIdx * STEP
-    const s: Split = { k, time: this.clock, share, field: this.o.field.map((d) => share * d.time), ...this.sector, km: (this.checkpoints[k] - from) / 1000 }
-    this.sector = { top: 0, drift: 0 }
+    this.score.bank()
+    const s: Split = { k, time: this.clock, score: this.score.banked, field: this.o.field.map((d) => d.scores[k]) }
     this.splits.push(s)
-    // Grudge: extra speed while the rival is ahead on the split.
-    this.car.boost = s.time > s.field[this.o.rival] ? this.o.fx.grudge ?? 0 : 0
     this.onSplit?.(s)
     this.moment = { phase: 'in', t: 0, split: s }
   }
@@ -387,11 +332,14 @@ export class Session {
     if (this.state !== 'done') this.end(true, false)
   }
 
+  // The finish banks the chain too; a wreck or a retirement loses it (D123).
   private end(retired: boolean, wrecked: boolean) {
     this.state = 'done'
-    this.car.boost = 0
+    if (retired || wrecked) this.score.drop()
+    else this.score.bank()
     this.result = {
       time: retired || wrecked ? Infinity : this.clock,
+      score: this.score.banked,
       top: this.top,
       drift: this.drift,
       smoke: this.smoke,

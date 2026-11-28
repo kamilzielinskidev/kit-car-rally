@@ -17,4 +17,5 @@ export function t(key: string, vars: Record<string, string | number> = {}): stri
 
 
 export const money = (n: number) => `${n < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB')}`
+export const points = (n: number) => t('hud.points', { n: Math.round(n).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB') })
 export const clock = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}` : '—')

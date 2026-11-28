@@ -10,7 +10,7 @@ import { Hud } from './hud'
 import { Garage } from './garage'
 import { fitParts } from './parts'
 import { type World, phone } from './world'
-import { clock, lang, money, setLang, t } from './i18n'
+import { clock, lang, money, points, setLang, t } from './i18n'
 import { closeOverlay, confirmBox, esc, hasOverlay, hideScreen, html, on, openOverlay, screen } from './ui'
 import { damageIcon } from './icons'
 import { audio } from './audio'
@@ -109,7 +109,7 @@ export class Game {
 
   // Exit to the title mid-race = retire: the split money is kept (D123) and the profile saved.
   private exitRun() {
-    if (this.run && !this.run.done) this.settle({ time: Infinity, top: 0, drift: 0, smoke: 0, damage: { ...this.car.damage }, wrecked: false, retired: true })
+    if (this.run && !this.run.done) this.settle({ time: Infinity, score: this.session?.score.banked ?? 0, top: 0, drift: 0, smoke: 0, damage: { ...this.car.damage }, wrecked: false, retired: true })
     this.run = undefined
     this.title()
   }
@@ -153,7 +153,6 @@ export class Game {
           <span class="pitch">${t(`car.${c.id}.pitch`)}</span>
           <span class="stats">${(['power', 'grip', 'weight', 'toughness'] as const).map((s) => `<span>${t(`stat.${s}`)}</span>${bar(c[s])}`).join('')}</span>
           <span class="trait">${t(`car.${c.id}.trait`)}</span>
-          <span class="trait">${t(`car.${c.id}.trigger`)}</span>
         </button>`,
         )
         .join('')}</div>
@@ -245,7 +244,7 @@ export class Game {
       el.querySelector('#detail')!.innerHTML = html`<h3>${tr.no}. ${esc(tr.name)}</h3>
         <p>${t(`country.${tr.country}`)} · ${t(`surface.${this.data.countries.find((c) => c.id === tr.country)!.surface}`)} · ${t('tracks.minutes', { n: Math.round((road.sectors * (road.time[0] + road.time[1])) / 2 / 60 * 1.3) })} · ${t('tracks.splits', { n: road.sectors - 1 })}</p>
         <p class="${avg + 0.05 < tr.level ? 'warn' : ''}">${t('tracks.level', { n: tr.level })} (${t('tracks.yours', { n: avg.toFixed(1) })})</p>
-        ${ts?.best ? `<p>${t('tracks.best', { n: ts.best })}</p>` : ''}${s.pb[tr.id] ? `<p class="muted">${t('map.pb', { t: clock(s.pb[tr.id]) })}</p>` : ''}
+        ${ts?.best ? `<p>${t('tracks.best', { n: ts.best })}</p>` : ''}${s.pb[tr.id] ? `<p class="muted">${t('map.pb', { t: points(s.pb[tr.id]) })}</p>` : ''}
         <div class="tiers">${tiers
           .map((k) => {
             const lv = this.data.rules.heroicLevel[k]
@@ -337,13 +336,11 @@ export class Game {
     this.garageView.leave()
     this.clearDebris()
     const country = this.data.countries.find((c) => c.id === stage.country)!
-    const times = run.fieldTimes()
+    const scores = run.fieldScores()
     this.car.setSpec(this.def, run.fx())
     this.car.undent()
     this.fitted = fitParts(this.car, this.models[this.carId], this.save.up)
     this.car.pull = run.pull
-    // The drift test road (D149): arcade drift state and drift score instead of the money pot.
-    const drift = stage.id === 'drift-test'
     audio.exhaust = this.save.up.engine
     const rules = this.data.rules
     this.session = new Session(this.world, this.car, {
@@ -353,12 +350,11 @@ export class Game {
       fx: run.fx(),
       damage: { body: 0, engine: 0, susp: 0, tyres: 0 },
       conditions: run.conditions,
-      field: run.track.field.map((d, k) => ({ name: d.name, time: times[k] })),
+      field: run.track.field.map((d, k) => ({ name: d.name, scores: scores[k] })),
       rival: run.track.rival,
       weatherGrip: (w) => ({ tarmac: rules.weather.grip[w], loose: rules.weather.loose[w] }),
       forgive: () => run.forgive(),
       seed: run.seed * 31,
-      score: drift,
     })
     this.world.scene.add(this.car.mesh, this.car.shadow, this.fx.group)
     this.fx.fit(this.car, this.models[this.carId])
@@ -366,14 +362,14 @@ export class Game {
     this.fx.setWeather(run.conditions.weather)
     const s = this.session
     this.car.onLand = (vy) => vy > 4 && s.hit(Math.min(0.6, (vy - 4) / 8))
-    // The pot is lost on a dent or a trip back onto the road (D137).
-    const lose = () => {
-      if (run.pot > 1 || s.chain.points > 0) this.hud.potLost()
-      run.hit()
-      s.dropChain()
+    // A hit or a trip back onto the road loses the chain (D146); the Wolf GTi shrugs off taps (D159).
+    const lose = (speed = Infinity) => {
+      if (speed * 3.6 < (s.o.fx.wallTap ?? 0)) return
+      if (s.score.points > 0) this.hud.potLost()
+      s.score.drop()
     }
     this.car.onReset = lose
-    this.hud.show(s, this.def.gauge, drift)
+    this.hud.show(s, this.def.gauge)
     if (run.track.no === 1 && !this.profile.tips.includes('controls')) {
       this.profile.tips.push('controls')
       this.hud.message(`${t('tip.controls')}  ${phone ? t('hud.hint') : t('hud.hintKeys')}`, 8)
@@ -383,12 +379,11 @@ export class Game {
       audio.sfx(n ? 'beep' : 'go')
     }
     s.onSplit = (sp) => {
-      const rep = run.split(sp, this.car.damage, s.smokeCount, s.vmax)
+      const rep = run.split(sp, this.car.damage, s.smokeCount)
       // Pit crew and spare parts patch every zone a little at each split (D125).
       for (const z of ZONES) this.car.damage[z] = Math.max(0, this.car.damage[z] - rep.patch)
       this.hud.split(sp)
       this.hud.position(`P${rep.position}`)
-      this.hud.earned(run.money)
       this.hud.message(`+${money(rep.money.reduce((a, m) => a + m.amount, 0)).slice(1)}`, 2)
       audio.sfx('split')
     }
@@ -413,7 +408,7 @@ export class Game {
         audio.sfx('scrape', 0.5)
       }
       if (hit) {
-        lose()
+        lose(speed)
         this.car.dent(lx * 0.9, lz, Math.min(0.14, add.body / 120))
         s.hit(Math.min(1, add.body / 25))
         audio.sfx(add.body > 8 ? 'crash' : 'hit', Math.min(1, speed / 20))
@@ -428,19 +423,13 @@ export class Game {
       const ap = new Autopilot(s.track, this.car, SKILLS[this.auto] ?? SKILLS.good, (0.8 + 0.1 * this.def.grip) * this.car.weatherGrip.tarmac)
       s.input = () => ap.input(1 / 60)
     }
-    let punctured = false, wet = false, lastS = this.car.s
+    let punctured = false, wet = false
     this.world.mode = {
       update: (dt, now) => {
         s.update(dt, now)
-        if (drift) {
-          this.hud.pot(s.chain.points, s.chain.mult)
-          this.hud.chain(s.chainShare)
-          this.hud.earned(s.chain.banked)
-        } else {
-          if (s.state === 'run' && !s.frozen) run.drive(this.car.s - lastS, dt * s.scale)
-          this.hud.pot(run.pot, run.potMult)
-        }
-        lastS = this.car.s
+        this.hud.pot(s.score.points, s.score.mult)
+        this.hud.chain(s.score.share)
+        this.hud.earned(s.score.banked)
         this.hud.frame(s, this.car, dt)
         this.updateDebris(dt)
         this.fx.update(s.frozen ? 0 : dt, this.car, this.world.camera, s.throttle, s.brake)
@@ -558,7 +547,7 @@ export class Game {
     audio.sfx(res.wrecked ? 'crash' : res.retired ? 'fail' : 'finish')
     if (!res.wrecked && !res.retired) audio.sfx('cheer', 0.7)
     if (res.wrecked) this.hud.message(t('hud.wreck'), 3)
-    else if (!res.retired) this.hud.board(res.time, s.o.field.map((d) => d.time))
+    else if (!res.retired) this.hud.board(res.score, s.o.field.map((d) => d.scores[d.scores.length - 1]))
     // Keep one frame for the newspaper photo.
     this.world.onFrame = () => {
       try {
@@ -588,7 +577,7 @@ export class Game {
     const splitMoney = run.splits.reduce((a, sp) => a + sp.money.reduce((b, m) => b + m.amount, 0), 0)
     const table = end.standings
       .map((st, i) => {
-        const gap = i ? `+${(st.time - end.standings[0].time).toFixed(1)}` : clock(st.time)
+        const gap = i ? `−${points(end.standings[0].score - st.score)}` : points(st.score)
         return html`<tr class="${st.player ? 'me' : st.rival ? 'rival' : ''}"><td>${i + 1}</td><td>${st.player ? `<b>${t('results.you')}</b>` : esc(st.name)}${st.rival ? ' ⚔' : ''}</td><td>${gap}</td></tr>`
       })
       .join('')
@@ -599,7 +588,7 @@ export class Game {
         ${this.photo ? `<img class="photo" src="${this.photo}" alt="">` : '<div class="photo"></div>'}
         <div>
           <p class="sub">${esc(sub)}</p>
-          ${end.position ? `<p>${t('end.position')}: <b>P${end.position}</b> · ${clock(end.time)}${end.pb ? ` · <span class="good">${t('results.pb')}</span>` : ''}</p>` : ''}
+          ${end.position ? `<p>${t('end.position')}: <b>P${end.position}</b> · ${points(end.score)} · ${clock(end.time)}${end.pb ? ` · <span class="good">${t('results.pb')}</span>` : ''}</p>` : ''}
           <table class="money"><tr><td>${t('money.splits', { n: run.splits.length })}</td><td>${money(splitMoney)}</td></tr>${end.money.map((b) => `<tr><td>${t(b.label)}</td><td>${money(b.amount)}</td></tr>`).join('')}<tr class="sum"><td>${t('end.banked', { car: esc(car) })}</td><td>${money(end.banked)}</td></tr></table>
           ${end.unlocked ? `<p class="good">${t(end.unlocked === 'next' ? 'end.unlocked' : 'end.heroicOpen')}</p>` : ''}
         </div>

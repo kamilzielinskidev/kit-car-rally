@@ -198,17 +198,13 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 @media (pointer: coarse) { #gauge { right: calc(var(--sr) + 156px); width: min(120px, 30vh); height: min(120px, 30vh); } }
 /* phones: the map goes left, beside the split bar under the times table, away from the touch controls */
 @media (pointer: coarse) { #map { position: fixed; inset: auto; top: calc(max(8px, var(--st)) + 10.5em); left: calc(max(10px, var(--sl)) + 2em); width: 96px; height: 96px; } }
-/* money pot (D137): above the speed, ticking up; red flash when a hit loses it */
-#h-potbox { position: absolute; bottom: max(10px, var(--sb)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.3em; font-size: 1.4em; }
-#h-potbox .coin { display: grid; place-items: center; width: 1.1em; height: 1.1em; border-radius: 50%; background: var(--yellow); color: #3a2a00; font-size: 0.8em; border: 2px solid #000; text-shadow: none; }
+/* the drift chain (D146): points and multiplier above the chain bar; red flash when a hit loses it */
+#h-potbox { position: absolute; bottom: calc(max(10px, var(--sb)) + 0.6em); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.3em; font-size: 1.4em; }
 #h-mult { font-style: normal; color: var(--yellow); font-size: 0.8em; }
 #h-potbox.lost { animation: potlost 0.8s ease-out; }
-/* drift test road (D149): points instead of money, the chain bar under the pot */
-#h-chain { display: none; position: absolute; left: 50%; top: calc(100% + 3px); width: 6em; height: 0.3em; transform: translateX(-50%); background: rgba(0, 0, 0, 0.5); border: 2px solid #000; }
+/* drift chain bar (D146) under the chain's points */
+#h-chain { position: absolute; left: 50%; top: calc(100% + 3px); width: 6em; height: 0.3em; transform: translateX(-50%); background: rgba(0, 0, 0, 0.5); border: 2px solid #000; }
 #h-chain i { display: block; width: 0; height: 100%; background: var(--yellow); }
-.drift #h-chain { display: block; }
-.drift #h-potbox { bottom: calc(max(10px, var(--sb)) + 0.6em); }
-.drift #h-potbox .coin { display: none; }
 @keyframes potlost { 0%, 40% { color: #ff3b2a; transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
 #h-count { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%) scale(0.4); font-size: 5em; color: var(--yellow); opacity: 0; }
 #h-count.on { animation: count 0.9s ease-out forwards; }

@@ -6,9 +6,10 @@ import type { Country, Stage, SurfaceId } from './stage/road'
 // a race's road is fetched when the race starts (D120).
 
 export type Fx = Record<string, number>
-export type Trigger = 'clean' | 'speed' | 'drift' | 'thrift'
-export type CarDef = CarSpec & { stars: number; crew: [string, string]; trait: Fx; trigger: Trigger; unique: Fx[]; gauge: GaugeLook }
+export type CarDef = CarSpec & { stars: number; crew: [string, string]; trait: Fx; unique: Fx[]; gauge: GaugeLook }
 
+// skill: the driver's share of the leader's score; pace: the leader's score as a share of the road's
+// reference score (D157).
 export type Driver = { name: string; nat: string; skill: number }
 export type TrackDef = { id: string; no: number; name: string; country: string; road: string; level: number; pace: number; rival: number; field: Driver[] }
 
@@ -36,8 +37,8 @@ export type Rules = {
   rivalBonus: number
   pbBonus: number
   finishMoney: number // the finish pays the position money × this
-  pot: { perKm: number; step: number; max: number } // money on the road (D137): $ per km, ×1 more per `step` s clean, up to `max`
-  heroic: { pace: number; money: number }[]
+  points: number // money per banked point (D157)
+  heroic: { score: number; money: number }[] // the field's score and the money, per tier
   heroicLevel: (number | null)[]
   fieldNoise: number
   cards: { level: number[]; rarity: [number[], number[]]; devilWeight: number; carWeight: number; repairWeight: number }

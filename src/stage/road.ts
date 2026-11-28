@@ -86,6 +86,7 @@ export type Stage = {
   ref: number // reference time at upgrade level 0, s (D37)
   refRev: number
   splits?: number[] // long roads (D121): s of each split, on the straight where two sectors join, m
+  scores?: number[] // drift roads (D157): the drift autopilot's banked score per sector, the reference for the field
 }
 
 export type Road = {

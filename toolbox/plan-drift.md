@@ -61,7 +61,8 @@ Check: all 15 roads pass the generator checks; reference times give 5–8 min at
   trip back onto the road loses the chain; **each split banks the chain**.
 - **Car scoring traits** replace the rally traits (D159): Wolf GTi wall taps under 30 km/h don't break
   the chain (body damage −30% stays); Civil VTi +50% points above 100 km/h; Kurolla 86 +50% points
-  above 35°; Felicity Kit banked points +25%, repairs −50%. The cars' better-card triggers (D32) go
+  above 35°; Felicity Kit banked points +25%, repairs −50% (built: Civic at 90 km/h and keeping its
+  high-rev kick, D163). The cars' better-card triggers (D32) go
   with them: a split where you lead on score brings rarer cards, for every car.
 - **Reference score**: `npm run roads` drives every road with the drift autopilot (skill "good", the
   track's recommended upgrade level) and stores its banked score per sector as `scores` in the road

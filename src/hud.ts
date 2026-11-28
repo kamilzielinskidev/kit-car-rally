@@ -3,7 +3,7 @@ import type { Calls, Session, Split } from './session'
 import type { Damage } from './run'
 import { STEP } from './stage/road'
 import { call, damageIcon } from './icons'
-import { clock, money, t } from './i18n'
+import { clock, lang, points, t } from './i18n'
 import { esc } from './ui'
 import { Minimap } from './minimap'
 import { Gauge, type GaugeLook } from './gauge'
@@ -22,15 +22,13 @@ export class Hud {
   private last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1 }
   private msgLeft = 0 // s; runs on game time, so it waits through a card pick
   private cash = { shown: 0, target: 0 } // race money, counted up towards the target
-  private field: { name: string; time: number }[] = []
+  private field: { name: string; scores: number[] }[] = []
   private rival = -1
   private span = { from: 0, len: 1 } // stage start and length along the road, m
-  private points = false // drift test road (D149): the pot and the race total are drift points
 
-  show(session: Session, gauge: GaugeLook, points = false) {
+  show(session: Session, gauge: GaugeLook) {
     this.root.hidden = false
     document.body.classList.add('driving')
-    document.body.classList.toggle('drift', (this.points = points))
     this.minimap.setTrack(session.track)
     this.gauge.setLook(gauge)
     $('h-pos').textContent = 'P-'
@@ -40,7 +38,7 @@ export class Hud {
     this.span = { from: tr.startIdx * STEP, len: (tr.finishIdx - tr.startIdx) * STEP }
     this.board()
     this.cash = { shown: 0, target: 0 }
-    $('h-cash').textContent = this.total(0)
+    $('h-cash').textContent = points(0)
     $('h-bar').innerHTML = session.shares.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
     this.last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1 }
     $('h-count').textContent = ''
@@ -49,11 +47,7 @@ export class Hud {
 
   hide() {
     this.root.hidden = true
-    document.body.classList.remove('driving', 'drift')
-  }
-
-  private total(n: number) {
-    return this.points ? t('hud.points', { n: Math.round(n) }) : money(n)
+    document.body.classList.remove('driving')
   }
 
   count(n: number) {
@@ -65,21 +59,21 @@ export class Hud {
     if (n === 0) setTimeout(() => (el.textContent = ''), 800)
   }
 
-  // Split point (D116): green when faster than the leader there, red otherwise, as in Colin McRae Rally 2.0.
+  // Split point (D116, D157): green when ahead of the field's best score there, red otherwise.
   split(s: Split) {
     this.mark(s)
-    this.board(s.time, s.field)
+    this.board(s.score, s.field)
   }
 
   private mark(s: Split) {
-    $('h-bar').children[s.k].className = s.time < Math.min(...s.field) ? 'ahead' : 'behind'
+    $('h-bar').children[s.k].className = s.score > Math.max(...s.field) ? 'ahead' : 'behind'
   }
 
   position(text: string) {
     $('h-pos').textContent = text
   }
 
-  // The pot on the road (D137): ticks up, flashes red when a hit loses it.
+  // The drift chain (D146): ticks up, flashes red when a hit loses it.
   pot(value: number, mult: number) {
     const text = `${Math.floor(value)}`
     if (text !== this.last.pot) $('h-pot').textContent = this.last.pot = text
@@ -100,16 +94,16 @@ export class Hud {
     el.classList.add('lost')
   }
 
-  // Race money: the counter runs up to it.
+  // The race's banked score: the counter runs up to it.
   earned(n: number) {
     this.cash.target = n
   }
 
-  // Times table, always on (D116): the top 3, you with the drivers just ahead and behind, and the
-  // rival, at most 6 rows; the leader shows a time, the rest the gap to it. Before the first split,
-  // the start list with no times.
-  board(me = 0, times?: number[]) {
-    const rows = [...(times ?? this.field.map(() => 0)).map((time, k) => ({ time, k })), { time: times ? me : Infinity, k: -1 }].sort((a, b) => a.time - b.time || a.k - b.k)
+  // Score table, always on (D116, D157): the top 3, you with the drivers just ahead and behind, and
+  // the rival, at most 6 rows; the leader shows a score, the rest the gap to it. Before the first
+  // split, the start list with no scores.
+  board(me = 0, scores?: number[]) {
+    const rows = [...(scores ?? this.field.map(() => 0)).map((score, k) => ({ score, k })), { score: scores ? me : -Infinity, k: -1 }].sort((a, b) => b.score - a.score || a.k - b.k)
     const p = rows.findIndex((r) => r.k < 0)
     const pick = new Set([0, 1, 2, p - 1, p, rows.findIndex((r) => r.k === this.rival)].filter((i) => i >= 0))
     if (pick.size < 6 && p + 1 < rows.length) pick.add(p + 1)
@@ -117,8 +111,8 @@ export class Hud {
     el.innerHTML = [...pick]
       .sort((a, b) => a - b)
       .map((i) => {
-        const { time, k } = rows[i], name = k < 0 ? t('results.you') : this.field[k].name.split(' ').pop()!
-        const gap = !times ? '—' : i ? `+${(time - rows[0].time).toFixed(1)}` : clock(time)
+        const { score, k } = rows[i], name = k < 0 ? t('results.you') : this.field[k].name.split(' ').pop()!
+        const gap = !scores ? '—' : i ? `−${Math.round(rows[0].score - score).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB')}` : Math.round(score).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB')
         return `<tr class="${k < 0 ? 'me' : k === this.rival ? 'rival' : ''}"><td>${i + 1}</td><td>${esc(name)}${k === this.rival ? ' ⚔' : ''}</td><td>${gap}</td></tr>`
       })
       .join('')
@@ -136,7 +130,7 @@ export class Hud {
     const cash = this.cash
     if (cash.shown !== cash.target) {
       cash.shown = cash.shown < cash.target ? Math.min(cash.target, cash.shown + Math.max(40, (cash.target - cash.shown) * 3) * dt) : cash.target
-      $('h-cash').textContent = this.total(cash.shown)
+      $('h-cash').textContent = points(cash.shown)
     }
     const c = clock(Math.max(0, session.clock))
     if (c !== this.last.clock) $('h-clock').textContent = this.last.clock = c

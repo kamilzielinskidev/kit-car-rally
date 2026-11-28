@@ -130,7 +130,7 @@ mascot, sponsor decal, second wind; repairs: duct tape, spare wheel, mechanic's 
 | Car | Cards |
 |---|---|
 | Wolf GTi | Bull bar (as today) · Wall rider (wall taps under 45 km/h don't break the chain) · Steady hands (assist strength +30%) |
-| Civil VTi | Redline (as today) · Screamer (top speed +6%) · VTEC kick (+1 multiplier for a drift above 110 km/h) |
+| Civil VTi | Redline (as today) · Screamer (top speed +6%) · Cam kick (+1 multiplier for a drift above 110 km/h; built: D164) |
 | Kurolla 86 | Handbrake hero (entry rear grip 20%) · Smoke show (+40% points in drifts longer than 3 s) · Downhill legend (as today) |
 | Felicity Kit | Spare-parts bin (as today) · Underdog (as today) · Village mechanic (as today) |
 

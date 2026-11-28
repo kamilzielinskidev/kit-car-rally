@@ -21,9 +21,6 @@ export type Conditions = { weather: Weather; tod: TimeOfDay; events: StageEvent[
 export type StageResult = {
   time: number // s
   score: number // banked drift score (D157)
-  top: number // top speed, m/s
-  drift: number // sliding angle × time, deg·s
-  smoke: number // long drifts (Smoke show)
   damage: Damage
   wrecked: boolean
   retired: boolean
@@ -58,14 +55,11 @@ export class Run {
   splits: SplitReport[] = []
   rerolls: number
   forgiven = 0 // wrecks survived (Second wind, Insurance)
-  cleanSplits = 0
   done = false
   failed?: RunEnd['failed']
   readonly conditions: Conditions
   readonly trackMult: number
   readonly pull: number // side a damaged suspension pulls to
-  private lastDamage: Damage = { body: 0, engine: 0, susp: 0, tyres: 0 }
-  private lastSmoke = 0
   private lastScore = 0 // banked score at the last split
   private field?: number[][]
 
@@ -161,7 +155,6 @@ export class Run {
       if (fx) add(fx, this.rules.cards.level[level - 1])
     }
     add({ notesAhead: this.per('seasoned-co-driver'), puncture: -this.per('puncture-proof') })
-    if (out.cleanStreak) out.topSpeed = (out.topSpeed ?? 0) + Math.min(0.05, out.cleanStreak * this.cleanSplits)
     if (this.heroic >= 3) out.noteLate = (out.noteLate ?? 0) + 1 // Hungover co-driver (design.md §9)
     return out
   }
@@ -175,7 +168,7 @@ export class Run {
 
   // A split (D157): position against the field's score there, the sector's points paid out, style
   // bonuses, and the patch-up the pit crew and spare parts give (% per zone, applied by the caller).
-  split(sp: Split, damage: Damage, smoke: number): SplitReport {
+  split(sp: Split): SplitReport {
     const { k, score } = sp, fx = this.fx(), field = this.fieldScores().map((f) => f[k])
     const position = 1 + field.filter((f) => f > score).length
     const money: MoneyLine[] = []
@@ -185,15 +178,9 @@ export class Run {
     }
     add('money.points', (score - this.lastScore) * this.rules.points * this.rate)
     this.lastScore = score
-    const clean = !Object.keys(damage).some((z) => damage[z as keyof Damage] > this.lastDamage[z as keyof Damage] + 0.5)
-    if (clean) this.cleanSplits++
     if (fx.sponsorDecal && position <= 5) add('money.decal', fx.sponsorDecal * this.trackMult)
-    if (fx.smokeShow && smoke > this.lastSmoke) add('money.smoke', Math.min(400, fx.smokeShow * (smoke - this.lastSmoke)))
-    this.lastSmoke = smoke
     for (const m of money) this.money += m.amount
     const patch = this.per('pit-crew') + (fx.freeRepair ?? 0)
-    this.lastDamage = { ...damage }
-    for (const z of Object.keys(damage) as (keyof Damage)[]) this.lastDamage[z] = Math.max(0, damage[z] - patch)
     const ahead = score > Math.max(...field)
     const report = { k, score, position, ahead, better: ahead, money, patch }
     this.splits.push(report)
@@ -237,8 +224,6 @@ export class Run {
   take(id: string): Card {
     const c = this.card(id)
     if (!c.repair) this.cards[id] = (this.cards[id] ?? 0) + 1
-    // A repair also lowers the mark the next split's clean check compares against.
-    else for (const z of Object.keys(this.lastDamage) as (keyof Damage)[]) this.lastDamage[z] = Math.max(0, this.lastDamage[z] - (c.repair[z] ?? 0))
     this.refresh()
     return c
   }

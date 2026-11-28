@@ -109,7 +109,7 @@ export class Game {
 
   // Exit to the title mid-race = retire: the split money is kept (D123) and the profile saved.
   private exitRun() {
-    if (this.run && !this.run.done) this.settle({ time: Infinity, score: this.session?.score.banked ?? 0, top: 0, drift: 0, smoke: 0, damage: { ...this.car.damage }, wrecked: false, retired: true })
+    if (this.run && !this.run.done) this.settle({ time: Infinity, score: this.session?.score.banked ?? 0, damage: { ...this.car.damage }, wrecked: false, retired: true })
     this.run = undefined
     this.title()
   }
@@ -379,7 +379,7 @@ export class Game {
       audio.sfx(n ? 'beep' : 'go')
     }
     s.onSplit = (sp) => {
-      const rep = run.split(sp, this.car.damage, s.smokeCount)
+      const rep = run.split(sp)
       // Pit crew and spare parts patch every zone a little at each split (D125).
       for (const z of ZONES) this.car.damage[z] = Math.max(0, this.car.damage[z] - rep.patch)
       this.hud.split(sp)
@@ -499,8 +499,8 @@ export class Game {
     if (c.repair) return ZONES.filter((z) => c.repair![z]).map((z) => t('fx.repair', { zone: t(`zone.${z}`), v: c.repair![z]! })).concat(c.repair.puncture ? [t('fx.puncture.fix')] : []).join(', ')
     return Object.entries(c.fx ?? {})
       .map(([key, v]) => {
-        const x = v * k, pct = Math.round(Math.abs(x) * 100)
-        return t(`fx.${key}`, { v: `${x < 0 ? '−' : '+'}${pct}%`, n: Math.round(x), m: money(key === 'sponsorDecal' ? x * this.run!.trackMult : x) })
+        const x = v * k, pct = Math.round(Math.abs(x) * 100), sign = x < 0 ? '−' : '+'
+        return t(`fx.${key}`, { v: `${sign}${pct}%`, p: `${pct}%`, n: Math.round(x), d: Math.abs(x).toFixed(1), sd: `${sign}${Math.abs(x).toFixed(1)}`, m: money(key === 'sponsorDecal' ? x * this.run!.trackMult : x) })
       })
       .join(', ')
   }

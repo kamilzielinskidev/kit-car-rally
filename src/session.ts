@@ -63,10 +63,6 @@ export class Session {
   throttle = 0 // as last applied, for the engine sound
   brake = 0 // as last applied, for the brake lights
   private acc = 0
-  private top = 0
-  private drift = 0
-  private slide = 0 // current slide, s
-  private smoke = 0
   readonly score: Score
   private notes: Note[]
   private checkpoints: number[] // s, m
@@ -225,11 +221,6 @@ export class Session {
       } else if (this.state === 'run') this.clock += DT
       car.step(DT, this.state === 'run' ? inp : held)
       if (this.state !== 'run') continue
-      this.top = Math.max(this.top, car.speed)
-      const slipDeg = (Math.abs(car.slip) * 180) / Math.PI
-      if (slipDeg > 10 && car.speed > 8 && !car.air) this.drift += slipDeg * DT
-      this.slide = slipDeg > 15 && car.speed > 11 ? this.slide + DT : 0
-      if (Math.abs(this.slide - 1.5) < DT / 2) this.smoke++
       this.score.step(car, DT)
       const k = this.splits.length
       if (k < this.checkpoints.length && car.s >= this.checkpoints[k] && !this.moment) this.split(k)
@@ -280,10 +271,6 @@ export class Session {
 
   get frozen() {
     return this.moment?.phase === 'hold'
-  }
-
-  get smokeCount() {
-    return this.smoke
   }
 
   // A split banks the chain (D157).
@@ -340,9 +327,6 @@ export class Session {
     this.result = {
       time: retired || wrecked ? Infinity : this.clock,
       score: this.score.banked,
-      top: this.top,
-      drift: this.drift,
-      smoke: this.smoke,
       damage: { ...this.car.damage },
       wrecked,
       retired,

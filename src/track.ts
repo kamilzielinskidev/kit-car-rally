@@ -294,6 +294,13 @@ export class Track {
     return rows > 1 ? { phase, uv: g.attributes.uv as THREE.BufferAttribute } : undefined
   }
 
+  // Within m metres of a solid road edge on the car's side, its body's half width (0.9 m) included
+  // (Wall kisser card, D158).
+  nearEdge(idx: number, lateral: number, m = 1) {
+    const kind = KINDS[(lateral < 0 ? this.edgeL : this.edgeR)[idx] - 1]
+    return !!kind && kind !== 'tape' && Math.abs(lateral) + 0.9 > this.half[idx] + EDGES[kind].gap - m
+  }
+
   // A car centred at s, lateral is in among the spectators (with its body's reach around the centre).
   inCrowd(idx: number, s: number, lateral: number) {
     return this.crowdZones.some((c) => {

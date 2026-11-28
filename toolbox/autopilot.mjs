@@ -48,7 +48,7 @@ function drive(road, country, def, run, skill, fx = run?.fx() ?? {}, weather = r
   const grip = (0.8 + 0.1 * def.grip) * (1 + (fx.grip ?? 0)) * car.weatherGrip.tarmac
   const score = new Score(track, fx)
   const split = (k) => {
-    const rep = run.split({ k, time: 0, score: score.banked, field: [] }, car.damage, 0)
+    const rep = run.split({ k, time: 0, score: score.banked, field: [] })
     for (const z of ZONES) car.damage[z] = Math.max(0, car.damage[z] - rep.patch)
     const c = run.take(pickCard(run, run.offers(k, rep.better, car.damage, car.punctured), car.damage, car.punctured))
     if (c.repair) {
@@ -59,7 +59,7 @@ function drive(road, country, def, run, skill, fx = run?.fx() ?? {}, weather = r
   }
   const r = drift(track, car, new Autopilot(track, car, SKILLS[skill] ?? skill, grip), score, road.splits ?? [], run && split)
   track.dispose()
-  return { time: r.time, score: r.score, top: 0, drift: 0, smoke: 0, damage: { ...car.damage }, wrecked: !Number.isFinite(r.time), retired: false, resets: r.resets, punctured: car.punctured }
+  return { time: r.time, score: r.score, damage: { ...car.damage }, wrecked: !Number.isFinite(r.time), retired: false, resets: r.resets, punctured: car.punctured }
 }
 
 const country = (tr) => countries.find((c) => c.id === tr.country)

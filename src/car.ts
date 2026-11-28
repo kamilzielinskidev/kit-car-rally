@@ -104,19 +104,21 @@ function physics(s: CarSpec, fx: Fx) {
     rwd: s.drive === 'rear',
     accel: 1 + f('accel'),
     cda: CDA / (1 + f('topSpeed')) ** 3, // top speed goes with the cube root of power over drag
-    steerRate: STEER_RATE * (1 + 2 * f('handling')),
+    steerRate: STEER_RATE * (1 + 2 * f('handling')) * (1 + f('steerRate')),
     highRev: f('highRev'), // extra power above the band (Civic, D32)
     band: (0.8 + f('highRevBand')) * REDLINE,
+    // The car's drift numbers with the cards' and upgrades' (D158, D160).
     drift: {
-      target: s.drift.target * RAD, // slip angle the assist aims for, plus:
+      target: (s.drift.target + f('driftAngle')) * RAD, // slip angle the assist aims for, plus:
       steer: s.drift.steer * RAD, // × steering into the corner (−1 to 1)
       gas: s.drift.gas * RAD, // × gas, faded out when steering out of the corner
-      assist: s.drift.assist,
-      giveBack: s.drift.giveBack,
-      traction: s.drift.traction,
+      assist: s.drift.assist * Math.max(0.1, 1 + f('driftAssist')),
+      giveBack: Math.min(0.9, s.drift.giveBack + f('driftKeep')),
+      traction: Math.min(1, s.drift.traction * (1 + f('driftTraction'))),
+      entryGrip: Math.max(0.05, HANDBRAKE_LAT - f('entryGrip')), // rear side grip right after an entry…
+      recover: DRIFT.recover + f('entryTime'), // … coming back over this many s
     },
     slideGrip: f('slideGrip'),
-    exitAccel: f('exitAccel'),
     downhill: f('downhill'),
     harm: (1.25 - 0.1 * s.toughness) / (1 + f('toughness')),
     zoneHarm: [1 + f('dmgBody'), 1 + f('dmgEngine'), 1 + f('dmgSusp'), 1 + f('dmgTyre')],
@@ -153,7 +155,6 @@ export class Car {
   damage: Damage = { body: 0, engine: 0, susp: 0, tyres: 0 }
   dmgRules?: DamageRules
   weatherGrip = { tarmac: 1, loose: 1 } // set per stage from the weather
-  boost = 0 // Grudge: extra speed while the rival is ahead
   pull = 1 // side a damaged suspension pulls to
   punctured = false
   wrecked = false
@@ -331,7 +332,7 @@ export class Car {
     // Drift entry (D152): the handbrake let go, or a brake tap let go, while steering at speed.
     const released = (this.hbTime > 0 && !inp.handbrake) || (this.brakeTime > 0 && this.brakeTime < DRIFT.tap && !inp.brake)
     if (released && Math.abs(this.steer) > DRIFT.entrySteer && speed > DRIFT.enter) this.loose = 1
-    else this.loose = Math.max(0, this.loose - dt / DRIFT.recover)
+    else this.loose = Math.max(0, this.loose - dt / p.drift.recover)
     this.brakeTime = inp.brake > 0 ? this.brakeTime + dt : 0
     // An entry counts as a drift while the rear grip comes back, so the assist swings the tail out.
     this.drifting = !this.air && (Math.abs(this.slip) > DRIFT.angle || this.loose > 0) && speed > (this.drifting ? DRIFT.hold : DRIFT.enter)
@@ -358,7 +359,7 @@ export class Car {
     // Engine damage costs 1% power per 5%, at most 20% (design.md §7).
     const tf0 = this.track.fwd[this.idx], downhill = this.track.slope[this.idx] * (s * tf0.x + c * tf0.z) < -0.02
     const kick = this.rpm > p.band ? 1 + p.highRev : 1
-    const extra = (1 + this.boost) * (downhill ? 1 + p.downhill : 1) * (Math.abs(u) < 22 ? 1 + p.exitAccel : 1)
+    const extra = downhill ? 1 + p.downhill : 1
     const powerNow = p.power * (1 - Math.min(0.2, dmg.engine / 500)) * kick * extra
     let drive = 0
     if (this.reversing) drive = u > -7 ? -inp.brake * REVERSE_F : 0
@@ -390,7 +391,7 @@ export class Car {
     const hb = inp.handbrake
     const [fxR, fyR] = circle(
       (p.rwd ? drive : 0) - brake * (1 - BRAKE_FRONT) * dir(u) - (hb ? 0.6 * gripR * dir(u) : 0),
-      -gripR * (hb ? HANDBRAKE_LAT : 1 - (1 - HANDBRAKE_LAT) * this.loose) * tyre(Math.atan2(v - this.yawRate * p.b, Math.max(Math.abs(u), 3))),
+      -gripR * (hb ? HANDBRAKE_LAT : 1 - (1 - p.drift.entryGrip) * this.loose) * tyre(Math.atan2(v - this.yawRate * p.b, Math.max(Math.abs(u), 3))),
       gripR,
     )
     // The drift assist only turns the car (as a sideways force at the rear axle would): pushing it
@@ -399,7 +400,7 @@ export class Car {
 
     const front = fxF * sd + fyF * cd
     const tf = this.track.fwd[this.idx], uphill = this.track.slope[this.idx] * (s * tf.x + c * tf.z)
-    const cda = p.cda * (this.punctured ? 1.6 : 1) / (1 + this.boost) ** 3 / (downhill ? (1 + p.downhill) ** 3 : 1)
+    const cda = p.cda * (this.punctured ? 1.6 : 1) / (downhill ? (1 + p.downhill) ** 3 : 1)
     let fx = fxF * cd - fyF * sd + fxR - cda * u * Math.abs(u) - (this.surface.roll * dir(u) + uphill) * p.mass * G * grounded
     const fy = front + fyR
     // While drifting, give back a share of the speed the side forces take off along the direction of

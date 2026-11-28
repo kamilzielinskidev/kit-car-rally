@@ -86,6 +86,11 @@ export class Score {
     return this.bar / this.barTime
   }
 
+  // What the chain would bank now.
+  get chain() {
+    return this.points * this.mult * (1 + (this.fx.bankPoints ?? 0))
+  }
+
   // The car is drifting past spectators (the crowd cheers, D170).
   get inCrowd() {
     return this.time > 0 && this.tags.has('crowd')
@@ -168,7 +173,7 @@ export class Score {
 
   bank(cause: BankCause = 'fuse') {
     if (this.time > 0) this.endDrift()
-    const total = this.points * this.mult * (1 + (this.fx.bankPoints ?? 0))
+    const total = this.chain
     this.banked += total
     if (total > 0) {
       this.stats.best = Math.max(this.stats.best, total)

@@ -31,11 +31,15 @@ export class Hud {
   private root = $('hud')
   private minimap = new Minimap($('map') as HTMLCanvasElement)
   private gauge = new Gauge($('gauge') as HTMLCanvasElement)
-  private last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false }
+  private last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false, lead: '', burn: false }
   private msgLeft = 0 // s; runs on game time, so it waits through a card pick
   private cash = { shown: 0, target: 0, from: 0, tick: 0 } // the race score, counted up towards the target in ticks
   private fuse = { left: 0, tick: 0 } // the chain bar's last second ticks
   private sector = 1 // the road's average sector reference score: how big a bank is (D170)
+  private place = 0 // position at the last split, 0 before the first
+  private meRow = -1 // your row in the score table as last shown
+  private rivalAhead = false // the rival led you at the last split
+  private queue: [string, number, string][] = [] // messages waiting for the current one to go
   private field: { name: string; scores: number[] }[] = []
   private rival = -1
   private span = { from: 0, len: 1 } // stage start and length along the road, m
@@ -46,6 +50,12 @@ export class Hud {
     this.minimap.setTrack(session.track)
     this.gauge.setLook(gauge)
     $('h-pos').textContent = 'P-'
+    this.place = 0
+    this.meRow = -1
+    this.rivalAhead = false
+    this.queue = []
+    $('h-lead').textContent = ''
+    $('h-move').className = ''
     this.field = session.o.field
     this.rival = session.o.rival
     const tr = session.track
@@ -56,7 +66,8 @@ export class Hud {
     this.cash = { shown: 0, target: 0, from: 0, tick: 0 }
     $('h-cash').textContent = points(0)
     $('h-bar').innerHTML = session.shares.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
-    this.last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false }
+    this.last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false, lead: '', burn: false }
+    $('h-cash').classList.remove('burn')
     $('h-pops').replaceChildren()
     $('h-stamp').className = ''
     $('h-count').textContent = ''
@@ -77,18 +88,45 @@ export class Hud {
     if (n === 0) setTimeout(() => (el.textContent = ''), 800)
   }
 
-  // Split point (D116, D157): green when ahead of the field's best score there, red otherwise.
-  split(s: Split) {
+  // Split point (D116, D157): green when ahead of the field's best score there, red otherwise. The
+  // big moment (D170): your row slides to its new place, "P5 → P3" beside the position, the gap to the
+  // leader with the split's money, and "Passed …!" when you get past the rival.
+  split(s: Split, pos: number, money: string) {
     this.mark(s)
     this.board(s.score, s.field)
+    const pe = $('h-pos')
+    pe.textContent = `P${pos}`
+    restart(pe, 'stamp')
+    if (this.place && this.place !== pos) {
+      const mv = $('h-move')
+      mv.textContent = `P${this.place} → P${pos}`
+      mv.className = pos < this.place ? 'up' : 'down'
+      restart(mv, 'on')
+    }
+    this.place = pos
+    const gap = s.score - Math.max(...s.field)
+    this.message(`${t(gap > 0 ? 'hud.aheadLeader' : 'hud.behindLeader', { n: num(Math.abs(gap)) })}  ${money}`, 2.5, gap > 0 ? 'good' : 'bad')
+    const rivalAhead = s.field[this.rival] > s.score
+    if (this.rivalAhead && !rivalAhead) this.queue.push([`⚔ ${t('hud.passed', { name: this.field[this.rival].name })}`, 2, 'good'])
+    this.rivalAhead = rivalAhead
+  }
+
+  // The points still needed to lead at the next split, k (D170): banked plus the chain against the
+  // leader's score there. The race score burns while only the unbanked chain puts you ahead.
+  lead(banked: number, chain: number, k: number) {
+    const leader = Math.max(...this.field.map((d) => d.scores[Math.min(k, d.scores.length - 1)] ?? 0)), need = leader - banked - chain
+    const text = need > 0 ? t('hud.toLead', { n: num(Math.ceil(need / 10) * 10) }) : t('hud.leading', { n: num(Math.floor(-need / 10) * 10) })
+    if (text !== this.last.lead) {
+      const el = $('h-lead')
+      el.textContent = this.last.lead = text
+      el.className = need > 0 ? '' : 'good'
+    }
+    const burn = need <= 0 && banked < leader
+    if (burn !== this.last.burn) $('h-cash').classList.toggle('burn', (this.last.burn = burn))
   }
 
   private mark(s: Split) {
     $('h-bar').children[s.k].className = s.score > Math.max(...s.field) ? 'ahead' : 'behind'
-  }
-
-  position(text: string) {
-    $('h-pos').textContent = text
   }
 
   // The drift chain (D146): ticks up; its colour heats with the multiplier (D170).
@@ -228,26 +266,37 @@ export class Hud {
     const p = rows.findIndex((r) => r.k < 0)
     const pick = new Set([0, 1, 2, p - 1, p, rows.findIndex((r) => r.k === this.rival)].filter((i) => i >= 0))
     if (pick.size < 6 && p + 1 < rows.length) pick.add(p + 1)
-    const el = $('h-board')
-    el.innerHTML = [...pick]
-      .sort((a, b) => a - b)
+    const el = $('h-board'), shown = [...pick].sort((a, b) => a - b), row = shown.indexOf(p)
+    el.innerHTML = shown
       .map((i) => {
         const { score, k } = rows[i], name = k < 0 ? t('results.you') : this.field[k].name.split(' ').pop()!
         const gap = !scores ? '—' : i ? `−${Math.round(rows[0].score - score).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB')}` : Math.round(score).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB')
         return `<tr class="${k < 0 ? 'me' : k === this.rival ? 'rival' : ''}"><td>${i + 1}</td><td>${esc(name)}${k === this.rival ? ' ⚔' : ''}</td><td>${gap}</td></tr>`
       })
       .join('')
+    // Your row slides up or down to its new place and flashes green or red (D170).
+    if (scores && this.meRow >= 0 && row !== this.meRow) {
+      const tr = el.querySelector<HTMLElement>('tr.me')!
+      tr.style.setProperty('--d', String(this.meRow - row))
+      tr.classList.add(row < this.meRow ? 'up' : 'down')
+    }
+    if (scores) this.meRow = row
   }
 
-  message(text: string, seconds = 2.5) {
+  message(text: string, seconds = 2.5, cls = '') {
     const el = $('h-msg')
     el.textContent = text
+    el.className = cls
     el.hidden = !text
     this.msgLeft = text ? seconds : 0
   }
 
   frame(session: Session, car: Car, dt: number) {
-    if (!session.frozen && this.msgLeft > 0 && (this.msgLeft -= dt) <= 0) $('h-msg').hidden = true
+    if (!session.frozen && this.msgLeft > 0 && (this.msgLeft -= dt) <= 0) {
+      $('h-msg').hidden = true
+      const next = this.queue.shift()
+      if (next) this.message(...next)
+    }
     const cash = this.cash
     if (cash.shown !== cash.target) {
       cash.shown = cash.shown < cash.target ? Math.min(cash.target, cash.shown + Math.max(40, (cash.target - cash.shown) * 3) * dt) : cash.target

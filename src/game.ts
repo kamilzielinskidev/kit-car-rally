@@ -385,9 +385,7 @@ export class Game {
       const rep = run.split(sp)
       // Pit crew and spare parts patch every zone a little at each split (D125).
       for (const z of ZONES) this.car.damage[z] = Math.max(0, this.car.damage[z] - rep.patch)
-      this.hud.split(sp)
-      this.hud.position(`P${rep.position}`)
-      this.hud.message(`+${money(rep.money.reduce((a, m) => a + m.amount, 0)).slice(1)}`, 2)
+      this.hud.split(sp, rep.position, `+${money(rep.money.reduce((a, m) => a + m.amount, 0))}`)
       audio.sfx('split')
     }
     s.onPick = (sp) => this.cards(sp.k, run.splits[sp.k]?.better ?? false)
@@ -432,6 +430,7 @@ export class Game {
         s.update(dt, now)
         this.hud.pot(s.score.points, s.score.mult, s.score.cap)
         this.hud.chain(s.score.share, s.score.bar)
+        if (s.state === 'run') this.hud.lead(s.score.banked, s.score.chain, s.splits.length)
         this.hud.frame(s, this.car, dt)
         this.updateDebris(dt)
         this.fx.update(s.frozen ? 0 : dt, this.car, this.world.camera, s.throttle, s.brake)

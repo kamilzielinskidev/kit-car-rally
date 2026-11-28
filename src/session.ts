@@ -18,6 +18,11 @@ import { hazardMesh } from './models'
 const DT = 1 / 240 // fixed physics step; tyre forces at low speed need small steps
 const COUNT = 3 // s of countdown
 const SLOW = { time: 1, scale: 0.25 } // the card moment: 1 s easing into and out of quarter speed (D121)
+// Drift score (D146, D149), while the car drifts (car.ts, D152): points per second = slip angle in degrees ×
+// speed in m/s × `rate`; a drift of `min` s or more adds 1 to the multiplier, up to `max`; the chain
+// bar runs `time` s after a drift and waits on straights (road bending less than `straight` rad/m).
+// When it empties, points × multiplier are banked. All *tune*.
+const CHAIN = { rate: 0.1, min: 1, max: 5, time: 3, straight: 1 / 250 }
 const HAZARD: Record<string, { model: string; r: number; harm: number; speed: number }> = {
   poland: { model: 'boar', r: 0.6, harm: 0.8, speed: 3 },
   sweden: { model: 'moose', r: 1.1, harm: 1.6, speed: 1.6 },
@@ -38,6 +43,7 @@ export type SessionOpts = {
   weatherGrip: (w: Weather) => { tarmac: number; loose: number }
   forgive: () => boolean // a wreck the car survives (Second wind, Insurance)
   seed: number // run seed: punctures repeat with the run (D16)
+  score?: boolean // drift score and chain bar (drift test road)
 }
 
 // share: the split's share of the leader's race time, for the field's split times.
@@ -69,6 +75,8 @@ export class Session {
   private slide = 0 // current slide, s
   private smoke = 0
   private sector = { top: 0, drift: 0 }
+  readonly chain = { points: 0, mult: 1, bar: 0, banked: 0, time: 0 } // bar: s left; time: s into the current drift
+  private straight?: Uint8Array // per road sample: 1 where the chain bar waits
   private notes: Note[]
   private checkpoints: number[] // s, m
   private pace: ReturnType<typeof pace>
@@ -113,6 +121,15 @@ export class Session {
       if (ev.kind === 'tree') this.fallenTree(ev.s)
     }
     this.notes.sort((x, y) => x.s - y.s)
+    if (o.score) {
+      // Straight: the road turns less than CHAIN.straight per metre over the 20 m around the sample.
+      const f = this.track.fwd, n = f.length, k = 5
+      this.straight = new Uint8Array(n)
+      for (let i = 0; i < n; i++) {
+        const a = f[Math.max(0, i - k)], b = f[Math.min(n - 1, i + k)]
+        this.straight[i] = Math.acos(Math.min(1, a.x * b.x + a.z * b.z)) < CHAIN.straight * 2 * k * STEP ? 1 : 0
+      }
+    }
     this.setFx(o.fx)
     this.camDir.set(Math.sin(car.heading), 0, Math.cos(car.heading))
     this.camPos.copy(car.pos).addScaledVector(this.camDir, -6.2).add(new THREE.Vector3(0, 2.4, 0))
@@ -237,6 +254,7 @@ export class Session {
       }
       this.slide = slipDeg > 15 && car.speed > 11 ? this.slide + DT : 0
       if (Math.abs(this.slide - 1.5) < DT / 2) this.smoke++
+      if (this.straight) this.scoreDrift()
       const k = this.splits.length
       if (k < this.checkpoints.length && car.s >= this.checkpoints[k] && !this.moment) this.split(k)
       for (const ev of this.events) if (!ev.done && car.s >= ev.s) this.trigger(ev)
@@ -290,6 +308,34 @@ export class Session {
 
   get smokeCount() {
     return this.smoke
+  }
+
+  // Share of the chain bar left, for the HUD.
+  get chainShare() {
+    return this.chain.bar / CHAIN.time
+  }
+
+  private scoreDrift() {
+    const ch = this.chain, car = this.car
+    if (car.drifting) {
+      ch.points += ((Math.abs(car.slip) * 180) / Math.PI) * car.speed * CHAIN.rate * DT
+      ch.time += DT
+      if (ch.time >= CHAIN.min && ch.time - DT < CHAIN.min) ch.mult = Math.min(CHAIN.max, ch.mult + 1)
+      ch.bar = CHAIN.time
+      return
+    }
+    ch.time = 0
+    if (ch.bar <= 0) return
+    if (!this.straight![car.idx]) ch.bar -= DT
+    if (ch.bar <= 0) {
+      ch.banked += ch.points * ch.mult
+      this.dropChain()
+    }
+  }
+
+  // A wall hit or a trip back onto the road (game.ts): the unbanked points and the multiplier go.
+  dropChain() {
+    Object.assign(this.chain, { points: 0, mult: 1, bar: 0, time: 0 })
   }
 
   private split(k: number) {

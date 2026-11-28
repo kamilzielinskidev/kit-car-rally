@@ -342,6 +342,8 @@ export class Game {
     this.car.undent()
     this.fitted = fitParts(this.car, this.models[this.carId], this.save.up)
     this.car.pull = run.pull
+    // The drift test road (D149): arcade drift state and drift score instead of the money pot.
+    const drift = stage.id === 'drift-test'
     audio.exhaust = this.save.up.engine
     const rules = this.data.rules
     this.session = new Session(this.world, this.car, {
@@ -356,6 +358,7 @@ export class Game {
       weatherGrip: (w) => ({ tarmac: rules.weather.grip[w], loose: rules.weather.loose[w] }),
       forgive: () => run.forgive(),
       seed: run.seed * 31,
+      score: drift,
     })
     this.world.scene.add(this.car.mesh, this.car.shadow, this.fx.group)
     this.fx.fit(this.car, this.models[this.carId])
@@ -365,11 +368,12 @@ export class Game {
     this.car.onLand = (vy) => vy > 4 && s.hit(Math.min(0.6, (vy - 4) / 8))
     // The pot is lost on a dent or a trip back onto the road (D137).
     const lose = () => {
-      if (run.pot > 1) this.hud.potLost()
+      if (run.pot > 1 || s.chain.points > 0) this.hud.potLost()
       run.hit()
+      s.dropChain()
     }
     this.car.onReset = lose
-    this.hud.show(s, this.def.gauge)
+    this.hud.show(s, this.def.gauge, drift)
     if (run.track.no === 1 && !this.profile.tips.includes('controls')) {
       this.profile.tips.push('controls')
       this.hud.message(`${t('tip.controls')}  ${phone ? t('hud.hint') : t('hud.hintKeys')}`, 8)
@@ -428,9 +432,15 @@ export class Game {
     this.world.mode = {
       update: (dt, now) => {
         s.update(dt, now)
-        if (s.state === 'run' && !s.frozen) run.drive(this.car.s - lastS, dt * s.scale)
+        if (drift) {
+          this.hud.pot(s.chain.points, s.chain.mult)
+          this.hud.chain(s.chainShare)
+          this.hud.earned(s.chain.banked)
+        } else {
+          if (s.state === 'run' && !s.frozen) run.drive(this.car.s - lastS, dt * s.scale)
+          this.hud.pot(run.pot, run.potMult)
+        }
         lastS = this.car.s
-        this.hud.pot(run.pot, run.potMult)
         this.hud.frame(s, this.car, dt)
         this.updateDebris(dt)
         this.fx.update(s.frozen ? 0 : dt, this.car, this.world.camera, s.throttle, s.brake)
@@ -699,9 +709,11 @@ export class Game {
   // Dev drive (?race=italy-road-1&car=ae86&heroic=1&tod=night&weather=rain&event=hazard): one race
   // straight away, for testing and screenshots.
   async dev(q: URLSearchParams) {
-    // ?race=jump-test: the jump test road (D141), raced against the first Polish field.
-    const poland = this.data.tracks.find((tr) => tr.country === 'poland')!
-    const test = q.get('race') === 'jump-test' ? { ...poland, id: 'jump-test', name: 'Jump test', road: 'jump-test' } : undefined
+    // ?race=jump-test: the jump test road (D141), raced against the first Polish field;
+    // ?race=drift-test: the drift test road (D149), against the first Italian field.
+    const poland = this.data.tracks.find((tr) => tr.country === 'poland')!, italy = this.data.tracks.find((tr) => tr.country === 'italy')!
+    const race = q.get('race')
+    const test = race === 'jump-test' ? { ...poland, id: 'jump-test', name: 'Jump test', road: 'jump-test' } : race === 'drift-test' ? { ...italy, id: 'drift-test', name: 'Drift test', road: 'drift-test' } : undefined
     const track = test ?? this.data.tracks.find((tr) => tr.id === q.get('race')) ?? this.data.tracks[0]
     this.carId = q.get('car') ?? this.carId
     this.run = new Run(this.data, track, this.def, structuredClone(this.save), Number(q.get('heroic') ?? 0), 7)

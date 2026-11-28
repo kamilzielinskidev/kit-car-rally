@@ -19,16 +19,18 @@ export class Hud {
   private root = $('hud')
   private minimap = new Minimap($('map') as HTMLCanvasElement)
   private gauge = new Gauge($('gauge') as HTMLCanvasElement)
-  private last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '' }
+  private last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1 }
   private msgLeft = 0 // s; runs on game time, so it waits through a card pick
   private cash = { shown: 0, target: 0 } // race money, counted up towards the target
   private field: { name: string; time: number }[] = []
   private rival = -1
   private span = { from: 0, len: 1 } // stage start and length along the road, m
+  private points = false // drift test road (D149): the pot and the race total are drift points
 
-  show(session: Session, gauge: GaugeLook) {
+  show(session: Session, gauge: GaugeLook, points = false) {
     this.root.hidden = false
     document.body.classList.add('driving')
+    document.body.classList.toggle('drift', (this.points = points))
     this.minimap.setTrack(session.track)
     this.gauge.setLook(gauge)
     $('h-pos').textContent = 'P-'
@@ -38,16 +40,20 @@ export class Hud {
     this.span = { from: tr.startIdx * STEP, len: (tr.finishIdx - tr.startIdx) * STEP }
     this.board()
     this.cash = { shown: 0, target: 0 }
-    $('h-cash').textContent = money(0)
+    $('h-cash').textContent = this.total(0)
     $('h-bar').innerHTML = session.shares.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
-    this.last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '' }
+    this.last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1 }
     $('h-count').textContent = ''
     this.message('')
   }
 
   hide() {
     this.root.hidden = true
-    document.body.classList.remove('driving')
+    document.body.classList.remove('driving', 'drift')
+  }
+
+  private total(n: number) {
+    return this.points ? t('hud.points', { n: Math.round(n) }) : money(n)
   }
 
   count(n: number) {
@@ -79,6 +85,12 @@ export class Hud {
     if (text !== this.last.pot) $('h-pot').textContent = this.last.pot = text
     const m = mult > 1 ? `×${mult}` : ''
     if (m !== this.last.mult) $('h-mult').textContent = this.last.mult = m
+  }
+
+  // Drift chain bar (D146), under the pot: the share of its 3 s left.
+  chain(share: number) {
+    const w = Math.round(share * 100)
+    if (w !== this.last.chain) ($('h-chain').firstElementChild as HTMLElement).style.width = `${(this.last.chain = w)}%`
   }
 
   potLost() {
@@ -124,7 +136,7 @@ export class Hud {
     const cash = this.cash
     if (cash.shown !== cash.target) {
       cash.shown = cash.shown < cash.target ? Math.min(cash.target, cash.shown + Math.max(40, (cash.target - cash.shown) * 3) * dt) : cash.target
-      $('h-cash').textContent = money(cash.shown)
+      $('h-cash').textContent = this.total(cash.shown)
     }
     const c = clock(Math.max(0, session.clock))
     if (c !== this.last.clock) $('h-clock').textContent = this.last.clock = c

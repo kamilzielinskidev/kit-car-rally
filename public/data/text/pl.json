@@ -175,6 +175,7 @@
   "tracks.splits": "Międzyczasy: {n}",
   "intro.rally": "Rajd {n}",
   "hud.forgiven": "Uratowani! Z powrotem na drodze",
+  "hud.points": "{n} pkt",
   "cards.title": "Wybierz kartę",
   "cards.ahead": "Szybciej niż lider! Rzadsze karty",
   "cards.better": "Mocny międzyczas! Rzadsze karty",

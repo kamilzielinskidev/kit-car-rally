@@ -175,6 +175,7 @@
   "tracks.splits": "{n} splits",
   "intro.rally": "Rally {n}",
   "hud.forgiven": "Saved! Back on the road",
+  "hud.points": "{n} pts",
   "cards.title": "Pick a card",
   "cards.ahead": "Faster than the leader! Rarer cards",
   "cards.better": "Strong split! Rarer cards",

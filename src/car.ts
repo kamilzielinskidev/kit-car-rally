@@ -26,7 +26,11 @@ export function carLook(model: CarModel, livery: THREE.Texture): CarLook {
 }
 
 // Car data (D4, D74): design.md §3 stats on a 1–5 scale, loaded from public/data/cars.json.
-export type CarSpec = { id: string; name: string; drive: 'front' | 'rear'; power: number; grip: number; weight: number; toughness: number }
+// drift (D159): the car's own drift handling: target slip angle, degrees added by steering into or
+// out of the corner and by the gas, assist strength (× DRIFT.kp and DRIFT.cap), share of the scrubbed
+// speed given back, share of the engine's push put down while drifting.
+export type DriftSpec = { target: number; steer: number; gas: number; assist: number; giveBack: number; traction: number }
+export type CarSpec = { id: string; name: string; drive: 'front' | 'rear'; power: number; grip: number; weight: number; toughness: number; drift: DriftSpec }
 
 // Damage tuning (design.md §7, public/data/rules.json): impact speed under `free` m/s costs nothing,
 // `half` % of the body at `free + full` m/s, growing with the square.
@@ -50,6 +54,25 @@ const BODY_REACH = 1.2, BODY_R = 0.95 // two circles along the body for collisio
 const VERGE_REACH = 1.5 // m past the road edge where crests still launch the car (the shoulder)
 // Shown wheel spin is capped: faster spins strobe at 30 FPS (blurred rim swap: step 7).
 const WHEEL_SPIN_MAX = 20 // rad/s
+// Physics drift (D151–D154), in every race: the tyre model always runs. Letting go of the handbrake or
+// of a brake tap while steering at speed takes the rear grip away for a moment; while drifting, an
+// assist turns the car so the slip angle heads for a target set by the steering and the gas, a spin
+// guard stops spins and part of the scrubbed speed is given back. Shared numbers here, each car's own
+// in its `drift` (D159). All *tune*.
+const RAD = Math.PI / 180
+const DRIFT = {
+  entrySteer: 0.3, // steering share an entry needs
+  tap: 0.3, // s: a brake press shorter than this is a tap
+  recover: 0.6, // s for the rear grip to come back from HANDBRAKE_LAT after an entry
+  enter: 40 / 3.6, // m/s: a drift starts above this…
+  hold: 30 / 3.6, // … and ends below this
+  angle: 10 * RAD, // least slip angle of a drift
+  kp: 6, // assist force per rad of angle error, × weight × the car's assist
+  kd: 1.5, // … less this per rad/s the angle is already moving
+  cap: 0.5, // assist force at most, × weight × the car's assist
+  spin: 60 * RAD, // past this slip angle the spin guard acts…
+  spinTime: 0.15, // … easing the yaw over this many s
+}
 
 const clamp = THREE.MathUtils.clamp
 const tyre = (slip: number) => Math.sin(TYRE_C * Math.atan(TYRE_B * slip))
@@ -84,11 +107,17 @@ function physics(s: CarSpec, fx: Fx) {
     steerRate: STEER_RATE * (1 + 2 * f('handling')),
     highRev: f('highRev'), // extra power above the band (Civic, D32)
     band: (0.8 + f('highRevBand')) * REDLINE,
-    drift: Math.min(0.95, f('drift')), // share of a slide's speed loss given back (AE86, D32)
+    drift: {
+      target: s.drift.target * RAD, // slip angle the assist aims for, plus:
+      steer: s.drift.steer * RAD, // × steering into the corner (−1 to 1)
+      gas: s.drift.gas * RAD, // × gas, faded out when steering out of the corner
+      assist: s.drift.assist,
+      giveBack: s.drift.giveBack,
+      traction: s.drift.traction,
+    },
     slideGrip: f('slideGrip'),
     exitAccel: f('exitAccel'),
     downhill: f('downhill'),
-    hbHero: f('hbHero') > 0,
     harm: (1.25 - 0.1 * s.toughness) / (1 + f('toughness')),
     zoneHarm: [1 + f('dmgBody'), 1 + f('dmgEngine'), 1 + f('dmgSusp'), 1 + f('dmgTyre')],
     bullBar: f('bullBar'),
@@ -129,6 +158,10 @@ export class Car {
   punctured = false
   wrecked = false
   slip = 0 // body slip angle, rad (drift score, skid sounds)
+  drifting = false
+  private slipRate = 0 // rad/s the slip angle grows
+  private loose = 0 // 1 right after a drift entry, down to 0 as the rear grip comes back
+  private brakeTime = 0 // s the brake has been held
   onDamage?: (zone: Damage, localX: number, localZ: number, speed: number) => void
   onLand?: (vy: number) => void
   onReset?: () => void // put back on the road mid-race
@@ -249,6 +282,8 @@ export class Car {
     this.groundY = this.pos.y
     this.surface = this.track.surface(this.idx, 0)
     this.hbTime = this.stuckTime = this.blink = 0
+    this.drifting = false
+    this.loose = this.brakeTime = 0
   }
 
   private surfaceGrip(name: string) {
@@ -287,10 +322,19 @@ export class Car {
     const want = clamp(inp.steer + this.pull * 0.12 * (dmg.susp / 100) * Math.min(1, Math.abs(u) / 10), -1, 1)
     this.steer += clamp(want - this.steer, -rate * dt, rate * dt)
     const slip = Math.atan2(v - this.yawRate * p.b, Math.max(Math.abs(u), 1))
+    const was = Math.abs(this.slip)
     this.slip = Math.abs(u) > 3 ? Math.atan2(v, Math.abs(u)) : 0
+    this.slipRate = (Math.abs(this.slip) - was) / dt
     const slide = slip - clamp(slip, -ASSIST_FREE, ASSIST_FREE)
     const delta = clamp((this.steer * MAX_STEER) / (1 + Math.abs(u) / 18) + (u > 3 ? ASSIST * slide : 0), -MAX_STEER, MAX_STEER)
     this.turn = delta
+    // Drift entry (D152): the handbrake let go, or a brake tap let go, while steering at speed.
+    const released = (this.hbTime > 0 && !inp.handbrake) || (this.brakeTime > 0 && this.brakeTime < DRIFT.tap && !inp.brake)
+    if (released && Math.abs(this.steer) > DRIFT.entrySteer && speed > DRIFT.enter) this.loose = 1
+    else this.loose = Math.max(0, this.loose - dt / DRIFT.recover)
+    this.brakeTime = inp.brake > 0 ? this.brakeTime + dt : 0
+    // An entry counts as a drift while the rear grip comes back, so the assist swings the tail out.
+    this.drifting = !this.air && (Math.abs(this.slip) > DRIFT.angle || this.loose > 0) && speed > (this.drifting ? DRIFT.hold : DRIFT.enter)
 
     // Weight transfer: accelerating loads the rear axle, braking the front.
     const frontShare = clamp(p.front - (this.ax * CG_H) / (G * WHEELBASE), 0.15, 0.85)
@@ -322,6 +366,7 @@ export class Car {
     else if (this.shift <= 0 && this.rpm < REDLINE)
       drive = (inp.throttle * Math.min(p.torque * kick * extra, powerNow / (this.rpm * RPM_TO_RAD)) * GEARS[this.gear] * FINAL * 0.9 * p.accel) / WHEEL_R
     if (p.rwd && inp.handbrake) drive = 0 // locked rear wheels
+    if (this.drifting && drive > 0) drive *= p.drift.traction
     const brake = this.reversing ? 0 : inp.brake * BRAKE_G * p.mass * G
 
     // Wheel spin for the looks: rolling speed; rears locked by the handbrake; driven wheels spin up
@@ -340,31 +385,43 @@ export class Car {
       -gripF * tyre(Math.atan2(wLat, Math.max(Math.abs(wLong), 3))),
       gripF,
     )
-    // Rear axle; the handbrake locks it, so it slides and loses most of its side grip.
+    // Rear axle; the handbrake locks it, so it slides and loses most of its side grip. After a drift
+    // entry the side grip climbs back from there (D152).
     const hb = inp.handbrake
     const [fxR, fyR] = circle(
       (p.rwd ? drive : 0) - brake * (1 - BRAKE_FRONT) * dir(u) - (hb ? 0.6 * gripR * dir(u) : 0),
-      -gripR * (hb ? HANDBRAKE_LAT : 1) * tyre(Math.atan2(v - this.yawRate * p.b, Math.max(Math.abs(u), 3))),
+      -gripR * (hb ? HANDBRAKE_LAT : 1 - (1 - HANDBRAKE_LAT) * this.loose) * tyre(Math.atan2(v - this.yawRate * p.b, Math.max(Math.abs(u), 3))),
       gripR,
     )
+    // The drift assist only turns the car (as a sideways force at the rear axle would): pushing it
+    // along would feed it speed.
+    const assist = this.drifting ? this.driftAssist(inp.throttle) : 0
 
     const front = fxF * sd + fyF * cd
     const tf = this.track.fwd[this.idx], uphill = this.track.slope[this.idx] * (s * tf.x + c * tf.z)
     const cda = p.cda * (this.punctured ? 1.6 : 1) / (1 + this.boost) ** 3 / (downhill ? (1 + p.downhill) ** 3 : 1)
     let fx = fxF * cd - fyF * sd + fxR - cda * u * Math.abs(u) - (this.surface.roll * dir(u) + uphill) * p.mass * G * grounded
     const fy = front + fyR
-    // Drift (AE86 trait, Handbrake hero): while sliding, give back a share of the speed the side
-    // forces take off along the direction of travel.
+    // While drifting, give back a share of the speed the side forces take off along the direction of
+    // travel (D152).
     this.hbTime = inp.handbrake ? this.hbTime + dt : 0
-    const giveBack = Math.max(sliding ? p.drift : 0, p.hbHero && inp.handbrake && this.hbTime < 1 ? 1 : 0)
+    const giveBack = this.drifting ? p.drift.giveBack : 0
     if (giveBack > 0 && speed > 5) {
       const along = (fx * u + fy * v) / speed + cda * speed * speed // tyre forces only
       if (along < 0) fx -= ((giveBack * along) / speed) * u
     }
     this.ax += (fx / p.mass - this.ax) * Math.min(1, 8 * dt)
+    const travel = Math.atan2(this.vel.x, this.vel.y)
     this.vel.x += ((s * fx - c * fy) / p.mass) * dt
     this.vel.y += ((c * fx + s * fy) / p.mass) * dt
-    this.yawRate += ((p.a * front - p.b * fyR) / p.inertia) * dt
+    this.yawRate += ((p.a * front - p.b * (fyR + assist)) / p.inertia) * dt
+    // Spin guard (D152): past `spin` of slip, while it still grows, the yaw eases towards the turn of
+    // the direction of travel.
+    if (Math.abs(this.slip) > DRIFT.spin && this.slipRate > 0) {
+      let turn = travel - Math.atan2(this.vel.x, this.vel.y) // positive turns right, as the yaw
+      turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI
+      this.yawRate += (turn / dt - this.yawRate) * (1 - Math.exp(-dt / DRIFT.spinTime))
+    }
 
     // Slip angles mean little at walking pace: blend towards rolling without sliding
     // (rear axle has no sideways speed, front wheels roll where they point).
@@ -435,6 +492,21 @@ export class Car {
       this.blink = 1.5
       this.onReset?.()
     }
+  }
+
+  // Drift assist (D152, D153): the turning a sideways force at the rear axle would give, signed to swing
+  // the tail out further while the slip angle is under its target and to pull it back when over; damped,
+  // capped. Steering into the corner and the gas raise the target; steering out lowers it to
+  // `target − steer`.
+  private driftAssist(throttle: number) {
+    const d = this.p.drift
+    // Which way the tail is out; right after an entry, the way the steering asks for.
+    const side = Math.abs(this.slip) > DRIFT.angle ? Math.sign(this.slip) : -Math.sign(this.steer)
+    const into = clamp(-side * this.steer, -1, 1)
+    const target = d.target + d.steer * into + d.gas * throttle * Math.min(1, 1 + into)
+    const cap = DRIFT.cap * d.assist
+    const f = clamp(DRIFT.kp * d.assist * (target - Math.abs(this.slip)) - DRIFT.kd * this.slipRate, -cap, cap)
+    return side * f * this.p.mass * G
   }
 
   // Push the body out of a wall or prop, then bounce and scrape at the contact point r from the

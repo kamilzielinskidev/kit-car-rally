@@ -814,3 +814,40 @@ export function jumpTest(c: Country): Stage {
   const d = drive(road, st, c, SURFACES[c.surface].mu * REF.grip)
   return Object.assign(st, { notes: d.notes, ref: d.ref, refRev: d.ref })
 }
+
+// Drift test road (D149): flat Italian tarmac, 9 m wide, about 2.8 km of sweepers both ways, S-bends,
+// two hairpins (18 m radius), one 300 m straight and a walled section; trees stand well back for
+// run-off. No splits or events; the game opens it with ?race=drift-test.
+export function driftTest(c: Country): Stage {
+  // Segments: length m, turn in degrees (positive right), walls on both sides.
+  const plan: [number, number, boolean?][] = [
+    [200, 0], [160, 90], [70, 0], [140, -90], [80, 0], // sweepers
+    [50, 70], [50, -70], [50, 70], [50, -70], [100, 0], // S-bends
+    [57, 180], [120, 0], // hairpin
+    [50, -50, true], [40, 0, true], [50, 50, true], [40, 0, true], // walled section
+    [300, 0], [57, -180], [100, 0], // the straight, hairpin
+    [190, 120], [80, 0], [60, -60], [60, 60], [60, -60], [80, 0], [130, -60], [90, 0], [100, 90], [200, 0],
+  ]
+  const pts: number[][] = [], walls: Stage['walls'] = []
+  let x = 0, z = 0, h = 0
+  for (const [len, deg, wall] of plan) {
+    if (wall) walls.push([-1, pts.length, pts.length + len], [1, pts.length, pts.length + len])
+    for (let d = 0; d < len; d++) {
+      pts.push([x, 0, z])
+      h -= (deg * Math.PI) / 180 / len
+      x += Math.sin(h)
+      z += Math.cos(h)
+    }
+  }
+  const points: number[] = [], width: number[] = []
+  for (let s = 0; s < pts.length; s += CTRL) {
+    points.push(round(pts[s][0]), 0, round(pts[s][2]))
+    width.push(9)
+  }
+  const road = sampleRoad(points, width)
+  const props: Stage['props'] = []
+  for (let s = 20; s < road.length - 20; s += 7) for (const side of [-1, 1]) props.push([s, side * (11 + (s * 13 % 9)), 0, 1])
+  const st: Stage = { id: 'drift-test', country: c.id, seed: 1, length: road.length, points, width, walls, patches: [], pieces: [], structures: [], crowds: [], props, notes: [], notesRev: [], ref: 0, refRev: 0, splits: [] }
+  const d = drive(road, st, c, SURFACES[c.surface].mu * REF.grip)
+  return Object.assign(st, { notes: d.notes, ref: d.ref, refRev: d.ref })
+}

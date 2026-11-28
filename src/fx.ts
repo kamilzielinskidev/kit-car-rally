@@ -96,6 +96,9 @@ class Particles {
   }
 }
 
+// Spray tint by the chain's multiplier (D170): ×3, ×4, the cap.
+const TINT = [[1, 0.93, 0.55], [1, 0.66, 0.3], [1, 0.42, 0.55]]
+
 const DUST: Record<string, number[]> = {
   gravel: [0.62, 0.52, 0.4], dirt: [0.72, 0.5, 0.32], 'loose sand': [0.8, 0.64, 0.44], grass: [0.45, 0.4, 0.3],
   snow: [0.95, 0.96, 1], 'deep snow': [0.95, 0.96, 1], ice: [0.85, 0.9, 1], water: [0.75, 0.85, 0.95], tarmac: [0.7, 0.7, 0.72],
@@ -150,14 +153,16 @@ export class Fx {
     this.sky.clear()
   }
 
-  update(dt: number, car: Car, cam: THREE.Camera, throttle: number, brake: number) {
+  // heat: 0 plain, 1–3 the multiplier's tint; 3 also throws sparks from the rear wheels while drifting.
+  update(dt: number, car: Car, cam: THREE.Camera, throttle: number, brake: number, heat = 0) {
     const sp = car.speed, surf = car.surface.name, slide = Math.abs(car.slip)
     const s = Math.sin(car.heading), c = Math.cos(car.heading)
     const world = (l: number[]) => new THREE.Vector3(l[0], l[1], l[2]).applyMatrix4(car.mesh.matrixWorld)
     // Wheel spray: loose surfaces always kick something up; tarmac only smokes in a slide.
     const loose = surf !== 'tarmac'
     const rate = car.air ? 0 : loose ? Math.min(1, sp / 25) * (0.6 + slide * 3) : slide > 0.15 && sp > 6 ? 0.8 : 0
-    const col = DUST[surf] ?? DUST.gravel, light = Math.min(1.2, shared.uAmbient.value.r + shared.uLightColor.value.r * 0.6)
+    const tint = heat && surf !== 'water' ? TINT[heat - 1] : undefined
+    const col = (DUST[surf] ?? DUST.gravel).map((v, k) => (tint ? v * 0.4 + tint[k] * 0.6 : v)), light = Math.min(1.2, shared.uAmbient.value.r + shared.uLightColor.value.r * 0.6)
     for (const sd of [-0.7, 0.7])
       if (Math.random() < rate * dt * (surf.includes('snow') || surf === 'ice' ? 22 : 40)) {
         const x = car.pos.x - s * 1.3 + c * sd, z = car.pos.z - c * 1.3 - s * sd
@@ -168,6 +173,13 @@ export class Fx {
           r: Math.min(1, col[0] * light * 1.2), g: Math.min(1, col[1] * light * 1.2), b: Math.min(1, col[2] * light * 1.2),
         })
       }
+    if (heat === 3 && car.drifting && !car.air)
+      for (const sd of [-0.7, 0.7])
+        if (Math.random() < dt * 30)
+          this.glow.emit({
+            x: car.pos.x - s * 1.3 + c * sd, y: car.pos.y + 0.12, z: car.pos.z - c * 1.3 - s * sd, vx: -s * sp * 0.3 + (Math.random() - 0.5) * 3, vy: 1.5 + Math.random() * 2.5, vz: -c * sp * 0.3 + (Math.random() - 0.5) * 3,
+            max: 0.3, size: 0.12, gravity: 9, r: 1, g: 0.75, b: 0.3,
+          })
     // Weather round the camera (D64): rain streaks or snowflakes.
     if (this.weather === 'rain' || this.weather === 'snow') {
       const rain = this.weather === 'rain'

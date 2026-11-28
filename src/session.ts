@@ -18,6 +18,7 @@ import { Score } from './score'
 const DT = 1 / 240 // fixed physics step; tyre forces at low speed need small steps
 const COUNT = 3 // s of countdown
 const SLOW = { time: 1, scale: 0.25 } // the card moment: 1 s easing into and out of quarter speed (D121)
+const PUNCH = { time: 0.4, fov: 6 } // a big bank widens the view for a moment (D170), s and degrees
 const HAZARD: Record<string, { model: string; r: number; harm: number; speed: number }> = {
   poland: { model: 'boar', r: 0.6, harm: 0.8, speed: 3 },
   sweden: { model: 'moose', r: 1.1, harm: 1.6, speed: 1.6 },
@@ -76,6 +77,8 @@ export class Session {
   private camDir = new THREE.Vector3()
   private camPos = new THREE.Vector3()
   private shake = 0
+  private punchLeft = 0
+  private fov: number // the camera's own
 
   constructor(
     private world: World,
@@ -106,6 +109,7 @@ export class Session {
     this.notes.sort((x, y) => x.s - y.s)
     this.score = new Score(this.track, o.fx)
     this.setFx(o.fx)
+    this.fov = world.camera.fov
     this.camDir.set(Math.sin(car.heading), 0, Math.cos(car.heading))
     this.camPos.copy(car.pos).addScaledVector(this.camDir, -6.2).add(new THREE.Vector3(0, 2.4, 0))
     this.track.stream(this.camPos.x, this.camPos.z)
@@ -119,6 +123,8 @@ export class Session {
   }
 
   dispose() {
+    this.world.camera.fov = this.fov
+    this.world.camera.updateProjectionMatrix()
     this.world.scene.remove(this.track.group)
     this.track.dispose()
     if (this.hazard) this.world.scene.remove(this.hazard.mesh)
@@ -245,7 +251,18 @@ export class Session {
     car.sync()
     this.track.animate(now / 1000)
     this.camera(gdt)
+    if (this.punchLeft > 0) {
+      // Real time, so the punch is the same during the card moment's slow-down.
+      this.punchLeft = Math.max(0, this.punchLeft - dt)
+      const k = 1 - this.punchLeft / PUNCH.time, cam = this.world.camera
+      cam.fov = this.fov + PUNCH.fov * (k < 0.2 ? k / 0.2 : ((1 - k) / 0.8) ** 2)
+      cam.updateProjectionMatrix()
+    }
     this.track.stream(this.camPos.x, this.camPos.z)
+  }
+
+  punch() {
+    this.punchLeft = PUNCH.time
   }
 
   // The card moment (D121): ease into quarter speed, freeze while the cards are up, ease back out.

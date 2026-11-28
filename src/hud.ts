@@ -25,7 +25,7 @@ const restart = (el: HTMLElement, cls: string) => {
   el.classList.add(cls)
 }
 // The OS asks for less motion: no flying, breaking or shaking; numbers just change (D170).
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export class Hud {
   private root = $('hud')

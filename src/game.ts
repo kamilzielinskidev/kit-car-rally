@@ -6,7 +6,7 @@ import { Car, type CarLook, type CarModel } from './car'
 import type { LookMaps } from './look'
 import { Session } from './session'
 import type { Track } from './track'
-import { Hud } from './hud'
+import { Hud, calm } from './hud'
 import { Garage } from './garage'
 import { fitParts } from './parts'
 import { type World, phone } from './world'
@@ -369,7 +369,7 @@ export class Game {
     s.score.on = {
       drift: (p, tags, n) => this.hud.drift(p, tags, n, s.score.fx),
       mult: (m) => this.hud.mult(m),
-      bank: (total, p, m) => this.hud.bank(total, p, m, s.score.banked),
+      bank: (total, p, m) => this.hud.bank(total, p, m, s.score.banked) === 2 && !calm && s.punch(),
       lost: (total) => this.hud.lost(total),
     }
     this.hud.show(s, this.def.gauge)
@@ -433,7 +433,9 @@ export class Game {
         if (s.state === 'run') this.hud.lead(s.score.banked, s.score.chain, s.splits.length)
         this.hud.frame(s, this.car, dt)
         this.updateDebris(dt)
-        this.fx.update(s.frozen ? 0 : dt, this.car, this.world.camera, s.throttle, s.brake)
+        const sc = s.score, heat = sc.points <= 0 ? 0 : sc.mult >= sc.cap ? 3 : sc.mult >= 4 ? 2 : sc.mult >= 3 ? 1 : 0
+        this.fx.update(s.frozen ? 0 : dt, this.car, this.world.camera, s.throttle, s.brake, heat)
+        if (sc.inCrowd && s.track.cheer(this.car.s, now / 1000)) audio.sfx('cheer', 0.3)
         audio.engine(this.car, s.state, s.throttle)
         if (this.car.punctured && !punctured) audio.sfx('puncture')
         punctured = this.car.punctured

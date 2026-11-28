@@ -65,7 +65,8 @@ export type Contact = { nx: number; nz: number; depth: number; bounce: number; f
 export type Obstacle = { x: number; z: number; y: number; r: number; harm: number }
 type Prop = { x: number; z: number; r: number; y0: number; y1: number } // y0..y1: height it stands over
 type Box = [number, number, number, number] // min x, min z, max x, max z
-type Piece = { i0: number; i1: number; box: Box; group?: THREE.Group; crowd?: { phase: number[]; uv: THREE.BufferAttribute } }
+type Crowd = { phase: number[]; uv: THREE.BufferAttribute; pos: THREE.BufferAttribute; s: number[]; y: number[]; hop: boolean }
+type Piece = { i0: number; i1: number; box: Box; group?: THREE.Group; crowd?: Crowd }
 type Placed = { i: number; x: number; y: number; z: number; scale: number; seed: number; fx: number; fz: number; what: 'tree' | 'rock' | 'house' }
 
 export class Track {
@@ -87,6 +88,7 @@ export class Track {
   private ao = new Float32Array(0) // terrain vertex shade
   private crowdRows = 1
   private crowdZones: { a: number; b: number; side: number; near: number }[] = [] // s range, side, m behind the road edge
+  private cheering = { s: 0, until: -1 } // spectators near s cheer until then (D170)
   private props = new Map<number, Prop[]>() // by grid cell, key cell(x, z)
   private surf: SurfaceId[] // road surface per sample, with patches
   private lake: Int8Array // side of a lake edge set piece per sample (-1 left, 1 right, 0 none)
@@ -257,7 +259,7 @@ export class Track {
   // animate() flips each person between the rows at their own rhythm.
   private spectators(group: THREE.Group, i0: number, i1: number) {
     const map = this.maps.people ?? textures.people
-    const pos: number[] = [], corner: number[] = [], uv: number[] = [], nor: number[] = [], index: number[] = [], phase: number[] = []
+    const pos: number[] = [], corner: number[] = [], uv: number[] = [], nor: number[] = [], index: number[] = [], phase: number[] = [], at: number[] = [], ys: number[] = []
     const { width, height } = map.image as { width: number; height: number }
     const variants = Math.max(1, Math.round(width / 16)), rows = Math.max(1, Math.round(height / 32))
     for (const [s, side, people] of this.stage.crowds) {
@@ -278,6 +280,8 @@ export class Track {
         }
         index.push(o, o + 1, o + 2, o, o + 2, o + 3)
         phase.push(hash * 10)
+        at.push(i * STEP)
+        ys.push(y)
       }
     }
     if (!index.length) return
@@ -291,7 +295,7 @@ export class Track {
     mesh.frustumCulled = false // the cards grow from their anchors in view space
     group.add(mesh)
     this.crowdRows = rows
-    return rows > 1 ? { phase, uv: g.attributes.uv as THREE.BufferAttribute } : undefined
+    return { phase, uv: g.attributes.uv as THREE.BufferAttribute, pos: g.attributes.position as THREE.BufferAttribute, s: at, y: ys, hop: false }
   }
 
   // Within m metres of a solid road edge on the car's side, its body's half width (0.9 m) included
@@ -309,16 +313,30 @@ export class Track {
     })
   }
 
-  // Wave: each spectator is in the waving row for a moment now and then (cheap: a few hundred UVs).
+  // A drift past spectators (D170): those within 60 m of s jump and wave hard for 1.5 s. True when
+  // a new cheer starts (for the sound).
+  cheer(s: number, t: number) {
+    const fresh = t > this.cheering.until
+    this.cheering = { s, until: t + 1.5 }
+    return fresh
+  }
+
+  // Wave: each spectator is in the waving row for a moment now and then (cheap: a few hundred UVs);
+  // cheering ones wave fast and jump.
   animate(t: number) {
-    const rows = this.crowdRows
+    const rows = this.crowdRows, ch = this.cheering, on = t < ch.until
     for (const { crowd } of this.pieces) {
       if (!crowd) continue
+      const hop = on && crowd.s.some((s) => Math.abs(s - ch.s) < 60)
       crowd.phase.forEach((p, k) => {
-        const wave = Math.sin(t * 6 + p) > 0.3 && Math.sin(t * 0.7 + p * 3) > -0.2
-        for (let c = 0; c < 4; c++) crowd.uv.setY(k * 4 + c, 1 - ((c < 2 ? 1 : 0) + (wave ? 1 : 0)) / rows)
+        const cheer = hop && Math.abs(crowd.s[k] - ch.s) < 60
+        const wave = cheer ? Math.sin(t * 14 + p) > 0 : Math.sin(t * 6 + p) > 0.3 && Math.sin(t * 0.7 + p * 3) > -0.2
+        if (rows > 1) for (let c = 0; c < 4; c++) crowd.uv.setY(k * 4 + c, 1 - ((c < 2 ? 1 : 0) + (wave ? 1 : 0)) / rows)
+        if (hop || crowd.hop) for (let c = 0; c < 4; c++) crowd.pos.setY(k * 4 + c, crowd.y[k] + (cheer ? Math.abs(Math.sin(t * 9 + p)) * 0.35 : 0))
       })
-      crowd.uv.needsUpdate = true
+      crowd.uv.needsUpdate = rows > 1
+      if (hop || crowd.hop) crowd.pos.needsUpdate = true
+      crowd.hop = hop
     }
   }
 

@@ -62,7 +62,8 @@ export function fitParts(car: Car, model: CarModel, up: CarSave['up']): THREE.Ob
       const w = model.wheels[k], p = at(partMesh(susp >= 5 ? 'flap5' : 'flap3'), w, 1, w[0] > 0)
       if (p) fitted.push(p)
     }
-  const tyres = lvl(up.tyres, 1, 3, 5)
+  // The angle kit shows as today's tyre parts, the diff as the gearbox stickers and liveries (D160).
+  const tyres = lvl(up.angle, 1, 3, 5)
   if (tyres && tyres >= 3)
     for (const w of model.wheels) {
       const p = at(partMesh('flare3'), w, 1, w[0] > 0)
@@ -73,7 +74,7 @@ export function fitParts(car: Car, model: CarModel, up: CarSave['up']): THREE.Ob
     const p = at(partMesh(`exhaust${ex}`), m.exhaust, 1)
     if (p) fitted.push(p)
   }
-  const gear = lvl(up.gearbox, 1, 3, 5)
+  const gear = lvl(up.diff, 1, 3, 5)
   const livery = gear ? model.liveries?.[gear === 1 ? 0 : gear === 3 ? 1 : 2] : undefined
   car.dress(susp ? 0.04 : 0, tyres === 5 ? 1.55 : tyres === 3 ? 1.3 : tyres === 1 ? 1.15 : 1, tyres === 5 ? 0.07 : tyres === 3 ? 0.03 : 0, livery ? liveries.get(livery) : undefined)
   return fitted

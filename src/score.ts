@@ -45,6 +45,7 @@ export class Score {
     for (const note of track.stage.notes) if (note.grade && note.grade <= 2) mark(note.s, note.to, this.hairpin)
     this.crowd = new Uint8Array(n)
     for (const [s] of track.stage.crowds) mark(s - CROWD, s + CROWD, this.crowd)
+    this.drop()
   }
 
   private get barTime() {
@@ -95,8 +96,9 @@ export class Score {
     this.drop()
   }
 
+  // The chain starts again; Chain starter (team perk, D160) starts it higher.
   drop() {
     this.points = this.bar = this.time = 0
-    this.mult = 1
+    this.mult = 1 + Math.round(this.fx.chainStart ?? 0)
   }
 }

@@ -17,7 +17,7 @@ export type Profile = { v: 1; cars: Record<string, CarSave>; settings: Settings;
 
 const DB = 'kit-car-rally', STORE = 'save', KEY = 'profile'
 
-export const newCar = (): CarSave => ({ wallet: 0, up: { engine: 0, gearbox: 0, suspension: 0, tyres: 0, body: 0, unique: 0 }, tracks: {}, pb: {}, runs: 0, shop: {} })
+export const newCar = (): CarSave => ({ wallet: 0, up: { angle: 0, engine: 0, diff: 0, suspension: 0, body: 0, unique: 0 }, tracks: {}, pb: {}, runs: 0, shop: {} })
 
 export function newProfile(): Profile {
   const lang = navigator.language?.toLowerCase().startsWith('pl') ? 'pl' : 'en'
@@ -74,6 +74,16 @@ const devMoney = (() => {
 export function carSave(p: Profile, id: string) {
   const c = (p.cars[id] ??= newCar())
   c.shop ??= {} // saves from before the shop
+  // Saves from before the drift garage (D160): gearbox levels become diff levels, tyres angle kit,
+  // and the two team perks that changed carry their levels over.
+  const old = c.up as Record<string, number>
+  if ('gearbox' in old) {
+    c.up = { angle: old.tyres ?? 0, engine: old.engine ?? 0, diff: old.gearbox ?? 0, suspension: old.suspension ?? 0, body: old.body ?? 0, unique: old.unique ?? 0 }
+    if (c.shop['puncture-proof']) c.shop['chain-starter'] = Math.min(2, c.shop['puncture-proof'])
+    if (c.shop['seasoned-co-driver']) c.shop.fuse = c.shop['seasoned-co-driver']
+    delete c.shop['puncture-proof']
+    delete c.shop['seasoned-co-driver']
+  }
   if (devMoney) c.wallet = Math.max(c.wallet, 1_000_000)
   return c
 }

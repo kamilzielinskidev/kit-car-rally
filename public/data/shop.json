@@ -5,7 +5,7 @@
   { "id": "pit-crew", "price": [5000, 10000, 20000], "per": 2 },
   { "id": "head-start", "price": [6000, 14000], "per": 1 },
   { "id": "sponsor-deal", "price": [4000, 8000, 16000], "per": 0.1 },
-  { "id": "puncture-proof", "price": [3000, 7000], "per": 0.3 },
-  { "id": "seasoned-co-driver", "price": [8000], "per": 1 },
+  { "id": "chain-starter", "price": [6000, 15000], "per": 1 },
+  { "id": "fuse", "price": [8000], "per": 0.5 },
   { "id": "insurance", "price": [25000], "per": 1 }
 ]

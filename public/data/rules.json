@@ -27,15 +27,15 @@
   "events": [3, 4],
   "damage": { "free": 3, "full": 22, "half": 72, "power": 3.3, "front": [1, 0.5, 0.2, 0.1], "rear": [1, 0.15, 0.2, 0.1], "side": [1, 0.05, 0.5, 0.3], "landing": 8, "landingPct": 2.5, "puncture": [0.02, 0.3] },
   "upgrades": {
-    "lines": ["engine", "gearbox", "suspension", "tyres", "body"],
+    "lines": ["angle", "engine", "diff", "suspension", "body"],
     "price": [3240, 5180, 8300, 13270, 21240],
     "uniquePrice": [5400, 8640, 13820],
     "fx": {
-      "engine": ["power", [0.05, 0.04, 0.03, 0.025, 0.02]],
-      "gearbox": ["accel", [0.04, 0.03, 0.025, 0.02, 0.015]],
-      "suspension": ["handling", [0.04, 0.03, 0.025, 0.02, 0.015]],
-      "tyres": ["grip", [0.04, 0.03, 0.025, 0.02, 0.015]],
-      "body": ["toughness", [0.06, 0.05, 0.04, 0.03, 0.02]]
+      "angle": { "driftAngle": [3, 2.5, 2, 1.5, 1] },
+      "engine": { "power": [0.05, 0.04, 0.03, 0.025, 0.02] },
+      "diff": { "driftTraction": [0.06, 0.05, 0.04, 0.03, 0.02], "driftKeep": [0.03, 0.025, 0.02, 0.015, 0.01] },
+      "suspension": { "driftAssist": [0.06, 0.05, 0.04, 0.03, 0.02] },
+      "body": { "toughness": [0.06, 0.05, 0.04, 0.03, 0.02] }
     }
   }
 }

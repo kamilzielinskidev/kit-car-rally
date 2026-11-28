@@ -51,9 +51,9 @@ export type Rules = {
   }
   events: [number, number] // road events per race
   damage: { free: number; full: number; half: number; power: number; front: number[]; rear: number[]; side: number[]; landing: number; landingPct: number; puncture: [number, number] }
-  upgrades: { lines: Line[]; price: number[]; uniquePrice: number[]; fx: Record<Line, [string, number[]]> }
+  upgrades: { lines: Line[]; price: number[]; uniquePrice: number[]; fx: Record<Line, Record<string, number[]>> } // fx: per line, fx key → step per level
 }
-export type Line = 'engine' | 'gearbox' | 'suspension' | 'tyres' | 'body'
+export type Line = 'angle' | 'engine' | 'diff' | 'suspension' | 'body' // garage lines (D160)
 
 export type Data = {
   cars: CarDef[]

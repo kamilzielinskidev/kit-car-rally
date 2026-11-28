@@ -145,16 +145,14 @@ export class Run {
     }
     add(this.car.trait)
     const up = this.save.up
-    for (const line of this.rules.upgrades.lines) {
-      const [key, steps] = this.rules.upgrades.fx[line]
-      out[key] = (out[key] ?? 0) + steps.slice(0, up[line]).reduce((a, b) => a + b, 0)
-    }
+    for (const line of this.rules.upgrades.lines)
+      for (const [key, steps] of Object.entries(this.rules.upgrades.fx[line])) out[key] = (out[key] ?? 0) + steps.slice(0, up[line]).reduce((a, b) => a + b, 0)
     if (up.unique) add(this.car.unique[up.unique - 1])
     for (const [id, level] of Object.entries(this.cards)) {
       const fx = this.card(id).fx
       if (fx) add(fx, this.rules.cards.level[level - 1])
     }
-    add({ notesAhead: this.per('seasoned-co-driver'), puncture: -this.per('puncture-proof') })
+    add({ chainStart: this.shop('chain-starter'), chainTime: this.per('fuse') })
     if (this.heroic >= 3) out.noteLate = (out.noteLate ?? 0) + 1 // Hungover co-driver (design.md §9)
     return out
   }

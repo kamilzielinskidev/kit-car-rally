@@ -118,7 +118,6 @@ function physics(s: CarSpec, fx: Fx) {
       entryGrip: Math.max(0.05, HANDBRAKE_LAT - f('entryGrip')), // rear side grip right after an entry…
       recover: DRIFT.recover + f('entryTime'), // … coming back over this many s
     },
-    slideGrip: f('slideGrip'),
     downhill: f('downhill'),
     harm: (1.25 - 0.1 * s.toughness) / (1 + f('toughness')),
     zoneHarm: [1 + f('dmgBody'), 1 + f('dmgEngine'), 1 + f('dmgSusp'), 1 + f('dmgTyre')],
@@ -343,8 +342,7 @@ export class Car {
     // to 0.1 m of body lift, none from 0.25 m.
     const grounded = this.air ? clamp(1 - (this.pos.y - this.groundY - 0.1) / 0.15, 0, 1) : 1
     const gripF = mu * frontShare * p.mass * G * grounded
-    const sliding = Math.abs(this.slip) > 0.12
-    const gripR = mu * (1 - frontShare) * p.mass * G * REAR_BIAS * grounded * (sliding ? 1 + p.slideGrip : 1)
+    const gripR = mu * (1 - frontShare) * p.mass * G * REAR_BIAS * grounded
 
     // Automatic gearbox; hold brake at a standstill to reverse.
     this.reversing = inp.brake > 0 && !inp.throttle && u < 0.5

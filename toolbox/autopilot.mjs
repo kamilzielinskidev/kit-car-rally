@@ -68,7 +68,7 @@ const [mode = 'races', ...args] = process.argv.slice(2)
 
 if (mode === 'races') {
   const [carId, skill = 'good', level = '0'] = args
-  const lv = Number(level), up = { engine: lv, gearbox: lv, suspension: lv, tyres: lv, body: lv, unique: 0 }
+  const lv = Number(level), up = { angle: lv, engine: lv, diff: lv, suspension: lv, body: lv, unique: 0 }
   for (const def of cars.filter((c) => !carId || c.id === carId)) {
     console.log(`\n${def.name}, skill ${skill}, upgrade level ${lv}, no cards: score / leader's, body damage at the finish`)
     for (const tr of tracks) {
@@ -89,7 +89,7 @@ function race(run, def, skill, touch) {
 if (mode === 'runs') {
   const [carId = 'golf', skill = 'good', level = '0', tierArg = '0', touchArg = '1'] = args
   const def = cars.find((c) => c.id === carId), lv = Number(level), tier = Number(tierArg), touch = Number(touchArg)
-  const save = { ...newCar(), up: { engine: lv, gearbox: lv, suspension: lv, tyres: lv, body: lv, unique: Math.min(3, lv) } }
+  const save = { ...newCar(), up: { angle: lv, engine: lv, diff: lv, suspension: lv, body: lv, unique: Math.min(3, lv) } }
   let total = 0, podiums = 0
   for (const tr of tracks) {
     const run = new Run(data, tr, def, structuredClone(save), tier, 1000 + tr.no)

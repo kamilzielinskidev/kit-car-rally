@@ -104,7 +104,7 @@ export class Session {
       if (ev.kind === 'tree') this.fallenTree(ev.s)
     }
     this.notes.sort((x, y) => x.s - y.s)
-    this.score = new Score(this.track)
+    this.score = new Score(this.track, o.fx)
     this.setFx(o.fx)
     this.camDir.set(Math.sin(car.heading), 0, Math.cos(car.heading))
     this.camPos.copy(car.pos).addScaledVector(this.camDir, -6.2).add(new THREE.Vector3(0, 2.4, 0))
@@ -196,7 +196,7 @@ export class Session {
     const from = late >= 1 ? Math.max(0, k - 1) : k
     const reach = Math.max(30, car.speed * 3) * (late >= 0.5 && late < 1 ? 0.5 : 1)
     const near = this.notes[from].s - car.s < reach || late >= 1
-    this.calls = { notes: near ? this.notes.slice(from, from + 2 + Math.round(fx.notesAhead ?? 0)) : [], lost: false }
+    this.calls = { notes: near ? this.notes.slice(from, from + 2) : [], lost: false }
   }
 
   scale = 1 // game time per real time this frame (the card moment slows it)

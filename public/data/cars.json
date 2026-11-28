@@ -13,7 +13,7 @@
     "drift": { "target": 30, "steer": 18, "gas": 12, "assist": 0.7, "giveBack": 0.5, "traction": 0.65 },
     "trait": { "anglePoints": 0.5 },
     "gauge": { "max": 180, "tick": 10, "label": 20, "face": "#0e0e0e", "ink": "#e8e8e0", "needle": "#ff8000", "ring": "#4a4a4a", "accent": "#ffb000", "accentFrom": 100 },
-    "unique": [{ "drift": 0.08, "slideGrip": 0.04 }, { "drift": 0.15, "slideGrip": 0.08 }, { "drift": 0.2, "slideGrip": 0.12 }] },
+    "unique": [{ "chainTime": 0.3 }, { "chainTime": 0.6 }, { "chainTime": 0.9 }] },
   { "id": "skoda", "name": "Skodek Felicity Kit", "drive": "front", "power": 1.8, "grip": 2.85, "weight": 3, "toughness": 3, "stars": 2, "crew": ["pavel", "marta"],
     "drift": { "target": 25, "steer": 15, "gas": 8, "assist": 1, "giveBack": 0.5, "traction": 0.5 },
     "trait": { "repairCost": -0.5, "bankPoints": 0.25 },

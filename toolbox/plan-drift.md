@@ -1,6 +1,6 @@
 # Plan: drift game (D145–D160)
 
-Status 2026-11-28: agreed; phases 1–7 built (D161–D167), phase 8 (checks and the Fable review) next. Every number is a starting value (*tune* in phase 7). Each phase
+Status 2026-11-28: agreed; phases 1–7 built (D161–D167); phase 8 (checks and review) is the user's. Every number is a starting value (*tune* in phase 7). Each phase
 ends with `npm run build` and a commit on main; a Fable xhigh review closes the plan, as for the long
 races (D131).
 

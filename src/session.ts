@@ -347,6 +347,7 @@ export class Session {
       damage: { ...this.car.damage },
       wrecked,
       retired,
+      stats: { ...this.score.stats },
     }
     this.onFinish?.(this.result)
   }

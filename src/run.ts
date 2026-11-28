@@ -24,6 +24,7 @@ export type StageResult = {
   damage: Damage
   wrecked: boolean
   retired: boolean
+  stats?: { best: number; top: number; longest: number; insane: number; lost: number } // for the results tally (D170)
 }
 export type MoneyLine = { label: string; amount: number }
 export type Standing = { name: string; nat: string; score: number; player?: boolean; rival?: boolean }

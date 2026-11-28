@@ -145,6 +145,9 @@ table { border-collapse: collapse; }
 .paper .sub { font-weight: 700; font-style: italic; }
 .paper .money .sum td { color: #1a1712; border-color: #1a1712; }
 .paper small { color: #4a443a; }
+.paper .tally { font-size: 0.85em; animation: appear 0.4s 1.2s both; }
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .paper .tally { animation: none; } }
 .paper .good { color: #0a6a1a; }
 
 /* menu button on the between-stage screens */

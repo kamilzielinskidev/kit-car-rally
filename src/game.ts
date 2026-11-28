@@ -591,7 +591,8 @@ export class Game {
         ${this.photo ? `<img class="photo" src="${this.photo}" alt="">` : '<div class="photo"></div>'}
         <div>
           <p class="sub">${esc(sub)}</p>
-          ${end.position ? `<p>${t('end.position')}: <b>P${end.position}</b> · ${points(end.score)} · ${clock(end.time)}${end.pb ? ` · <span class="good">${t('results.pb')}</span>` : ''}</p>` : ''}
+          ${end.position ? `<p>${t('end.position')}: <b>P${end.position}</b> · <span data-count>${points(end.score)}</span> · ${clock(end.time)}${end.pb ? ` · <span class="good">${t('results.pb')}</span>` : ''}</p>` : ''}
+          ${end.position && res.stats ? `<p class="tally">${this.tally(res.stats)}</p>` : ''}
           <table class="money"><tr><td>${t('money.splits', { n: run.splits.length })}</td><td>${money(splitMoney)}</td></tr>${end.money.map((b) => `<tr><td>${t(b.label)}</td><td>${money(b.amount)}</td></tr>`).join('')}<tr class="sum"><td>${t('end.banked', { car: esc(car) })}</td><td>${money(end.banked)}</td></tr></table>
           ${end.unlocked ? `<p class="good">${t(end.unlocked === 'next' ? 'end.unlocked' : 'end.heroicOpen')}</p>` : ''}
         </div>
@@ -603,6 +604,34 @@ export class Game {
       this.run = undefined
       this.garage()
     })
+    // The score counts up in ticks, then the tally appears (D170).
+    const count = el.querySelector<HTMLElement>('[data-count]')
+    if (count && !calm) {
+      const t0 = performance.now()
+      let tick = 0
+      const step = (now: number) => {
+        if (!count.isConnected) return
+        const k = Math.min(1, (now - t0) / 1200)
+        count.textContent = points(end.score * (1 - (1 - k) ** 3))
+        if (k < 1 && now - tick > 60) {
+          tick = now
+          audio.tick(k)
+        }
+        if (k < 1) requestAnimationFrame(step)
+      }
+      count.textContent = points(0)
+      requestAnimationFrame(step)
+    }
+  }
+
+  private tally(st: NonNullable<StageResult['stats']>) {
+    return [
+      t('tally.best', { n: points(st.best) }),
+      t('tally.top', { n: st.top }),
+      t('tally.longest', { n: st.longest.toFixed(1) }),
+      t('tally.insane', { n: st.insane }),
+      t('tally.lost', { n: st.lost }),
+    ].join(' · ')
   }
 
   private headline(run: Run, end: RunEnd, village: string, car: string): string {

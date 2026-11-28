@@ -1,6 +1,6 @@
 # Plan: score feel (making points fun to earn)
 
-Status 2026-11-28: agreed as a whole (option C, D170). User: "make gaining points more entertaining,
+Status 2026-11-28: agreed as a whole (option C, D170); built in phases 1–4 (defaults in D171). User: "make gaining points more entertaining,
 think about animations etc, take inspirations from other games". Scoring numbers (D146, D157, D163,
 D167) stay as they are, so the field's reference scores and the phase 7 balance stay valid. Every
 number here is a starting value (*tune*).

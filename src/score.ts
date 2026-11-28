@@ -16,12 +16,30 @@ const BIG_ANGLE = 35, FAST = 90 / 3.6, VTEC = 110 / 3.6, LONG = 3, FLICK = 0.5, 
 // A knock closing slower than this (km/h) keeps the chain; the Wolf GTi's trait raises it (D159).
 const KNOCK = 20
 
+// What a drift qualified for, shown as tags on its word (D170); the fx key that pays for each.
+export type Tag = 'angle' | 'fast' | 'long' | 'hairpin' | 'crowd' | 'wall' | 'flick'
+export const PAYS: Record<Tag, string> = { angle: 'anglePoints', fast: 'fastPoints', long: 'longPoints', hairpin: 'hairpinPoints', crowd: 'crowdPoints', wall: 'wallPoints', flick: 'flickMult' }
+// A drift's word by its raw points: the drift autopilot's p50, p75, p90 and p98 (D170). *tune*
+export const WORDS: [number, string][] = [[175, 'insane'], [130, 'awesome'], [95, 'great'], [60, 'nice']]
+export type BankCause = 'fuse' | 'split' | 'finish'
+export type ScoreEvents = {
+  drift?(points: number, tags: Tag[], n: number): void // a drift of `min` s or more ended; n: its number in the chain
+  mult?(m: number): void
+  bank?(total: number, points: number, mult: number, cause: BankCause): void
+  lost?(total: number): void
+}
+
 export class Score {
   points = 0 // the chain, not yet banked
   mult = 1
   bar = 0 // s left on the chain bar
   banked = 0 // the race's score
+  on: ScoreEvents = {} // for the HUD and sound; the toolbox leaves it empty
+  stats = { best: 0, top: 1, longest: 0, insane: 0, lost: 0 } // for the results tally (D170)
   private time = 0 // s into the current drift
+  private drift = 0 // raw points of the current drift
+  private n = 0 // drifts in this chain
+  private tags = new Set<Tag>() // of the current drift
   private since = Infinity // s since the last drift ended
   private side = 0 // which way the last drift went
   private flick = false // this drift flicked out of one the other way
@@ -54,15 +72,32 @@ export class Score {
     return Math.max(0.5, CHAIN.time + (this.fx.chainTime ?? 0))
   }
 
+  private get min() {
+    return Math.max(0.3, CHAIN.min + (this.fx.chainMin ?? 0))
+  }
+
+  // The highest multiplier, Showman included.
+  get cap() {
+    return CHAIN.max + Math.round(this.fx.multCap ?? 0)
+  }
+
   // Share of the chain bar left, for the HUD.
   get share() {
     return this.bar / this.barTime
   }
 
+  // The car is drifting past spectators (the crowd cheers, D170).
+  get inCrowd() {
+    return this.time > 0 && this.tags.has('crowd')
+  }
+
   step(car: Car, dt: number) {
     const fx = this.fx, f = (k: string) => fx[k] ?? 0
     if (!car.drifting) {
-      if (this.time > 0) this.since = 0
+      if (this.time > 0) {
+        this.since = 0
+        this.endDrift()
+      }
       this.since += dt
       this.time = 0
       if (this.bar <= 0) return
@@ -70,27 +105,52 @@ export class Score {
       if (this.bar <= 0) this.bank()
       return
     }
-    const side = Math.sign(car.slip)
+    const side = Math.sign(car.slip), tags = this.tags
     if (this.time === 0) {
       this.flick = this.since < FLICK && side === -this.side
       this.side = side
+      if (this.flick) tags.add('flick')
     }
     const angle = (Math.abs(car.slip) * 180) / Math.PI
-    let bonus = 1 + f('points')
-    if (angle > BIG_ANGLE) bonus *= 1 + f('anglePoints')
-    if (car.speed > FAST) bonus *= 1 + f('fastPoints')
-    if (this.time > LONG) bonus *= 1 + f('longPoints')
-    if (this.hairpin[car.idx]) bonus *= 1 + f('hairpinPoints')
-    if (this.crowd[car.idx]) bonus *= 1 + f('crowdPoints')
-    if (f('wallPoints') && this.track.nearEdge(car.idx, car.lateral)) bonus *= 1 + f('wallPoints')
-    this.points += angle * car.speed * CHAIN.rate * bonus * dt
-    const min = Math.max(0.3, CHAIN.min + f('chainMin'))
-    if (this.time < min && this.time + dt >= min) {
+    const tag = (on: boolean, t: Tag) => {
+      if (!on) return 1
+      tags.add(t)
+      return 1 + f(PAYS[t])
+    }
+    const bonus =
+      (1 + f('points')) *
+      tag(angle > BIG_ANGLE, 'angle') *
+      tag(car.speed > FAST, 'fast') *
+      tag(this.time > LONG, 'long') *
+      tag(!!this.hairpin[car.idx], 'hairpin') *
+      tag(!!this.crowd[car.idx], 'crowd') *
+      tag(this.track.nearEdge(car.idx, car.lateral), 'wall')
+    const add = angle * car.speed * CHAIN.rate * bonus * dt
+    this.points += add
+    this.drift += add
+    if (this.time < this.min && this.time + dt >= this.min) {
       const extra = (car.speed > VTEC ? Math.round(f('fastMult')) : 0) + (this.flick ? Math.round(f('flickMult')) : 0)
-      this.mult = Math.min(CHAIN.max + Math.round(f('multCap')), this.mult + 1 + extra)
+      const m = Math.min(this.cap, this.mult + 1 + extra)
+      if (m > this.mult) {
+        this.mult = m
+        this.stats.top = Math.max(this.stats.top, m)
+        this.on.mult?.(m)
+      }
     }
     this.time += dt
     this.bar = this.barTime
+  }
+
+  // A drift ends: its word, if it lasted long enough to count.
+  private endDrift() {
+    if (this.time >= this.min) {
+      this.n++
+      this.stats.longest = Math.max(this.stats.longest, this.time)
+      if (this.drift >= WORDS[0][0]) this.stats.insane++
+      this.on.drift?.(this.drift, [...this.tags], this.n)
+    }
+    this.drift = 0
+    this.tags.clear()
   }
 
   // A hit closing at `speed` m/s (Infinity: a trip back onto the road): the chain goes unless it was
@@ -98,18 +158,30 @@ export class Score {
   hit(speed: number) {
     if (speed * 3.6 < Math.max(KNOCK, this.fx.wallTap ?? 0)) return false
     const lost = this.points > 0
+    if (lost) {
+      this.stats.lost++
+      this.on.lost?.(this.points * this.mult)
+    }
     this.drop()
     return lost
   }
 
-  bank() {
-    this.banked += this.points * this.mult * (1 + (this.fx.bankPoints ?? 0))
+  bank(cause: BankCause = 'fuse') {
+    if (this.time > 0) this.endDrift()
+    const total = this.points * this.mult * (1 + (this.fx.bankPoints ?? 0))
+    this.banked += total
+    if (total > 0) {
+      this.stats.best = Math.max(this.stats.best, total)
+      this.on.bank?.(total, this.points, this.mult, cause)
+    }
     this.drop()
   }
 
   // The chain starts again; Chain starter (team perk, D160) starts it higher.
   drop() {
-    this.points = this.bar = this.time = 0
+    this.points = this.bar = this.time = this.drift = this.n = 0
+    this.tags.clear()
     this.mult = 1 + Math.round(this.fx.chainStart ?? 0)
+    this.stats.top = Math.max(this.stats.top, this.mult)
   }
 }

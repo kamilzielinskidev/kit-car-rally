@@ -275,7 +275,7 @@ export class Session {
 
   // A split banks the chain (D157).
   private split(k: number) {
-    this.score.bank()
+    this.score.bank('split')
     const s: Split = { k, time: this.clock, score: this.score.banked, field: this.o.field.map((d) => d.scores[k]) }
     this.splits.push(s)
     this.onSplit?.(s)
@@ -323,7 +323,7 @@ export class Session {
   private end(retired: boolean, wrecked: boolean) {
     this.state = 'done'
     if (retired || wrecked) this.score.drop()
-    else this.score.bank()
+    else this.score.bank('finish')
     this.result = {
       time: retired || wrecked ? Infinity : this.clock,
       score: this.score.banked,

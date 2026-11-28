@@ -277,7 +277,33 @@ class Audio {
       case 'animal-mexico': return this.tone(520, 0.35, 0.18, 'square', 0.85) // bleat
       case 'animal-france': return this.tone(140, 1, 0.22, 'sawtooth', 0.8) // moo
       case 'animal-italy': return this.tone(380, 0.6, 0.12, 'square', 1.3) // scooter
+      case 'fuse': return this.tone(2400, 0.025, 0.05, 'square')
+      case 'bank': [1046, 1318, 1568].forEach((f, k) => this.tone(f, 0.16, 0.1, 'triangle', 1, k * 0.05)); return
+      case 'bank-big': [523, 659, 784, 1046, 1318, 1568].forEach((f, k) => this.tone(f, 0.22, 0.12, 'square', 1, k * 0.06)); return
+      case 'chain-lost': [392, 330, 262].forEach((f, k) => this.tone(f, 0.3, 0.1, 'sawtooth', 0.9, k * 0.14)); return
     }
+  }
+
+  // Score feel (D170). A drift's chime climbs a pentatonic scale through the chain (Peggle), two
+  // octaves at most; the best words add a sparkle an octave up.
+  drift(n: number, tier: number) {
+    if (!this.ctx || this.ctx.state !== 'running') return
+    const k = Math.min(n - 1, 10), f = 523 * Math.pow(2, Math.floor(k / 5) + [0, 2, 4, 7, 9][k % 5] / 12)
+    this.tone(f, 0.14, 0.08 + tier * 0.02, 'triangle')
+    if (tier >= 3) this.tone(f * 2, 0.2, 0.05, 'triangle', 1, 0.06)
+  }
+
+  // The multiplier steps up: two rising notes, higher with each step.
+  mult(m: number) {
+    if (!this.ctx || this.ctx.state !== 'running') return
+    const f = 659 * Math.pow(2, (m - 2) / 6)
+    this.tone(f, 0.08, 0.1, 'square')
+    this.tone(f * 1.5, 0.14, 0.1, 'square', 1, 0.07)
+  }
+
+  // A count-up tick, higher as the counter nears its target (0–1).
+  tick(f: number) {
+    if (this.ctx?.state === 'running') this.tone(1100 + f * 1100, 0.02, 0.035, 'square')
   }
 }
 

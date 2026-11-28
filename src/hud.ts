@@ -7,6 +7,9 @@ import { clock, lang, points, t } from './i18n'
 import { esc } from './ui'
 import { Minimap } from './minimap'
 import { Gauge, type GaugeLook } from './gauge'
+import { audio } from './audio'
+import type { Fx } from './data'
+import { PAYS, type Tag, WORDS } from './score'
 
 // Stage HUD (design.md §12), inside the safe area: time, times table and split points top left,
 // pace notes top centre, position and damage top right, speed and gear bottom centre. Updated from
@@ -14,14 +17,25 @@ import { Gauge, type GaugeLook } from './gauge'
 // they change.
 
 const $ = (id: string) => document.getElementById(id)!
+const num = (n: number) => Math.round(n).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB')
+// Replay a CSS animation class.
+const restart = (el: HTMLElement, cls: string) => {
+  el.classList.remove(cls)
+  void el.offsetWidth
+  el.classList.add(cls)
+}
+// The OS asks for less motion: no flying, breaking or shaking; numbers just change (D170).
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export class Hud {
   private root = $('hud')
   private minimap = new Minimap($('map') as HTMLCanvasElement)
   private gauge = new Gauge($('gauge') as HTMLCanvasElement)
-  private last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1 }
+  private last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false }
   private msgLeft = 0 // s; runs on game time, so it waits through a card pick
-  private cash = { shown: 0, target: 0 } // race money, counted up towards the target
+  private cash = { shown: 0, target: 0, from: 0, tick: 0 } // the race score, counted up towards the target in ticks
+  private fuse = { left: 0, tick: 0 } // the chain bar's last second ticks
+  private sector = 1 // the road's average sector reference score: how big a bank is (D170)
   private field: { name: string; scores: number[] }[] = []
   private rival = -1
   private span = { from: 0, len: 1 } // stage start and length along the road, m
@@ -37,10 +51,14 @@ export class Hud {
     const tr = session.track
     this.span = { from: tr.startIdx * STEP, len: (tr.finishIdx - tr.startIdx) * STEP }
     this.board()
-    this.cash = { shown: 0, target: 0 }
+    const ref = session.o.stage.scores ?? []
+    this.sector = ref.length ? ref.reduce((a, b) => a + b, 0) / ref.length : Math.max(1, ...this.field.map((d) => d.scores[d.scores.length - 1] / d.scores.length))
+    this.cash = { shown: 0, target: 0, from: 0, tick: 0 }
     $('h-cash').textContent = points(0)
     $('h-bar').innerHTML = session.shares.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
-    this.last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1 }
+    this.last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false }
+    $('h-pops').replaceChildren()
+    $('h-stamp').className = ''
     $('h-count').textContent = ''
     this.message('')
   }
@@ -73,30 +91,133 @@ export class Hud {
     $('h-pos').textContent = text
   }
 
-  // The drift chain (D146): ticks up, flashes red when a hit loses it.
-  pot(value: number, mult: number) {
-    const text = `${Math.floor(value)}`
+  // The drift chain (D146): ticks up; its colour heats with the multiplier (D170).
+  pot(value: number, mult: number, cap: number) {
+    const text = num(Math.floor(value))
     if (text !== this.last.pot) $('h-pot').textContent = this.last.pot = text
     const m = mult > 1 ? `×${mult}` : ''
     if (m !== this.last.mult) $('h-mult').textContent = this.last.mult = m
+    const heat = mult >= cap ? 'max' : mult >= 4 ? 'h4' : mult >= 3 ? 'h3' : mult >= 2 ? 'h2' : ''
+    if (heat !== this.last.heat) $('h-potbox').dataset.heat = this.last.heat = heat
   }
 
-  // Drift chain bar (D146), under the pot: the share of its 3 s left.
-  chain(share: number) {
-    const w = Math.round(share * 100)
-    if (w !== this.last.chain) ($('h-chain').firstElementChild as HTMLElement).style.width = `${(this.last.chain = w)}%`
+  // Drift chain bar (D146), under the pot, burning down like a fuse: the share of its 3 s left; red,
+  // jittering and ticking in its last second (D170).
+  chain(share: number, left: number) {
+    const el = $('h-chain'), w = Math.round(share * 100)
+    if (w !== this.last.chain) {
+      ;(el.firstElementChild as HTMLElement).style.width = `${(this.last.chain = w)}%`
+      el.classList.toggle('on', w > 0)
+    }
+    const short = left > 0 && left < 1
+    if (short !== this.last.short) el.classList.toggle('short', (this.last.short = short))
+    const now = performance.now()
+    if (short && left < this.fuse.left && now - this.fuse.tick > 140) {
+      this.fuse.tick = now
+      audio.sfx('fuse')
+    }
+    this.fuse.left = left
   }
 
-  potLost() {
-    const el = $('h-potbox')
-    el.classList.remove('lost')
-    void el.offsetWidth
-    el.classList.add('lost')
+  // A drift ends (D170): its raw points rise above the chain, with a word from p50 up and the tags it
+  // earned; tags a card or trait pays for always show, in yellow with the bonus. Its chime climbs
+  // through the chain.
+  drift(p: number, tags: Tag[], n: number, fx: Fx) {
+    const k = WORDS.findIndex(([min]) => p >= min), word = k < 0 ? '' : WORDS[k][1], tier = k < 0 ? 0 : WORDS.length - k
+    const shown = tags
+      .map((tag) => ({ tag, pay: fx[PAYS[tag]] ?? 0 }))
+      .filter((x) => x.pay || word)
+      .sort((a, b) => (b.pay ? 1 : 0) - (a.pay ? 1 : 0))
+      .slice(0, 3)
+      .map(({ tag, pay }) => `<i class="${pay ? 'pay' : ''}">${t(`tag.${tag}`)}${pay ? ` ${tag === 'flick' ? `+×${Math.round(pay)}` : `+${Math.round(pay * 100)}%`}` : ''}</i>`)
+    const el = document.createElement('div')
+    el.className = `pop ${word}`
+    el.innerHTML = `${word ? `<b>${t(`word.${word}`)}</b> ` : ''}+${num(p)}${shown.length ? ` <span>${shown.join('')}</span>` : ''}`
+    const box = $('h-pops')
+    box.append(el)
+    while (box.children.length > 2) box.firstElementChild!.remove()
+    setTimeout(() => el.remove(), 900)
+    audio.drift(n, tier)
   }
 
-  // The race's banked score: the counter runs up to it.
-  earned(n: number) {
-    this.cash.target = n
+  // The multiplier steps up: the ×N stamps in.
+  mult(m: number) {
+    restart($('h-mult'), 'stamp')
+    audio.mult(m)
+  }
+
+  // A bank (D170): the chain shows its sum, collapses to the total and flies to the race score, which
+  // counts up when it lands. Size against the road's average sector: under 40% just the flight;
+  // 40–100% "Banked!" and a coin chord; a whole sector's worth or more "Mega chain!", the crowd and a
+  // sparkle. Returns the size (0–2), for the camera.
+  bank(total: number, pts: number, mult: number, banked: number) {
+    const tier = total >= this.sector ? 2 : total >= this.sector * 0.4 ? 1 : 0
+    if (tier === 2) {
+      this.stamp(t('hud.mega'), 'mega')
+      audio.sfx('cheer', 0.5)
+    } else if (tier === 1) this.stamp(t('hud.banked'), 'banked')
+    const land = () => {
+      this.cash.from = this.cash.shown
+      this.cash.target = banked
+      restart($('h-cash'), 'bump')
+      if (tier) audio.sfx(tier === 2 ? 'bank-big' : 'bank')
+      if (tier === 2 && !calm) this.sparkle()
+    }
+    if (calm) {
+      land()
+      return tier
+    }
+    const a = $('h-potbox').getBoundingClientRect(), b = $('h-cash').getBoundingClientRect()
+    const x = a.left + a.width / 2, y = a.top + a.height / 2, dx = b.left + b.width / 2 - x, dy = b.top + b.height / 2 - y
+    const el = document.createElement('div')
+    el.className = 'fly'
+    el.textContent = `${num(pts)} ×${mult}`
+    el.style.left = `${x}px`
+    el.style.top = `${y}px`
+    this.root.append(el)
+    setTimeout(() => (el.textContent = num(total)), 180)
+    const at = (fx: number, fy: number, scale: number) => `translate(calc(-50% + ${dx * fx}px), calc(-50% + ${dy * fy}px)) scale(${scale})`
+    el.animate([{ transform: at(0, 0, 1) }, { transform: at(0, 0, 1.35), offset: 0.25 }, { transform: at(0.35, 0.75, 1), offset: 0.6 }, { transform: at(1, 1, 0.6), opacity: 0.7 }], { duration: 750, easing: 'ease-in' }).onfinish = () => {
+      el.remove()
+      land()
+    }
+    return tier
+  }
+
+  // A hit loses the chain (D170): the number shakes red and breaks in two, "Chain lost".
+  lost(total: number) {
+    restart($('h-potbox'), 'lost')
+    this.stamp(t('hud.chainLost', { n: num(total) }), 'lost')
+    audio.sfx('chain-lost')
+    if (calm) return
+    const pot = $('h-pot'), r = pot.getBoundingClientRect(), font = getComputedStyle(pot).font
+    for (const side of ['l', 'r']) {
+      const el = document.createElement('b')
+      el.className = `shard ${side}`
+      el.textContent = pot.textContent
+      Object.assign(el.style, { left: `${r.left}px`, top: `${r.top}px`, font })
+      this.root.append(el)
+      setTimeout(() => el.remove(), 800)
+    }
+  }
+
+  private stamp(text: string, cls: string) {
+    const el = $('h-stamp')
+    el.textContent = text
+    el.className = cls
+    restart(el, 'on')
+  }
+
+  // Gold flecks burst from the race score.
+  private sparkle() {
+    const r = $('h-cash').getBoundingClientRect()
+    for (let k = 0; k < 10; k++) {
+      const el = document.createElement('i'), a = (k / 10) * Math.PI * 2, d = 28 + Math.random() * 30
+      el.className = 'fleck'
+      Object.assign(el.style, { left: `${r.left + r.width / 2}px`, top: `${r.top + r.height / 2}px` })
+      this.root.append(el)
+      el.animate([{ transform: 'translate(-50%, -50%)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px))`, opacity: 0 }], { duration: 550, easing: 'ease-out' }).onfinish = () => el.remove()
+    }
   }
 
   // Score table, always on (D116, D157): the top 3, you with the drivers just ahead and behind, and
@@ -131,6 +252,11 @@ export class Hud {
     if (cash.shown !== cash.target) {
       cash.shown = cash.shown < cash.target ? Math.min(cash.target, cash.shown + Math.max(40, (cash.target - cash.shown) * 3) * dt) : cash.target
       $('h-cash').textContent = points(cash.shown)
+      const now = performance.now()
+      if (now - cash.tick > 60) {
+        cash.tick = now
+        audio.tick((cash.shown - cash.from) / Math.max(1, cash.target - cash.from))
+      }
     }
     const c = clock(Math.max(0, session.clock))
     if (c !== this.last.clock) $('h-clock').textContent = this.last.clock = c

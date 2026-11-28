@@ -205,7 +205,56 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 /* drift chain bar (D146) under the chain's points */
 #h-chain { position: absolute; left: 50%; top: calc(100% + 3px); width: 6em; height: 0.3em; transform: translateX(-50%); background: rgba(0, 0, 0, 0.5); border: 2px solid #000; }
 #h-chain i { display: block; width: 0; height: 100%; background: var(--yellow); }
-@keyframes potlost { 0%, 40% { color: #ff3b2a; transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
+@keyframes potlost { 0%, 40% { color: #ff3b2a; transform: translateX(-50%) scale(1.25); } 10%, 30% { transform: translateX(calc(-50% - 4px)) scale(1.25); } 20% { transform: translateX(calc(-50% + 4px)) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
+/* score feel (D170): the chain heats with the multiplier and burns at the cap */
+#h-mult { display: inline-block; }
+#h-mult.stamp { animation: multstamp 0.3s cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes multstamp { 0% { transform: scale(1.9); } 100% { transform: scale(1); } }
+#h-potbox[data-heat='h2'] #h-pot { color: #fff3a0; }
+#h-potbox[data-heat='h3'] #h-pot { color: var(--yellow); }
+#h-potbox[data-heat='h4'] #h-pot { color: #ff9a2a; }
+#h-potbox[data-heat='max'] #h-pot { color: #ff5a6e; }
+#h-potbox[data-heat='max'] { padding: 0 0.3em; background: rgba(60, 10, 0, 0.45); box-shadow: 0 0 0 2px #000, 0 0 10px 3px rgba(255, 110, 30, 0.75); animation: burn 0.7s ease-in-out infinite alternate; }
+@keyframes burn { to { box-shadow: 0 0 0 2px #000, 0 0 16px 6px rgba(255, 70, 40, 0.85); } }
+/* the chain bar is a fuse: a spark at its end; red, jittering in its last second */
+#h-chain i { position: relative; }
+#h-chain.on i::after { content: ''; position: absolute; right: -4px; top: 50%; width: 6px; height: 6px; margin-top: -3px; background: #fff6c0; box-shadow: 0 0 6px 2px #ff9a2a; animation: spark 0.3s steps(2) infinite; }
+@keyframes spark { 50% { transform: scale(0.5); } }
+#h-chain.short i { background: #ff3b2a; }
+#h-chain.short { animation: jitter 0.1s steps(2) infinite; }
+@keyframes jitter { 50% { transform: translateX(calc(-50% + 2px)); } }
+/* drift words: rise from above the chain and fade; the newest at the bottom, two at most */
+#h-pops { position: absolute; bottom: calc(max(10px, var(--sb)) + 2.9em); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.1em; white-space: nowrap; }
+.pop { font-size: 1.05em; animation: popin 0.9s ease-out forwards; }
+.pop b { font-weight: 400; }
+.pop.great b { color: var(--yellow); }
+.pop.awesome b { color: #ff9a2a; font-size: 1.15em; }
+.pop.insane b { color: #ff5aa8; font-size: 1.3em; }
+.pop span i { font-style: normal; font-size: 0.7em; margin-left: 0.35em; padding: 0 0.3em; background: rgba(0, 0, 0, 0.5); color: var(--muted); }
+.pop span i.pay { color: var(--yellow); }
+@keyframes popin { 0% { opacity: 0; transform: scale(1.5); } 15% { opacity: 1; transform: scale(0.95); } 25%, 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-0.8em); } }
+/* stamps: Banked!, Mega chain!, Chain lost */
+#h-stamp { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%); font-size: 1.7em; color: var(--yellow); opacity: 0; white-space: nowrap; }
+#h-stamp.mega { font-size: 2.4em; color: #ffd84a; text-shadow: 3px 3px 0 #b0281a, 5px 5px 0 #000; }
+#h-stamp.lost { color: #ff3b2a; }
+#h-stamp.on { animation: stamp 1.1s ease-out forwards; }
+@keyframes stamp { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(0.92); } 22%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
+/* a bank flies to the race score; the score bumps when it lands */
+.fly { position: fixed; font-size: 1.5em; color: var(--yellow); white-space: nowrap; transform: translate(-50%, -50%); }
+#h-cash { display: inline-block; }
+#h-cash.bump { animation: bump 0.3s cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes bump { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+.fleck { position: fixed; width: 5px; height: 5px; background: #ffd84a; box-shadow: 1px 1px 0 #000; }
+/* a lost chain breaks in two and falls */
+.shard { position: fixed; color: #ff3b2a; animation: fall 0.75s ease-in forwards; }
+.shard.l { clip-path: inset(0 50% 0 0); --turn: -25deg; --dx: -14px; }
+.shard.r { clip-path: inset(0 0 0 50%); --turn: 25deg; --dx: 14px; }
+@keyframes fall { to { transform: translate(var(--dx), 70px) rotate(var(--turn)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #h-mult.stamp, #h-chain.short, #h-cash.bump, #h-potbox.lost, #h-potbox[data-heat='max'] { animation: none; }
+  .pop, #h-stamp.on { animation-name: fade; }
+}
+@keyframes fade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 #h-count { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%) scale(0.4); font-size: 5em; color: var(--yellow); opacity: 0; }
 #h-count.on { animation: count 0.9s ease-out forwards; }
 @keyframes count { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.5); } 60% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }

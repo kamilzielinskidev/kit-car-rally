@@ -363,8 +363,15 @@ export class Game {
     const s = this.session
     this.car.onLand = (vy) => vy > 4 && s.hit(Math.min(0.6, (vy - 4) / 8))
     // A hit or a trip back onto the road loses the chain (D146), knocks do not.
-    const lose = (speed = Infinity) => s.score.hit(speed) && this.hud.potLost()
+    const lose = (speed = Infinity) => s.score.hit(speed)
     this.car.onReset = lose
+    // Score feel (D170): words, stamps, flights and sounds from the score's events.
+    s.score.on = {
+      drift: (p, tags, n) => this.hud.drift(p, tags, n, s.score.fx),
+      mult: (m) => this.hud.mult(m),
+      bank: (total, p, m) => this.hud.bank(total, p, m, s.score.banked),
+      lost: (total) => this.hud.lost(total),
+    }
     this.hud.show(s, this.def.gauge)
     if (run.track.no === 1 && !this.profile.tips.includes('controls')) {
       this.profile.tips.push('controls')
@@ -423,9 +430,8 @@ export class Game {
     this.world.mode = {
       update: (dt, now) => {
         s.update(dt, now)
-        this.hud.pot(s.score.points, s.score.mult)
-        this.hud.chain(s.score.share)
-        this.hud.earned(s.score.banked)
+        this.hud.pot(s.score.points, s.score.mult, s.score.cap)
+        this.hud.chain(s.score.share, s.score.bar)
         this.hud.frame(s, this.car, dt)
         this.updateDebris(dt)
         this.fx.update(s.frozen ? 0 : dt, this.car, this.world.camera, s.throttle, s.brake)

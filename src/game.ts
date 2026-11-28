@@ -243,7 +243,7 @@ export class Game {
       const tiers = ts?.beaten ? [0, 1, 2, 3] : [0]
       const road = this.data.countries.find((c) => c.id === tr.country)!.roads.find((r) => r.id === tr.road)!
       el.querySelector('#detail')!.innerHTML = html`<h3>${tr.no}. ${esc(tr.name)}</h3>
-        <p>${t(`country.${tr.country}`)} · ${t(`surface.${this.data.countries.find((c) => c.id === tr.country)!.surface}`)} · ${t('tracks.minutes', { n: Math.round((road.sectors * (road.time[0] + road.time[1])) / 2 / 60 * 1.12) })} · ${t('tracks.splits', { n: road.sectors - 1 })}</p>
+        <p>${t(`country.${tr.country}`)} · ${t(`surface.${this.data.countries.find((c) => c.id === tr.country)!.surface}`)} · ${t('tracks.minutes', { n: Math.round((road.sectors * (road.time[0] + road.time[1])) / 2 / 60 * 1.3) })} · ${t('tracks.splits', { n: road.sectors - 1 })}</p>
         <p class="${avg + 0.05 < tr.level ? 'warn' : ''}">${t('tracks.level', { n: tr.level })} (${t('tracks.yours', { n: avg.toFixed(1) })})</p>
         ${ts?.best ? `<p>${t('tracks.best', { n: ts.best })}</p>` : ''}${s.pb[tr.id] ? `<p class="muted">${t('map.pb', { t: clock(s.pb[tr.id]) })}</p>` : ''}
         <div class="tiers">${tiers

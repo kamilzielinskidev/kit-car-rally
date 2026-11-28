@@ -41,15 +41,15 @@ no car spins, and a 2 s drift at the target angle loses 5–15% speed.
 - Sectors: tracks 1–5 have 5 sectors of 40–50 s reference time, 6–10 have 5 of 45–55 s, 11–15 have
   6 of 45–55 s. Drifting took 1.45 × the grip reference on the drift test road (scripted driver), so
   races run about 5–8 min and splits come every 60–80 s.
-- Fun checks: longest gap without a call 8 s; the existing corner and hairpin counts per country.
+- Fun checks: longest gap without a call 10 s; one grade at most 50–60% of corners; hairpin counts for Italy and France (built: D162).
 
 | Country | Width m | Radius m | Corner angle | Straights m (share) | Crests and jumps | Other |
 |---|---|---|---|---|---|---|
-| Italy (tarmac) | 8–9 | 16–90 | 40–170° | 10–50 (0.15) | none | walls 20%, hairpins 8%, village set piece |
-| Poland (gravel) | 8–9.5 | 20–110 | 35–150° | 15–60 (0.2) | small crests every 250–500 m, 0.5–1.2 m | signature jump set piece stays |
-| Mexico (dirt) | 9–10 | 25–130 | 30–140° | 20–80 (0.25) | crests every 400–800 m, 0.4–1 m | watersplash stays |
-| France (tarmac, snow and ice) | 8–9 | 14–90 | 40–170° | 10–50 (0.15) | none | rails 20%, hairpins 15%, patches 25%, switchbacks |
-| Sweden (snow) | 9–11 | 30–160 | 25–120° | 20–90 (0.25) | crests every 400–800 m, 0.4–1 m | snowbanks 85%, lake edge |
+| Italy (tarmac) | 8–9 | 16–100 | 40–170° | 10–50 (0.15) | none | walls 20%, hairpins 8%, village set piece |
+| Poland (gravel) | 8–9.5 | 20–150 | 35–150° | 15–60 (0.2) | small crests every 250–500 m, 0.5–1.2 m | signature jump set piece stays |
+| Mexico (dirt) | 9–10 | 25–180 | 30–140° | 20–80 (0.25) | crests every 400–800 m, 0.4–1 m | watersplash stays |
+| France (tarmac, snow and ice) | 8–9 | 14–110 | 40–170° | 10–50 (0.15) | none | rails 20%, hairpins 15%, patches 25%, switchbacks |
+| Sweden (snow) | 9–11 | 30–220 | 25–120° | 20–90 (0.25) | crests every 400–800 m, 0.4–1 m | snowbanks 85%, lake edge |
 
 Check: all 15 roads pass the generator checks; reference times give 5–8 min at 1.45 ×.
 

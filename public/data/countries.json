@@ -5,22 +5,23 @@
     "surface": "tarmac",
     "offroad": "grass",
     "width": [
-      6,
-      7
+      8,
+      9
     ],
     "radius": [
-      14,
-      120
+      16,
+      100
     ],
     "angle": [
-      30,
+      40,
       170
     ],
     "straight": [
       10,
-      70
+      50
     ],
-    "straightShare": 0.2,
+    "straightShare": 0.15,
+    "hairpins": 0.08,
     "hills": 20,
     "maxGrade": 0.1,
     "trees": {
@@ -31,7 +32,7 @@
     "rocks": 0.15,
     "edge": {
       "type": "wall",
-      "share": 0.15,
+      "share": 0.2,
       "run": [
         40,
         200
@@ -46,11 +47,11 @@
     },
     "counts": {
       "hairpin": [
-        1,
-        12
+        2,
+        14
       ]
     },
-    "maxGap": 12,
+    "maxGap": 10,
     "maxShare": 0.5,
     "look": {
       "textures": {
@@ -117,30 +118,30 @@
         "id": "italy-road-1",
         "name": "Colle di Nava",
         "seed": 7000,
-        "sectors": 11,
+        "sectors": 5,
         "time": [
-          66,
-          76
+          40,
+          50
         ]
       },
       {
         "id": "italy-road-2",
         "name": "Monte Ceppo",
         "seed": 7001,
-        "sectors": 12,
+        "sectors": 5,
         "time": [
-          72,
-          82
+          45,
+          55
         ]
       },
       {
         "id": "italy-road-3",
         "name": "Passo della Teglia",
         "seed": 7002,
-        "sectors": 13,
+        "sectors": 6,
         "time": [
-          77,
-          87
+          45,
+          55
         ]
       }
     ]
@@ -151,32 +152,32 @@
     "surface": "gravel",
     "offroad": "grass",
     "width": [
-      5,
-      6
+      8,
+      9.5
     ],
     "radius": [
-      25,
-      250
+      20,
+      150
     ],
     "angle": [
-      20,
-      110
+      35,
+      150
     ],
     "straight": [
-      20,
-      160
+      15,
+      60
     ],
-    "straightShare": 0.35,
+    "straightShare": 0.2,
     "hills": 8,
     "maxGrade": 0.06,
     "bumps": {
       "gap": [
-        90,
-        260
+        250,
+        500
       ],
       "height": [
-        0.8,
-        2.2
+        0.5,
+        1.2
       ]
     },
     "trees": {
@@ -193,16 +194,13 @@
       ]
     },
     "counts": {
-      "jump": [
-        2,
-        12
-      ],
       "crestCorner": [
         1,
         99
       ]
     },
-    "maxGap": 12,
+    "maxGap": 10,
+    "maxShare": 0.55,
     "boundary": {
       "offset": [
         6,
@@ -265,30 +263,30 @@
         "id": "poland-road-1",
         "name": "Puszcza Piska",
         "seed": 7100,
-        "sectors": 11,
+        "sectors": 5,
         "time": [
-          66,
-          76
+          40,
+          50
         ]
       },
       {
         "id": "poland-road-2",
         "name": "Mazury Wschodnie",
         "seed": 7101,
-        "sectors": 12,
+        "sectors": 5,
         "time": [
-          72,
-          82
+          45,
+          55
         ]
       },
       {
         "id": "poland-road-3",
         "name": "Jezioro Śniardwy",
         "seed": 7102,
-        "sectors": 13,
+        "sectors": 6,
         "time": [
-          77,
-          87
+          45,
+          55
         ]
       }
     ]
@@ -299,32 +297,32 @@
     "surface": "dirt",
     "offroad": "sand",
     "width": [
-      6,
-      8
+      9,
+      10
     ],
     "radius": [
       25,
-      260
+      180
     ],
     "angle": [
-      20,
-      120
+      30,
+      140
     ],
     "straight": [
-      40,
-      300
+      20,
+      80
     ],
-    "straightShare": 0.4,
+    "straightShare": 0.25,
     "hills": 40,
     "maxGrade": 0.08,
     "bumps": {
       "gap": [
-        300,
-        700
+        400,
+        800
       ],
       "height": [
-        0.6,
-        1.4
+        0.4,
+        1
       ]
     },
     "trees": {
@@ -340,7 +338,8 @@
         2
       ]
     },
-    "maxGap": 14,
+    "maxGap": 10,
+    "maxShare": 0.55,
     "counts": {
       "crestCorner": [
         1,
@@ -409,30 +408,30 @@
         "id": "mexico-road-1",
         "name": "Sierra de Lobos",
         "seed": 7200,
-        "sectors": 11,
+        "sectors": 5,
         "time": [
-          66,
-          76
+          40,
+          50
         ]
       },
       {
         "id": "mexico-road-2",
         "name": "Cañada de Otates",
         "seed": 7201,
-        "sectors": 12,
+        "sectors": 5,
         "time": [
-          72,
-          82
+          45,
+          55
         ]
       },
       {
         "id": "mexico-road-3",
         "name": "Cerro del Cubilete",
         "seed": 7202,
-        "sectors": 13,
+        "sectors": 6,
         "time": [
-          77,
-          87
+          45,
+          55
         ]
       }
     ]
@@ -443,23 +442,23 @@
     "surface": "tarmac",
     "offroad": "grass",
     "width": [
-      5.5,
-      6.5
+      8,
+      9
     ],
     "radius": [
-      11,
-      140
+      14,
+      110
     ],
     "angle": [
-      30,
-      160
+      40,
+      170
     ],
     "straight": [
-      15,
-      90
+      10,
+      50
     ],
-    "straightShare": 0.25,
-    "hairpins": 0.1,
+    "straightShare": 0.15,
+    "hairpins": 0.15,
     "hills": 30,
     "maxGrade": 0.1,
     "edge": {
@@ -475,7 +474,7 @@
         "snow",
         "ice"
       ],
-      "share": 0.35,
+      "share": 0.25,
       "run": [
         15,
         60
@@ -496,10 +495,11 @@
     },
     "counts": {
       "hairpin": [
-        3,
+        4,
         24
       ]
     },
+    "maxGap": 10,
     "maxShare": 0.6,
     "boundary": {
       "offset": [
@@ -566,30 +566,30 @@
         "id": "france-road-1",
         "name": "Col du Festre",
         "seed": 7300,
-        "sectors": 11,
+        "sectors": 5,
         "time": [
-          66,
-          76
+          40,
+          50
         ]
       },
       {
         "id": "france-road-2",
         "name": "Col de Sarraut",
         "seed": 7301,
-        "sectors": 12,
+        "sectors": 5,
         "time": [
-          72,
-          82
+          45,
+          55
         ]
       },
       {
         "id": "france-road-3",
         "name": "Col des Garcinets",
         "seed": 7302,
-        "sectors": 13,
+        "sectors": 6,
         "time": [
-          77,
-          87
+          45,
+          55
         ]
       }
     ]
@@ -600,32 +600,32 @@
     "surface": "snow",
     "offroad": "deepSnow",
     "width": [
-      7,
-      9
+      9,
+      11
     ],
     "radius": [
-      35,
-      350
+      30,
+      220
     ],
     "angle": [
-      15,
-      100
+      25,
+      120
     ],
     "straight": [
-      40,
-      260
+      20,
+      90
     ],
-    "straightShare": 0.35,
+    "straightShare": 0.25,
     "hills": 15,
     "maxGrade": 0.06,
     "bumps": {
       "gap": [
-        250,
-        600
+        400,
+        800
       ],
       "height": [
-        0.6,
-        1.5
+        0.4,
+        1
       ]
     },
     "edge": {
@@ -649,12 +649,9 @@
         1
       ]
     },
-    "maxGap": 14,
+    "maxGap": 10,
+    "maxShare": 0.55,
     "counts": {
-      "jump": [
-        1,
-        10
-      ],
       "crestCorner": [
         1,
         99
@@ -724,30 +721,30 @@
         "id": "sweden-road-1",
         "name": "Klarälvdalen",
         "seed": 7400,
-        "sectors": 11,
+        "sectors": 5,
         "time": [
-          66,
-          76
+          40,
+          50
         ]
       },
       {
         "id": "sweden-road-2",
         "name": "Fryksdalen",
         "seed": 7401,
-        "sectors": 12,
+        "sectors": 5,
         "time": [
-          72,
-          82
+          45,
+          55
         ]
       },
       {
         "id": "sweden-road-3",
         "name": "Älgsjön",
         "seed": 7402,
-        "sectors": 13,
+        "sectors": 6,
         "time": [
-          77,
-          87
+          45,
+          55
         ]
       }
     ]

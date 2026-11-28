@@ -341,7 +341,8 @@ function drive(road: Road, st: Stage, c: Country, mu: number) {
 }
 
 // Acceptance check (design.md §15); returns the problems, empty = pass.
-function check(c: Country, road: Road, index: RoadIndex, ref: number, notes: Note[], to: number, dir: string, built: Stage['structures']): string[] {
+// refs: allowed reference time, s; a chained sector (D130) has its own target, so only a sanity range.
+function check(c: Country, road: Road, index: RoadIndex, ref: number, notes: Note[], to: number, dir: string, built: Stage['structures'], refs = [60, 120]): string[] {
   const out: string[] = []
   // Road parts far apart along the road keep CLEAR m apart, except where they cross on a bridge or
   // in a tunnel (D80), which needs STACK m of height between them.
@@ -360,7 +361,7 @@ function check(c: Country, road: Road, index: RoadIndex, ref: number, notes: Not
   const minR = 1 / Math.max(...smooth(road.curv, 2).map(Math.abs))
   if (minR < c.radius[0] * 0.85) out.push(`${dir}: radius ${minR.toFixed(1)} m under minimum ${c.radius[0]} m`)
   if (Math.min(...road.half) * 2 < MIN_WIDTH) out.push(`${dir}: width under ${MIN_WIDTH} m`)
-  if (ref < 60 || ref > 120) out.push(`${dir}: reference time ${ref} s outside 60–120 s`)
+  if (ref < refs[0] || ref > refs[1]) out.push(`${dir}: reference time ${ref} s outside ${refs[0]}–${refs[1]} s`)
   const k = smooth(road.curv, 4)
   for (let i = RUN; i <= to; i++)
     if (Math.abs(k[i]) >= MUST_NOTE && !notes.some((n) => n.grade && i * STEP >= n.s && i * STEP <= n.to)) {
@@ -456,7 +457,7 @@ export function build(c: Country, def: Def, seed: number, len: number, mu: numbe
   if (o.chain) {
     Object.assign(st, { notes: fwd.notes, ref: fwd.ref })
     const f1 = fun(c, fwd.notes, fwd.v, RUN, fwd.to)
-    const problems = [...check(c, road, index, fwd.ref, fwd.notes, fwd.to, 'forward', st.structures), ...f1.problems, ...(o.extra?.(road) ?? [])]
+    const problems = [...check(c, road, index, fwd.ref, fwd.notes, fwd.to, 'forward', st.structures, [20, 120]), ...f1.problems, ...(o.extra?.(road) ?? [])]
     return { st, problems, score: f1.score, f: f1, b: f1 }
   }
   const rev = reversed(st)

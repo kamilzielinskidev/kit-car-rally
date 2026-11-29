@@ -1,0 +1,59 @@
+{
+  "id": "golf",
+  "size": [
+    160,
+    64
+  ],
+  "dials": [
+    {
+      "value": "kmh",
+      "pivot": [
+        38,
+        32
+      ],
+      "length": 23,
+      "tail": 4,
+      "width": 2,
+      "needle": "#efbe7f",
+      "hub": "#51463d",
+      "from": {
+        "value": 0,
+        "angle": -156
+      },
+      "to": {
+        "value": 260,
+        "angle": 135
+      }
+    },
+    {
+      "value": "rpm",
+      "pivot": [
+        121,
+        32
+      ],
+      "length": 23,
+      "tail": 4,
+      "width": 2,
+      "needle": "#efbe7f",
+      "hub": "#51463d",
+      "from": {
+        "value": 0,
+        "angle": -122
+      },
+      "to": {
+        "value": 8000,
+        "angle": 120
+      },
+      "redline": 6800
+    }
+  ],
+  "readout": {
+    "rect": [
+      69,
+      50,
+      22,
+      8
+    ],
+    "ink": "#242e26"
+  }
+}

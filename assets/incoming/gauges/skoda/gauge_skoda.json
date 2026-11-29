@@ -1,0 +1,59 @@
+{
+  "id": "skoda",
+  "size": [
+    160,
+    64
+  ],
+  "dials": [
+    {
+      "value": "kmh",
+      "pivot": [
+        50,
+        31
+      ],
+      "length": 22,
+      "tail": 3,
+      "width": 2,
+      "needle": "#ee532f",
+      "hub": "#36353a",
+      "from": {
+        "value": 18,
+        "angle": -138
+      },
+      "to": {
+        "value": 200,
+        "angle": 135
+      }
+    },
+    {
+      "value": "rpm",
+      "pivot": [
+        111,
+        31
+      ],
+      "length": 21,
+      "tail": 3,
+      "width": 2,
+      "needle": "#ee532f",
+      "hub": "#36353a",
+      "from": {
+        "value": 0,
+        "angle": -135
+      },
+      "to": {
+        "value": 7000,
+        "angle": 135
+      },
+      "redline": 5500
+    }
+  ],
+  "readout": {
+    "rect": [
+      101,
+      44,
+      21,
+      7
+    ],
+    "ink": "#25302c"
+  }
+}

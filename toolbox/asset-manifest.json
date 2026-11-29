@@ -2742,6 +2742,122 @@
         "technical_checks_passed": true,
         "approved_by": "Claude, user review pending"
       }
+    },
+    {
+      "id": "gauge_golf",
+      "role": "Instrument cluster face: Golf Mk2 GTI 16V lookalike (D176)",
+      "path": "public/textures/gauges/golf.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "160x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh, web search for photo references), brief toolbox/codex-brief-gauges.md",
+        "file": "assets/incoming/gauges/golf/gauge_golf.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-28",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "gauge_civic",
+      "role": "Instrument cluster face: Civic EG VTi lookalike (D176)",
+      "path": "public/textures/gauges/civic.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "160x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh, web search for photo references), brief toolbox/codex-brief-gauges.md",
+        "file": "assets/incoming/gauges/civic/gauge_civic.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-28",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "gauge_ae86",
+      "role": "Instrument cluster face: AE86 Trueno zenki lookalike (D176)",
+      "path": "public/textures/gauges/ae86.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "160x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh, web search for photo references), brief toolbox/codex-brief-gauges.md",
+        "file": "assets/incoming/gauges/ae86/gauge_ae86.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-28",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
+    },
+    {
+      "id": "gauge_skoda",
+      "role": "Instrument cluster face: Felicia facelift lookalike (D176)",
+      "path": "public/textures/gauges/skoda.png",
+      "status": "approved",
+      "technical": {
+        "dimensions": "160x64",
+        "alpha": true,
+        "tiling": "none",
+        "filtering": "nearest",
+        "palette": "none"
+      },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "OpenAI Codex CLI 0.171.0 (xhigh, web search for photo references), brief toolbox/codex-brief-gauges.md",
+        "file": "assets/incoming/gauges/skoda/gauge_skoda.png",
+        "creator": "Codex for this project",
+        "created_at": "2026-11-28",
+        "license": "own work (generated for this project)",
+        "attribution": "not required",
+        "edits": "none"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "Claude, user review pending"
+      }
     }
   ]
 }

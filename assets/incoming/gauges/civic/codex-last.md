@@ -1,0 +1,7 @@
+Completed the Hondo Civil VTi cluster. The European EG6 photos show a **220 km/h** speedometer, white needles, and a red band starting at **8,000 rpm**. [German cluster photo](https://img.kleinanzeigen.de/api/v1/prod-ads/images/3a/3a9080d3-bb7f-4177-84dd-d27efa6fc893?rule=%24_59.AUTO) · [Italian cluster photo](https://images.sbito.it/api/v1/sbt-ads-images-pro/images/96/96983919-4a9f-45bf-96a7-81c7b77c6328?rule=motor-gallery-desktop-2x-auto)
+
+- [160 × 64 face PNG](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/gauges/civic/gauge_civic.png) · [4× preview](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/gauges/civic/gauge_civic_x4.png)
+- [Gauge JSON](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/gauges/civic/gauge_civic.json) · [Four-panel needle check](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/gauges/civic/check_civic.png)
+- [Reference sources and verification notes](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/gauges/civic/notes.md) · [Drawing script](/Users/k.zielinski/Desktop/rally-ps1/assets/incoming/gauges/civic/draw_civic.mjs)
+
+The face uses 18 colours including transparency, with binary alpha and no baked-in main needles. The `3 127` readout fits in every panel, and the largest measured needle alignment error was **0.78 px**. Live in-race rendering remains unverified.

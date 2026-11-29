@@ -1,0 +1,59 @@
+{
+  "id": "ae86",
+  "size": [
+    160,
+    64
+  ],
+  "dials": [
+    {
+      "value": "kmh",
+      "pivot": [
+        50,
+        37
+      ],
+      "length": 22,
+      "tail": 6,
+      "width": 1,
+      "needle": "#ff9944",
+      "hub": "#333337",
+      "from": {
+        "value": 0,
+        "angle": -120
+      },
+      "to": {
+        "value": 180,
+        "angle": 96
+      }
+    },
+    {
+      "value": "rpm",
+      "pivot": [
+        106,
+        37
+      ],
+      "length": 22,
+      "tail": 6,
+      "width": 1,
+      "needle": "#ff9944",
+      "hub": "#333337",
+      "from": {
+        "value": 0,
+        "angle": -110
+      },
+      "to": {
+        "value": 8000,
+        "angle": 90
+      },
+      "redline": 7700
+    }
+  ],
+  "readout": {
+    "rect": [
+      39,
+      28,
+      21,
+      7
+    ],
+    "ink": "#e0e9cb"
+  }
+}

@@ -1,26 +1,31 @@
-// Speedometer, bottom right (D138): a low-res dial in each car's own style, after the real clusters
-// (Golf Mk2 GTI 16V: black, 260 km/h, orange needle; Civic EG VTi (EDM): black, 240 km/h, red needle;
-// AE86 (JDM): 180 km/h, the scale turning orange above 100; Felicia (VDO): black, 200 km/h, aluminium
-// ring), lookalikes with no badges or brand text (D14). Drawn pixel by pixel on a tiny canvas and
-// scaled up pixelated like the 3D view, with a damped needle and a gear and speed readout.
+// Instrument cluster, bottom right (D176): each car's real cluster (Golf Mk2 GTI 16V, Civic EG VTi,
+// AE86 zenki, Felicia facelift) as PS1 pixel art by Codex from `toolbox/codex-brief-gauges.md`,
+// lookalikes with no badges or brand text (D14). The face is `textures/gauges/<car>.png`; the
+// speedometer and rev counter needles are drawn on it here from the car's `gauge` in `cars.json`,
+// pixel by pixel and damped, with the gear and speed in the cluster's display window. The canvas
+// is the face's own size, scaled up pixelated like the 3D view.
+// Phones (D179): a simpler gauge, the speedometer alone (no rev counter): round and drawn here in the
+// car's cluster colours (`gauge.phone`) with the cluster's speed range and needle, the speed in a
+// window like the cluster's display; 40 px, shown ×2.
 
-export type GaugeLook = {
-  max: number // km/h at the end of the scale
-  tick: number // km/h between ticks
-  label: number // km/h between numbers
-  face: string
-  ink: string
+import { phone } from './world'
+
+type Dial = {
+  value: 'kmh' | 'rpm'
+  pivot: [number, number] // face pixels from the top-left
+  length: number // px from the pivot to the tip
+  tail: number
+  width: 1 | 2
   needle: string
-  ring: string
-  accent?: string // scale colour from accentFrom km/h up (AE86)
-  accentFrom?: number
+  hub: string
+  from: { value: number; angle: number } // the stop pin; angle in degrees clockwise from 12 o'clock
+  to: { value: number; angle: number } // the last labelled value; the scale is linear in between
+  redline?: number // rpm where the face's red zone starts
 }
+type Simple = { face: string; ink: string; ring: string; window: string; tick: number; label: number; accent?: string; accentFrom?: number }
+export type GaugeLook = { size: [number, number]; dials: Dial[]; readout: { rect: [number, number, number, number]; ink: string }; phone: Simple }
 
-const SIZE = 72 // canvas pixels
-const C = SIZE / 2
-const START = (140 * Math.PI) / 180 // angle of 0 km/h, clockwise from +x (screen y points down)
-const SWEEP = (260 * Math.PI) / 180
-// 3 × 5 pixel glyphs, rows top to bottom.
+// 3 × 5 pixel glyphs, rows top to bottom (the same font is on the faces).
 const FONT: Record<string, string> = {
   '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001',
   '5': '111100111001111', '6': '111100111101111', '7': '111001001001001', '8': '111101111101111', '9': '111101111001111',
@@ -29,59 +34,69 @@ const FONT: Record<string, string> = {
 
 export class Gauge {
   private ctx: CanvasRenderingContext2D
-  private face = document.createElement('canvas')
+  private face: HTMLImageElement | HTMLCanvasElement = new Image()
   private look?: GaugeLook
-  private shown = 0
+  private shown: number[] = []
 
-  constructor(canvas: HTMLCanvasElement) {
-    canvas.width = canvas.height = this.face.width = this.face.height = SIZE
+  constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!
   }
 
-  setLook(look: GaugeLook) {
+  setLook(car: string, look: GaugeLook) {
+    if (phone) [look, this.face] = simple(look)
+    else (this.face = new Image()).src = `textures/gauges/${car}.png`
     this.look = look
-    this.shown = 0
-    const g = this.face.getContext('2d')!
-    g.clearRect(0, 0, SIZE, SIZE)
-    disc(g, C, C, 35.5, '#000')
-    disc(g, C, C, 34.5, look.ring)
-    disc(g, C, C, 32.5, look.face)
-    for (let v = 0; v <= look.max; v += look.tick) {
-      const a = angle(look, v), major = v % look.label === 0, ink = look.accent && v >= (look.accentFrom ?? Infinity) ? look.accent : look.ink
-      line(g, C + Math.cos(a) * 31, C + Math.sin(a) * 31, C + Math.cos(a) * (major ? 27 : 29), C + Math.sin(a) * (major ? 27 : 29), ink)
-      if (major) {
-        // Each number as far out as its box allows, so 3-digit ones clear the ticks.
-        const s = String(v), w = s.length * 4 - 1, r = 25.5 - Math.abs(Math.cos(a)) * (w / 2) - Math.abs(Math.sin(a)) * 2.5
-        text(g, s, Math.round(C + Math.cos(a) * r - w / 2), Math.round(C + Math.sin(a) * r - 2.5), ink, 1)
-      }
-    }
-    // Readout window: gear and speed.
-    g.fillStyle = '#000'
-    g.fillRect(C - 12, C + 16, 25, 9)
-    g.fillStyle = '#1b2a1b'
-    g.fillRect(C - 11, C + 17, 23, 7)
+    this.shown = look.dials.map((d) => d.from.value)
+    ;[this.canvas.width, this.canvas.height] = look.size
   }
 
-  draw(kmh: number, gear: string, dt: number) {
+  // revs: engine speed as a share of the red line, so every car shifts at its own dial's red line.
+  draw(kmh: number, revs: number, gear: string, dt: number) {
     const look = this.look, g = this.ctx
     if (!look) return
-    this.shown += (kmh - this.shown) * Math.min(1, dt * 10)
-    g.imageSmoothingEnabled = false
-    g.clearRect(0, 0, SIZE, SIZE)
-    g.drawImage(this.face, 0, 0)
-    const a = angle(look, Math.min(this.shown, look.max * 1.04)) // pegs just past the end of the scale
-    const tip = [C + Math.cos(a) * 28, C + Math.sin(a) * 28], tail = [C - Math.cos(a) * 5, C - Math.sin(a) * 5]
-    line(g, tail[0], tail[1], tip[0], tip[1], look.needle)
-    line(g, tail[0] + 0.7 * Math.sin(a), tail[1] - 0.7 * Math.cos(a), tip[0] + 0.7 * Math.sin(a), tip[1] - 0.7 * Math.cos(a), look.needle)
-    disc(g, C, C, 3, '#2a2a2a')
-    disc(g, C, C, 1.5, '#777')
-    text(g, FONT[gear] ? gear : '-', C - 9, C + 18, '#9cff7a', 1)
-    const sp = String(Math.round(Math.max(0, kmh))).padStart(3, ' ')
-    text(g, sp, C - 1, C + 18, '#9cff7a', 1)
+    g.clearRect(0, 0, look.size[0], look.size[1])
+    if (this.face.width) g.drawImage(this.face, 0, 0)
+    look.dials.forEach((d, i) => {
+      const target = d.value === 'kmh' ? kmh : revs * (d.redline ?? d.to.value)
+      this.shown[i] += (target - this.shown[i]) * Math.min(1, dt * 10)
+      const a = angle(d, Math.min(Math.max(this.shown[i], d.from.value), d.to.value * 1.04)) // pegs just past the last label
+      const [x, y] = d.pivot, dx = Math.sin(a), dy = -Math.cos(a)
+      line(g, x - dx * d.tail, y - dy * d.tail, x + dx * d.length, y + dy * d.length, d.needle)
+      // Width 2: a second line one pixel to the side.
+      if (d.width === 2) line(g, x - dx * d.tail - dy, y - dy * d.tail + dx, x + dx * d.length - dy, y + dy * d.length + dx, d.needle)
+      disc(g, x, y, 2.5, d.hub)
+    })
+    const [rx, ry, rw, rh] = look.readout.rect
+    const speed = String(Math.round(Math.max(0, kmh))).padStart(3, ' '), s = phone ? speed : `${FONT[gear] ? gear : '-'} ${speed}`
+    text(g, s, rx + Math.floor((rw - s.length * 4 + 1) / 2), ry + Math.floor((rh - 5) / 2), look.readout.ink)
   }
 }
 
-const angle = (look: GaugeLook, v: number) => START + (v / look.max) * SWEEP
+// Radians clockwise from 12 o'clock for value v on dial d.
+const angle = (d: Dial, v: number) => ((d.from.angle + ((v - d.from.value) / (d.to.value - d.from.value)) * (d.to.angle - d.from.angle)) * Math.PI) / 180
+
+// The phone gauge: the cluster's speedometer as a 260° dial with ticks only, and its face.
+const R = 20 // px: radius, and the centre
+function simple(look: GaugeLook): [GaugeLook, HTMLCanvasElement] {
+  const p = look.phone, k = look.dials.find((d) => d.value === 'kmh')!
+  const dial: Dial = { ...k, pivot: [R, R], length: 14, tail: 3, width: 2, from: { value: k.from.value, angle: -130 }, to: { value: k.to.value, angle: 130 } }
+  const face = document.createElement('canvas')
+  face.width = face.height = 2 * R
+  const g = face.getContext('2d')!
+  disc(g, R, R, R - 0.5, '#000')
+  disc(g, R, R, R - 1.5, p.ring)
+  disc(g, R, R, R - 2.5, p.face)
+  for (let v = Math.ceil(k.from.value / p.tick) * p.tick; v <= k.to.value; v += p.tick) {
+    const a = angle(dial, v), dx = Math.sin(a), dy = -Math.cos(a), r = v % p.label ? 15 : 13
+    line(g, R + dx * 16, R + dy * 16, R + dx * r, R + dy * r, v >= (p.accentFrom ?? Infinity) ? p.accent! : p.ink)
+  }
+  // The speed window, under the hub in the gap of the scale.
+  g.fillStyle = '#000'
+  g.fillRect(R - 7, R + 7, 15, 9)
+  g.fillStyle = p.window
+  g.fillRect(R - 6, R + 8, 13, 7)
+  return [{ ...look, size: [2 * R, 2 * R], dials: [dial], readout: { rect: [R - 6, R + 8, 13, 7], ink: look.readout.ink } }, face]
+}
 
 function disc(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string) {
   g.fillStyle = color
@@ -108,11 +123,11 @@ function line(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y
   }
 }
 
-function text(g: CanvasRenderingContext2D, s: string, x: number, y: number, color: string, scale: number) {
+function text(g: CanvasRenderingContext2D, s: string, x: number, y: number, color: string) {
   g.fillStyle = color
   for (const [k, ch] of [...s].entries()) {
     const glyph = FONT[ch]
     if (!glyph) continue
-    for (let i = 0; i < 15; i++) if (glyph[i] === '1') g.fillRect(x + k * 4 * scale + (i % 3) * scale, y + Math.floor(i / 3) * scale, scale, scale)
+    for (let i = 0; i < 15; i++) if (glyph[i] === '1') g.fillRect(x + k * 4 + (i % 3), y + Math.floor(i / 3), 1, 1)
   }
 }

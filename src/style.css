@@ -22,7 +22,10 @@
   --sr: env(safe-area-inset-right);
   --st: env(safe-area-inset-top);
   --sb: env(safe-area-inset-bottom);
+  --pedals: 216px; /* phones: what the pedals take from the right edge, with a gap */
+  --gh: 128px; /* desktop: the cluster's height, its 64 px face ×2 (×3 on tall screens) */
 }
+@media (min-height: 860px) { :root { --gh: 192px; } }
 
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--ink); touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; font: 500 var(--u) / 1.3 'Chakra', system-ui, sans-serif; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -89,7 +92,7 @@ button.big { font-size: 1.5em; padding: 0.5em 1.6em; }
 .wide-side { max-width: 26em; }
 .wallet { font-size: 1.15em; }
 .wallet b { color: var(--yellow); font-family: 'Racing', sans-serif; font-weight: 400; font-size: 1.3em; }
-.ups { display: flex; flex-direction: column; gap: 0.3em; overflow-y: auto; }
+.ups { display: flex; flex-direction: column; gap: 0.3em; overflow-y: auto; overflow-x: hidden; padding: 4px 8px 8px 4px; }
 .up { display: grid; grid-template-columns: 1fr auto auto; gap: 0.6em; align-items: center; padding: 0.15em 0; border-bottom: 1px solid var(--line); }
 .up-name { display: flex; flex-direction: column; font-weight: 700; }
 .up-name small { font-weight: 500; font-size: 0.8em; }
@@ -180,35 +183,29 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 #h-bar i.ahead { background: #7dff8a; }
 #h-bar i.behind { background: #ff5a3a; }
 #h-you { position: absolute; left: 9px; margin-bottom: -6px; border: 6px solid transparent; border-left: 0; border-right: 9px solid var(--yellow); filter: drop-shadow(1px 1px 0 #000); }
-#h-notes { position: absolute; top: max(6px, var(--st)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.4em; white-space: nowrap; }
-.call { display: flex; align-items: center; gap: 0.15em; background: rgba(0, 0, 0, 0.45); padding: 0.1em 0.5em 0.1em 0.2em; border: 2px solid rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.9em; }
-.call.big { font-size: 1.35em; border-color: #fff; }
-.call.caution { border-color: var(--yellow); }
-.call .arrow { width: 1.9em; height: 1.9em; color: #fff; }
-.call .grade { font-size: 1.5em; line-height: 1; color: var(--yellow); }
-.call .mod { font-size: 0.7em; padding: 0 0.25em; display: inline-flex; align-items: center; gap: 0.15em; }
-.call .mod svg { width: 1.3em; height: 1.3em; color: #9fd0ff; }
-.call.lost { font-size: 1.2em; color: var(--yellow); padding: 0.2em 0.6em; }
-.then { font-size: 1.4em; color: var(--muted); }
 #hud .tr { position: absolute; top: max(8px, var(--st)); right: max(10px, var(--sr)); display: grid; grid-template-columns: auto auto; gap: 0.3em 0.5em; justify-items: end; align-items: start; }
 #h-pos { font-size: 2em; line-height: 1; }
 #h-dmg { grid-column: 2; grid-row: 1 / 3; }
 #h-dmg svg { height: 3.4em; display: block; }
-#h-cash { grid-column: 1; grid-row: 2; font-size: 1.2em; line-height: 1; color: var(--yellow); }
 #map { position: static; width: min(150px, 26vh); height: min(150px, 26vh); grid-column: 1 / -1; image-rendering: pixelated; background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(0, 0, 0, 0.6); }
-/* speedometer (D138): bottom right; on phones left of the GAS button */
-#gauge { position: absolute; inset: auto; right: max(10px, var(--sr)); bottom: max(8px, var(--sb)); width: min(180px, 32vh); height: min(180px, 32vh); image-rendering: pixelated; }
-@media (pointer: coarse) { #gauge { right: calc(var(--sr) + 156px); width: min(120px, 30vh); height: min(120px, 30vh); } }
+/* instrument cluster (D176): bottom right, scaled by a whole number so its pixels stay even (D179);
+   on phones the simpler round speedometer (gauge.ts), 80 px, left of the pedals and below the car */
+#gauge { position: absolute; inset: auto; right: max(10px, var(--sr)); bottom: max(8px, var(--sb)); width: auto; height: var(--gh); image-rendering: pixelated; }
+@media (pointer: coarse) { #gauge { right: calc(var(--sr) + var(--pedals)); height: 80px; } }
 /* phones: the map goes left, beside the split bar under the times table, away from the touch controls */
 @media (pointer: coarse) { #map { position: fixed; inset: auto; top: calc(max(8px, var(--st)) + 10.5em); left: calc(max(10px, var(--sl)) + 2em); width: 96px; height: 96px; } }
-/* the drift chain (D146): points and multiplier above the chain bar; red flash when a hit loses it */
-#h-potbox { position: absolute; bottom: calc(max(10px, var(--sb)) + 0.6em); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.3em; font-size: 1.4em; }
-#h-mult { font-style: normal; color: var(--yellow); font-size: 0.8em; }
+/* the score, top centre and big (D172): the race score, the drift chain under it (points, multiplier,
+   chain bar), drift words under that; red flash when a hit loses the chain */
+#h-score { position: absolute; top: max(4px, var(--st)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+#h-cash { font-size: 1.6em; line-height: 1; margin-bottom: 0.15em; color: var(--yellow); }
+#h-potbox { position: relative; display: flex; align-items: baseline; gap: 0.25em; font-size: 3em; line-height: 1; }
+#h-mult { font-style: normal; color: var(--yellow); font-size: 0.6em; }
+#h-potbox.idle, #h-potbox.flying { visibility: hidden; }
 #h-potbox.lost { animation: potlost 0.8s ease-out; }
 /* drift chain bar (D146) under the chain's points */
-#h-chain { position: absolute; left: 50%; top: calc(100% + 3px); width: 6em; height: 0.3em; transform: translateX(-50%); background: rgba(0, 0, 0, 0.5); border: 2px solid #000; }
+#h-chain { position: absolute; left: 50%; top: calc(100% + 2px); width: 4em; height: 0.12em; transform: translateX(-50%); background: rgba(0, 0, 0, 0.5); border: 2px solid #000; }
 #h-chain i { display: block; width: 0; height: 100%; background: var(--yellow); }
-@keyframes potlost { 0%, 40% { color: #ff3b2a; transform: translateX(-50%) scale(1.25); } 10%, 30% { transform: translateX(calc(-50% - 4px)) scale(1.25); } 20% { transform: translateX(calc(-50% + 4px)) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
+@keyframes potlost { 0%, 40% { color: #ff3b2a; transform: scale(1.25); } 10%, 30% { transform: translateX(-4px) scale(1.25); } 20% { transform: translateX(4px) scale(1.25); } 100% { transform: scale(1); } }
 /* score feel (D170): the chain heats with the multiplier and burns at the cap */
 #h-mult { display: inline-block; }
 #h-mult.stamp { animation: multstamp 0.3s cubic-bezier(0.3, 1.8, 0.5, 1); }
@@ -226,8 +223,8 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 #h-chain.short i { background: #ff3b2a; }
 #h-chain.short { animation: jitter 0.1s steps(2) infinite; }
 @keyframes jitter { 50% { transform: translateX(calc(-50% + 2px)); } }
-/* drift words: rise from above the chain and fade; the newest at the bottom, two at most */
-#h-pops { position: absolute; bottom: calc(max(10px, var(--sb)) + 2.9em); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.1em; white-space: nowrap; }
+/* drift words: pop under the chain and fade; the newest on top, two at most */
+#h-pops { margin-top: 0.6em; display: flex; flex-direction: column-reverse; align-items: center; gap: 0.1em; white-space: nowrap; }
 .pop { font-size: 1.05em; animation: popin 0.9s ease-out forwards; }
 .pop b { font-weight: 400; }
 .pop.great b { color: var(--yellow); }
@@ -236,6 +233,12 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 .pop span i { font-style: normal; font-size: 0.7em; margin-left: 0.35em; padding: 0 0.3em; background: rgba(0, 0, 0, 0.5); color: var(--muted); }
 .pop span i.pay { color: var(--yellow); }
 @keyframes popin { 0% { opacity: 0; transform: scale(1.5); } 15% { opacity: 1; transform: scale(0.95); } 25%, 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-0.8em); } }
+/* hazard warning (D172): under the score, pulsing while a hazard or fallen tree is close ahead */
+#h-warn { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 0.3em; font-size: 1.5em; color: var(--yellow); animation: warn 0.5s ease-in-out infinite alternate; }
+#h-warn[hidden] { display: none; }
+#h-warn svg { width: 1.5em; height: 1.5em; filter: drop-shadow(2px 2px 0 #000); }
+#h-warn b { font-weight: 400; }
+@keyframes warn { to { transform: translate(-50%, -50%) scale(1.12); } }
 /* stamps: Banked!, Mega chain!, Chain lost */
 #h-stamp { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%); font-size: 1.7em; color: var(--yellow); opacity: 0; white-space: nowrap; }
 #h-stamp.mega { font-size: 2.4em; color: #ffd84a; text-shadow: 3px 3px 0 #b0281a, 5px 5px 0 #000; }
@@ -267,13 +270,10 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 #h-move.down { color: #ff6a5a; }
 #h-move.on { animation: fade2 2.2s ease-out forwards; }
 @keyframes fade2 { 0% { opacity: 0; transform: translateX(0.6em); } 10%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-#h-lead { grid-column: 1 / -1; font-size: 0.8em; line-height: 1; color: var(--muted); }
-#h-lead.good { color: #7dff6a; }
-#h-cash.burn { color: #ffb02e; text-shadow: 0 0 6px #ff6a1a, 0 -2px 10px #ff3a0a, 2px 2px 0 #000; }
 #h-msg.good { color: #7dff6a; }
 #h-msg.bad { color: #ff6a5a; }
 @media (prefers-reduced-motion: reduce) {
-  #h-board tr.me.up, #h-board tr.me.down, #h-pos.stamp, #h-move.on { animation: none; }
+  #h-board tr.me.up, #h-board tr.me.down, #h-pos.stamp, #h-move.on, #h-warn { animation: none; }
   #h-move.on { opacity: 1; }
   #h-mult.stamp, #h-chain.short, #h-cash.bump, #h-potbox.lost, #h-potbox[data-heat='max'] { animation: none; }
   .pop, #h-stamp.on { animation-name: fade; }
@@ -282,20 +282,47 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 #h-count { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%) scale(0.4); font-size: 5em; color: var(--yellow); opacity: 0; }
 #h-count.on { animation: count 0.9s ease-out forwards; }
 @keyframes count { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.5); } 60% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
-#h-msg { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); max-width: 80vw; text-align: center; font-size: 1.25em; color: var(--yellow); background: rgba(0, 0, 0, 0.5); padding: 0.2em 0.7em; }
+#h-msg { position: absolute; bottom: calc(max(10px, var(--sb)) + 0.6em); left: 50%; transform: translateX(-50%); max-width: max(30vw, min(36em, calc(100vw - 5 * var(--gh) - 48px))); text-align: center; font-size: 1.25em; color: var(--yellow); background: rgba(0, 0, 0, 0.5); padding: 0.2em 0.7em; }
+/* desktop: it clears the cluster on both sides; phones: right-aligned just left of the speedometer (D177) */
+@media (pointer: coarse) { #h-msg { left: auto; right: calc(var(--sr) + var(--pedals) + 88px); transform: none; max-width: 34vw; font-size: 0.9em; } }
 #pause { pointer-events: auto; position: absolute; top: max(8px, var(--st)); left: calc(max(10px, var(--sl)) + 9em); width: 46px; height: 46px; padding: 0; font-size: 18px; opacity: 0.8; }
 @media (pointer: fine) { #pause { display: none; } }
 
-/* touch controls (D11): only while driving */
+/* touch controls (D11, D177, D179): only while driving. Left: the steering slot under the thumb. Right:
+   pedals at the bottom (BRAKE left of GAS, shaped like them); faint until pressed, and the whole right
+   half is their touch zone (input.ts). The ▼ on GAS: slide down for the handbrake, GAS turns red */
 #steer { position: fixed; left: 0; top: 0; bottom: 0; width: 50%; }
-#thumb { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35); visibility: hidden; }
-.btn { position: fixed; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.18); border: 2px solid rgba(255, 255, 255, 0.4); color: rgba(255, 255, 255, 0.85); font: 700 13px 'Chakra', sans-serif; }
-.btn.on { background: rgba(255, 255, 255, 0.45); }
-#gas { width: 120px; height: 120px; right: calc(var(--sr) + 24px); bottom: calc(var(--sb) + 24px); }
-#brake { width: 72px; height: 72px; right: calc(var(--sr) + 100px); bottom: calc(var(--sb) + 156px); }
-#hand { width: 72px; height: 72px; right: calc(var(--sr) + 16px); bottom: calc(var(--sb) + 156px); }
+#thumb { position: absolute; height: 44px; padding: 0 22px; margin-top: -22px; transform: translateX(-50%); border-radius: 22px; border: 2px solid rgba(255, 255, 255, 0.25); visibility: hidden; }
+#thumb::before { content: ''; position: absolute; left: 50%; top: 10px; bottom: 10px; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, 0.25); }
+#thumb i { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); }
+#pedals { position: fixed; right: 0; top: 0; bottom: 0; width: 50%; }
+.btn { position: fixed; display: grid; place-items: center; box-sizing: border-box; border-radius: 18px; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.28); color: rgba(255, 255, 255, 0.6); font: 700 11px 'Chakra', sans-serif; transition: transform 0.05s, background-color 0.05s; }
+.btn.on { background: rgba(255, 255, 255, 0.4); border-color: rgba(255, 255, 255, 0.75); color: #fff; transform: scale(0.94); }
+#gas { width: 84px; height: 112px; right: calc(var(--sr) + 16px); bottom: calc(var(--sb) + 16px); }
+#brake { width: 92px; height: 72px; right: calc(var(--sr) + 112px); bottom: calc(var(--sb) + 16px); }
+#gas::after { content: '▼'; position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 12px; }
+#gas.pulled { background: rgba(255, 90, 60, 0.45); border-color: #ff6a4a; translate: 0 6px; }
 .touch { display: none; }
-@media (pointer: coarse) { body.driving .touch { display: block; } body.driving .btn { display: grid; } }
+@media (pointer: coarse) { body.driving .touch { display: block; } }
+/* controls intro (D179): desktop, the keys under the score; phones, beside the control it names, with
+   a ghost thumb sliding in a slot on the left, GAS pulsing, or an arrow running down GAS */
+#h-learn { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); font-size: 1.8em; color: #fff; white-space: nowrap; }
+#h-learn b { font-weight: 400; background: rgba(0, 0, 0, 0.45); padding: 0.1em 0.5em; }
+#h-learn.ok { color: #7dff6a; }
+#h-learn i { display: none; }
+@media (pointer: coarse) {
+  #h-learn { top: auto; bottom: calc(var(--sb) + 142px); left: auto; right: calc(var(--sr) + 16px); transform: none; max-width: 40vw; white-space: normal; text-align: right; font-size: 1.2em; }
+  #h-learn.steer { right: auto; left: 27%; bottom: 24%; transform: translateX(-50%); text-align: center; }
+  #h-learn.steer i { display: block; position: relative; width: 120px; height: 36px; margin: 0.4em auto 0; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 20px; }
+  #h-learn.steer i::after { content: ''; position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); animation: ghost 1.2s ease-in-out infinite alternate; }
+  #h-learn.steer.ok i::after { animation: none; }
+}
+@keyframes ghost { from { transform: translateX(-42px); } to { transform: translateX(42px); } }
+#gas.hint { animation: hint 0.6s ease-in-out infinite alternate; }
+@keyframes hint { to { border-color: var(--yellow); box-shadow: 0 0 0 6px rgba(255, 207, 26, 0.35); } }
+#gas.hint-pull::after { color: var(--yellow); animation: pull 0.9s ease-in infinite; }
+@keyframes pull { from { transform: translateY(-40px); opacity: 0; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #h-learn.steer i::after, #gas.hint, #gas.hint-pull::after { animation: none; } }
 
 #stats { position: fixed; bottom: 6px; left: 6px; margin: 0; font: 11px/1.35 ui-monospace, Menlo, monospace; color: #fff; background: rgba(0, 0, 0, 0.55); padding: 4px 6px; pointer-events: none; z-index: 30; }
 
@@ -322,7 +349,7 @@ input[type='range'] { width: 11em; accent-color: var(--yellow); }
 .picks h2 { margin: 0; text-shadow: 3px 3px 0 #000; }
 .picks .row { display: flex; gap: 0.7em; flex-wrap: wrap; justify-content: center; }
 .picks .row.four .pick { width: 8.6em; }
-.pick { position: relative; width: 10.5em; min-height: 12em; display: flex; flex-direction: column; align-items: center; gap: 0.35em; padding: 0.9em 0.6em 0.6em; text-transform: none; border: 3px solid #000; box-shadow: 6px 6px 0 #000; background: linear-gradient(#34405e, #232b40); transition: transform 0.1s; }
+.pick { position: relative; width: 10.5em; min-height: 12em; display: flex; flex-direction: column; align-items: center; gap: 0.35em; padding: 0.9em 0.6em 0.6em; text-transform: none; transform: none; border: 3px solid #000; box-shadow: 6px 6px 0 #000; background: linear-gradient(#34405e, #232b40); transition: transform 0.1s; }
 .pick .art { width: 5.8em; height: 5.8em; image-rendering: pixelated; }
 .picks .row.four .pick .art { width: 5em; height: 5em; }
 .pick b { font-family: 'Racing', sans-serif; font-size: 1.15em; color: #fff; text-align: center; line-height: 1.05; }

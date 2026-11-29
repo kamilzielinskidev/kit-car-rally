@@ -14,7 +14,7 @@ export const ZONES: Zone[] = ['body', 'engine', 'susp', 'tyres']
 export type Damage = Record<Zone, number> // damage %, 0 = new; body at 100 = wreck
 
 export type TimeOfDay = 'day' | 'dawn' | 'dusk' | 'night'
-export type EventKind = 'hazard' | 'fogbank' | 'shower' | 'lostpage' | 'tree'
+export type EventKind = 'hazard' | 'fogbank' | 'shower' | 'tree'
 export type StageEvent = { kind: EventKind; at: number } // at: share of the road
 export type Conditions = { weather: Weather; tod: TimeOfDay; events: StageEvent[] }
 
@@ -47,7 +47,7 @@ export type RunEnd = {
 }
 
 const hash = (...k: (string | number)[]) => k.join('|').split('').reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7)
-const EVENTS: [EventKind, number][] = [['hazard', 0.35], ['tree', 0.2], ['fogbank', 0.15], ['shower', 0.15], ['lostpage', 0.15]]
+const EVENTS: [EventKind, number][] = [['hazard', 0.41], ['tree', 0.24], ['fogbank', 0.175], ['shower', 0.175]]
 
 export class Run {
   money = 0 // earned this race (paid at the splits)

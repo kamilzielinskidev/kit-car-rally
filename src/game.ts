@@ -16,6 +16,7 @@ import { damageIcon } from './icons'
 import { audio } from './audio'
 import { Autopilot, SKILLS } from './autopilot'
 import { Fx } from './fx'
+import { haptics, readInput } from './input'
 
 // Game flow (design.md §2, §12, D120): title → car select → garage (upgrades, team perks) → rallies
 // → race intro → the race, with a card pick at every split → race end newspaper → garage. The
@@ -25,6 +26,8 @@ import { Fx } from './fx'
 const portrait = (id: string, cls = '') => `<img class="portrait ${cls}" src="textures/portrait_${id}.png" alt="" onerror="this.style.visibility='hidden'">`
 
 type Debris = { obj: THREE.Object3D; vel: THREE.Vector3; spin: THREE.Vector3; floor: number }
+
+const STEPS = ['steer', 'gas', 'hand'] // the controls intro (D179)
 
 export class Game {
   private car: Car
@@ -372,11 +375,16 @@ export class Game {
       bank: (total, p, m) => this.hud.bank(total, p, m, s.score.banked) === 2 && !calm && s.punch(),
       lost: (total) => this.hud.lost(total),
     }
-    this.hud.show(s, this.def.gauge)
-    if (run.track.no === 1 && !this.profile.tips.includes('controls')) {
-      this.profile.tips.push('controls')
-      this.hud.message(`${t('tip.controls')}  ${phone ? t('hud.hint') : t('hud.hintKeys')}`, 8)
+    this.hud.show(s, this.def.id, this.def.gauge)
+    // Controls intro (D179), once per profile: the countdown waits with the car held on the line until
+    // each control is tried (steer, gas, handbrake). A step not done in 8 s moves on, so nobody is stuck.
+    const learn = { step: this.auto || this.profile.tips.includes('learn') ? 3 : 0, left: 8, ok: false }
+    if (learn.step === 0) {
+      this.profile.tips.push('learn')
+      s.hold = true
+      this.hud.learn(STEPS[0])
     }
+    haptics.on = this.profile.settings.vibration
     s.onCount = (n) => {
       this.hud.count(n)
       audio.sfx(n ? 'beep' : 'go')
@@ -390,7 +398,6 @@ export class Game {
     }
     s.onPick = (sp) => this.cards(sp.k, run.splits[sp.k]?.better ?? false)
     s.onEvent = (kind) => {
-      if (kind === 'lostpage') this.hud.message(t('hud.lost'), 3)
       if (kind === 'hazard') audio.sfx(`animal-${run.track.country === 'mexico' ? 'mexico' : run.track.country}`)
       if (kind === 'shower') this.fx.setWeather('rain')
       if (kind === 'forgiven') {
@@ -428,9 +435,9 @@ export class Game {
     this.world.mode = {
       update: (dt, now) => {
         s.update(dt, now)
+        if (learn.step < 3) this.teach(learn, s, dt)
         this.hud.pot(s.score.points, s.score.mult, s.score.cap)
         this.hud.chain(s.score.share, s.score.bar)
-        if (s.state === 'run') this.hud.lead(s.score.banked, s.score.chain, s.splits.length)
         this.hud.frame(s, this.car, dt)
         this.updateDebris(dt)
         const sc = s.score, heat = sc.points <= 0 ? 0 : sc.mult >= sc.cap ? 3 : sc.mult >= 4 ? 2 : sc.mult >= 3 ? 1 : 0
@@ -445,6 +452,24 @@ export class Game {
       },
     }
     audio.music(run.heroic ? 'heroic' : `drive-${country.id}`)
+  }
+
+  // One frame of the controls intro (D179): a step is done when its control is used, and its tick
+  // shows for 0.6 s.
+  private teach(l: { step: number; left: number; ok: boolean }, s: Session, dt: number) {
+    const inp = readInput()
+    if (!l.ok && [Math.abs(inp.steer) > 0.5, inp.throttle > 0, inp.handbrake][l.step]) {
+      l.ok = true
+      l.left = 0.6
+      this.hud.learn(STEPS[l.step], true)
+      audio.sfx('click')
+    }
+    if ((l.left -= dt) > 0) return
+    l.step++
+    l.ok = false
+    l.left = 8
+    this.hud.learn(STEPS[l.step])
+    if (l.step === 3) s.hold = false
   }
 
   // The card pick (D121, D122): the game is frozen; pick one of the offers (or reroll), then it eases
@@ -712,7 +737,7 @@ export class Game {
       audio.sfx('beep')
     }, 'input')
     on(o, '[data-vib]', (b) => {
-      s.vibration = !s.vibration
+      s.vibration = haptics.on = !s.vibration
       b.textContent = s.vibration ? t('on') : t('off')
     })
     on(o, '[data-reset]', async () => {

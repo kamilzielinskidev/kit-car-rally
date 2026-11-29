@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { rng, shared } from './ps1'
 import { FOG, type LookMaps } from './look'
 import { type Obstacle, Track } from './track'
-import { type Country, type Note, STEP, type Stage } from './stage/road'
+import { type Country, STEP, type Stage } from './stage/road'
 import type { Car } from './car'
 import { type Input, readInput } from './input'
 import type { Data, Fx, Weather } from './data'
@@ -12,7 +12,7 @@ import { hazardMesh } from './models'
 import { Score } from './score'
 
 // One race being driven (design.md §5, §11, D120): countdown, clock, splits against the field, the
-// card moment at each split (D121), pace notes, road events and hazards, damage, finish or failure.
+// card moment at each split (D121), hazard warnings, road events and hazards, damage, finish or failure.
 // A race quit midway starts over (D134).
 
 const DT = 1 / 240 // fixed physics step; tyre forces at low speed need small steps
@@ -43,7 +43,6 @@ export type SessionOpts = {
 
 // score: banked so far, with the chain banked at the split (D157); field: the field's scores there.
 export type Split = { k: number; time: number; score: number; field: number[] }
-export type Calls = { notes: Note[]; lost: boolean }
 type RoadEvent = Conditions['events'][number] & { s: number; done: boolean }
 
 export class Session {
@@ -51,8 +50,9 @@ export class Session {
   state: 'count' | 'run' | 'done' = 'count'
   clock = 0
   private countLeft = COUNT
+  hold = false // the countdown waits on the line (the controls intro, D179)
   result?: StageResult
-  calls: Calls = { notes: [], lost: false }
+  caution = false // a hazard or fallen tree is close ahead
   splits: Split[] = []
   readonly shares: number[] // each split's share of the road, for the HUD bar
   onSplit?: (s: Split) => void // the split is crossed: money and the HUD
@@ -65,14 +65,13 @@ export class Session {
   brake = 0 // as last applied, for the brake lights
   private acc = 0
   readonly score: Score
-  private notes: Note[]
+  private cautions: number[] = [] // hazard and fallen tree spots, m
   private checkpoints: number[] // s, m
   private events: RoadEvent[]
   private hazard?: { mesh: THREE.Object3D; frames: THREE.Object3D[]; lat: number; dir: number; s: number; on: boolean; done: boolean; kind: (typeof HAZARD)[string] }
   private logs: THREE.Object3D[] = []
   private logObstacles: Obstacle[] = []
   private moment?: { phase: 'in' | 'hold' | 'out'; t: number; split: Split }
-  private lostUntil = -Infinity
   private showered = false
   private camDir = new THREE.Vector3()
   private camPos = new THREE.Vector3()
@@ -98,15 +97,11 @@ export class Session {
     const a = this.track.startIdx * STEP, b = this.track.finishIdx * STEP
     this.checkpoints = o.stage.splits ?? []
     this.shares = this.checkpoints.map((s) => (s - a) / (b - a))
-    this.notes = o.stage.notes.map((n) => ({ ...n, mods: [...n.mods] }))
     this.events = o.conditions.events.map((e) => ({ ...e, s: a + e.at * (b - a), done: false }))
     for (const ev of this.events) {
-      // Roof light pod levels 2–3 (Golf, design.md §3) spot hazards sooner.
-      const warn = 1 + (o.fx.warn ?? 0)
-      if (ev.kind === 'hazard' || ev.kind === 'tree') this.notes.push({ s: ev.s - 30 * warn, to: ev.s, grade: 0, dir: 0, mods: ['Caution!'] })
+      if (ev.kind === 'hazard' || ev.kind === 'tree') this.cautions.push(ev.s)
       if (ev.kind === 'tree') this.fallenTree(ev.s)
     }
-    this.notes.sort((x, y) => x.s - y.s)
     this.score = new Score(this.track, o.fx)
     this.setFx(o.fx)
     this.fov = world.camera.fov
@@ -192,17 +187,11 @@ export class Session {
     }
   }
 
-  // Current and next pace-note calls (D12), called ~3 s ahead; Recce footage shows one more; a sleepy
-  // or hungover co-driver is half a corner or a corner late (design.md §6, §9); Lost page hides them.
-  private updateCalls() {
-    const car = this.car, fx = this.o.fx, late = fx.noteLate ?? 0
-    if (this.clock < this.lostUntil) return (this.calls = { notes: [], lost: true })
-    const k = this.notes.findIndex((n) => n.s > car.s)
-    if (k < 0) return (this.calls = { notes: [], lost: false })
-    const from = late >= 1 ? Math.max(0, k - 1) : k
-    const reach = Math.max(30, car.speed * 3) * (late >= 0.5 && late < 1 ? 0.5 : 1)
-    const near = this.notes[from].s - car.s < reach || late >= 1
-    this.calls = { notes: near ? this.notes.slice(from, from + 2) : [], lost: false }
+  // A hazard or fallen tree ahead (D172): the warning shows from about 3 s before a point 30 m short
+  // of it (farther with the Roof light pod) until the car gets there.
+  private updateCaution() {
+    const car = this.car, reach = 30 * (1 + (this.o.fx.warn ?? 0)) + Math.max(30, car.speed * 3)
+    this.caution = this.cautions.some((s) => car.s < s && s - car.s < reach)
   }
 
   scale = 1 // game time per real time this frame (the card moment slows it)
@@ -219,7 +208,7 @@ export class Session {
     this.brake = this.state === 'run' ? inp.brake : 1
     while (this.acc >= DT) {
       this.acc -= DT
-      if (this.state === 'count') {
+      if (this.state === 'count' && !this.hold) {
         const before = Math.ceil(this.countLeft)
         this.countLeft -= DT
         if (Math.ceil(this.countLeft) !== before) this.onCount?.(Math.max(0, Math.ceil(this.countLeft)))
@@ -247,7 +236,7 @@ export class Session {
     this.nextHazard()
     this.moveHazard(gdt, now)
     this.fogBank()
-    this.updateCalls()
+    this.updateCaution()
     car.sync()
     this.track.animate(now / 1000)
     this.camera(gdt)
@@ -307,7 +296,6 @@ export class Session {
 
   private trigger(ev: RoadEvent) {
     ev.done = true
-    if (ev.kind === 'lostpage') this.lostUntil = this.clock + 20
     if (ev.kind === 'shower') this.shower()
     if (ev.kind !== 'hazard' && ev.kind !== 'tree') this.onEvent?.(ev.kind)
   }

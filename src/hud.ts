@@ -1,8 +1,8 @@
 import type { Car } from './car'
-import type { Calls, Session, Split } from './session'
+import type { Session, Split } from './session'
 import type { Damage } from './run'
 import { STEP } from './stage/road'
-import { call, damageIcon } from './icons'
+import { damageIcon } from './icons'
 import { clock, lang, points, t } from './i18n'
 import { esc } from './ui'
 import { Minimap } from './minimap'
@@ -10,10 +10,12 @@ import { Gauge, type GaugeLook } from './gauge'
 import { audio } from './audio'
 import type { Fx } from './data'
 import { PAYS, type Tag, WORDS } from './score'
+import { phone } from './world'
 
 // Stage HUD (design.md §12), inside the safe area: time, times table and split points top left,
-// pace notes top centre, position and damage top right, speed and gear bottom centre. Updated from
-// session events; only the clock, notes, speed and progress marker refresh per frame, and only when
+// the score top centre, big (D172), a hazard warning under it, position and damage top right, speed
+// bottom right. Updated from
+// session events; only the clock, score, speed and progress marker refresh per frame, and only when
 // they change.
 
 const $ = (id: string) => document.getElementById(id)!
@@ -31,7 +33,7 @@ export class Hud {
   private root = $('hud')
   private minimap = new Minimap($('map') as HTMLCanvasElement)
   private gauge = new Gauge($('gauge') as HTMLCanvasElement)
-  private last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false, lead: '', burn: false }
+  private last = { clock: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false, idle: false, warn: false }
   private msgLeft = 0 // s; runs on game time, so it waits through a card pick
   private cash = { shown: 0, target: 0, from: 0, tick: 0 } // the race score, counted up towards the target in ticks
   private fuse = { left: 0, tick: 0 } // the chain bar's last second ticks
@@ -44,17 +46,16 @@ export class Hud {
   private rival = -1
   private span = { from: 0, len: 1 } // stage start and length along the road, m
 
-  show(session: Session, gauge: GaugeLook) {
+  show(session: Session, car: string, gauge: GaugeLook) {
     this.root.hidden = false
     document.body.classList.add('driving')
     this.minimap.setTrack(session.track)
-    this.gauge.setLook(gauge)
+    this.gauge.setLook(car, gauge)
     $('h-pos').textContent = 'P-'
     this.place = 0
     this.meRow = -1
     this.rivalAhead = false
     this.queue = []
-    $('h-lead').textContent = ''
     $('h-move').className = ''
     this.field = session.o.field
     this.rival = session.o.rival
@@ -66,17 +67,31 @@ export class Hud {
     this.cash = { shown: 0, target: 0, from: 0, tick: 0 }
     $('h-cash').textContent = points(0)
     $('h-bar').innerHTML = session.shares.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
-    this.last = { clock: '', calls: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false, lead: '', burn: false }
-    $('h-cash').classList.remove('burn')
+    this.last = { clock: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false, idle: false, warn: false }
+    $('h-warn').hidden = true
     $('h-pops').replaceChildren()
     $('h-stamp').className = ''
     $('h-count').textContent = ''
     this.message('')
+    this.learn()
   }
 
   hide() {
     this.root.hidden = true
     document.body.classList.remove('driving')
+  }
+
+  // The controls intro (D179): steer, gas, hand; none hides it, ok ticks it off. Phones point at the
+  // control (a ghost thumb on the left, GAS pulsing, an arrow down GAS), desktop names the keys.
+  learn(key?: string, ok = false) {
+    const el = $('h-learn'), gas = $('gas')
+    el.hidden = !key
+    if (key) {
+      el.className = ok ? `${key} ok` : key
+      el.firstElementChild!.textContent = `${ok ? '✓ ' : ''}${t(`learn.${key}${phone ? '' : 'Keys'}`)}`
+    }
+    gas.classList.toggle('hint', key === 'gas' && !ok)
+    gas.classList.toggle('hint-pull', key === 'hand' && !ok)
   }
 
   count(n: number) {
@@ -111,26 +126,15 @@ export class Hud {
     this.rivalAhead = rivalAhead
   }
 
-  // The points still needed to lead at the next split, k (D170): banked plus the chain against the
-  // leader's score there. The race score burns while only the unbanked chain puts you ahead.
-  lead(banked: number, chain: number, k: number) {
-    const leader = Math.max(...this.field.map((d) => d.scores[Math.min(k, d.scores.length - 1)] ?? 0)), need = leader - banked - chain
-    const text = need > 0 ? t('hud.toLead', { n: num(Math.ceil(need / 10) * 10) }) : t('hud.leading', { n: num(Math.floor(-need / 10) * 10) })
-    if (text !== this.last.lead) {
-      const el = $('h-lead')
-      el.textContent = this.last.lead = text
-      el.className = need > 0 ? '' : 'good'
-    }
-    const burn = need <= 0 && banked < leader
-    if (burn !== this.last.burn) $('h-cash').classList.toggle('burn', (this.last.burn = burn))
-  }
-
   private mark(s: Split) {
     $('h-bar').children[s.k].className = s.score > Math.max(...s.field) ? 'ahead' : 'behind'
   }
 
-  // The drift chain (D146): ticks up; its colour heats with the multiplier (D170).
+  // The drift chain (D146): ticks up; its colour heats with the multiplier (D170); hidden while there
+  // is no chain (D172).
   pot(value: number, mult: number, cap: number) {
+    const idle = value <= 0
+    if (idle !== this.last.idle) $('h-potbox').classList.toggle('idle', (this.last.idle = idle))
     const text = num(Math.floor(value))
     if (text !== this.last.pot) $('h-pot').textContent = this.last.pot = text
     const m = mult > 1 ? `×${mult}` : ''
@@ -194,7 +198,9 @@ export class Hud {
       this.stamp(t('hud.mega'), 'mega')
       audio.sfx('cheer', 0.5)
     } else if (tier === 1) this.stamp(t('hud.banked'), 'banked')
+    const box = $('h-potbox')
     const land = () => {
+      box.classList.remove('flying')
       this.cash.from = this.cash.shown
       this.cash.target = banked
       restart($('h-cash'), 'bump')
@@ -205,13 +211,13 @@ export class Hud {
       land()
       return tier
     }
-    const a = $('h-potbox').getBoundingClientRect(), b = $('h-cash').getBoundingClientRect()
+    const a = box.getBoundingClientRect(), b = $('h-cash').getBoundingClientRect()
+    box.classList.add('flying') // the flying copy stands in for the chain until it lands
     const x = a.left + a.width / 2, y = a.top + a.height / 2, dx = b.left + b.width / 2 - x, dy = b.top + b.height / 2 - y
     const el = document.createElement('div')
     el.className = 'fly'
     el.textContent = `${num(pts)} ×${mult}`
-    el.style.left = `${x}px`
-    el.style.top = `${y}px`
+    Object.assign(el.style, { left: `${x}px`, top: `${y}px`, font: getComputedStyle($('h-pot')).font })
     this.root.append(el)
     setTimeout(() => (el.textContent = num(total)), 180)
     const at = (fx: number, fy: number, scale: number) => `translate(calc(-50% + ${dx * fx}px), calc(-50% + ${dy * fy}px)) scale(${scale})`
@@ -309,19 +315,12 @@ export class Hud {
     }
     const c = clock(Math.max(0, session.clock))
     if (c !== this.last.clock) $('h-clock').textContent = this.last.clock = c
-    this.calls(session.calls)
-    this.gauge.draw(car.speed * 3.6, car.gearLabel, dt)
+    if (session.caution !== this.last.warn) $('h-warn').hidden = !(this.last.warn = session.caution)
+    this.gauge.draw(car.speed * 3.6, car.revs, car.gearLabel, dt)
     this.damage(car.damage)
     const bar = Math.round(Math.min(1, Math.max(0, (car.s - this.span.from) / this.span.len)) * 200) / 2
     if (bar !== this.last.bar) $('h-you').style.bottom = `${(this.last.bar = bar)}%`
     this.minimap.draw(car)
-  }
-
-  private calls(c: Calls) {
-    const key = c.lost ? 'lost' : c.notes.map((n) => `${n.s}`).join()
-    if (key === this.last.calls) return
-    this.last.calls = key
-    $('h-notes').innerHTML = c.lost ? `<div class="call big lost">${t('hud.lost')}</div>` : c.notes.map((n, i) => call(n, i === 0)).join('<span class="then">›</span>')
   }
 
   private damage(d: Damage) {

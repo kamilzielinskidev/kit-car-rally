@@ -125,3 +125,4 @@ Run this before presenting any deliverable.
 | `toolbox/codex-brief-drift-cards.md` | Codex brief for the 23 new drift card pictures, with the run command (run after the user approves the batch, D42) | When making or re-running the drift card art |
 | `toolbox/plan-drift.md` | Drift redesign spec and build phases (D145–D160): handling per car, drift roads, score, field and money, cards, garage and team perks, HUD, balance | Building or changing anything of the drift game |
 | `toolbox/codex-brief-italy.md` | Codex brief for the Italy foliage cards and house fronts, with the run command | Template for the other countries' Codex batches |
+| `toolbox/codex-brief-gauges.md` | Codex brief for the four instrument clusters (one per car, after the real ones, with the web facts and sources found), the face + needle JSON format, with the run command | When making or re-running the cluster art |

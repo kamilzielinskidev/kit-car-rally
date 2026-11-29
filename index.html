@@ -17,27 +17,30 @@
         <table id="h-board"></table>
         <div id="h-bar"></div>
       </div>
-      <div id="h-notes"></div>
+      <div id="h-score">
+        <div id="h-cash">0</div>
+        <div id="h-potbox"><b id="h-pot">0</b><i id="h-mult"></i><span id="h-chain"><i></i></span></div>
+        <div id="h-pops"></div>
+      </div>
       <div class="tr">
         <div id="h-pos">P-</div>
         <div id="h-dmg"></div>
-        <div id="h-cash">$0</div>
-        <div id="h-lead"></div>
         <div id="h-move"></div>
         <canvas id="map"></canvas>
       </div>
-      <div id="h-pops"></div>
-      <div id="h-potbox"><b id="h-pot">0</b><i id="h-mult"></i><span id="h-chain"><i></i></span></div>
+      <div id="h-warn" hidden><svg viewBox="0 0 64 64"><path d="M32 6 L60 56 L4 56 Z" fill="#ffcf1a" stroke="#000" stroke-width="4"/><path d="M32 22 v18 M32 46 v4" stroke="#000" stroke-width="7"/></svg><b data-t="hud.caution">Caution!</b></div>
       <div id="h-stamp"></div>
       <canvas id="gauge"></canvas>
       <div id="h-count"></div>
+      <div id="h-learn" hidden><b></b><i></i></div>
       <div id="h-msg" hidden></div>
       <button id="pause" aria-label="Pause">II</button>
     </div>
-    <div class="touch" id="steer"><div id="thumb"></div></div>
-    <div class="touch btn" id="gas" data-t="touch.gas">GAS</div>
-    <div class="touch btn" id="brake" data-t="touch.brake">BRAKE</div>
-    <div class="touch btn" id="hand" data-t="touch.hand">HAND</div>
+    <div class="touch" id="steer"><div id="thumb"><i></i></div></div>
+    <div class="touch" id="pedals">
+      <div class="btn" id="gas" data-t="touch.gas">GAS</div>
+      <div class="btn" id="brake" data-t="touch.brake">BRAKE</div>
+    </div>
     <pre id="stats" hidden></pre>
     <div id="rotate"><span>⟳</span><p data-t="rotate">Turn your phone sideways</p></div>
     <script type="module" src="/src/main.ts"></script>

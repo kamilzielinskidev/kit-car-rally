@@ -50,7 +50,7 @@ const TYRE_B = 14, TYRE_C = 1.3 // lateral grip peaks near 11° of slip
 const REAR_BIAS = 1.1 // rear tyres grip a little more, so at the limit every car leans to understeer
 const BRAKE_G = 1.1, BRAKE_FRONT = 0.65, HANDBRAKE_LAT = 0.35, ENGINE_BRAKE = 500, REVERSE_F = 3500
 const RPM_TO_RAD = Math.PI / 30
-const BODY_REACH = 1.2, BODY_R = 0.95 // two circles along the body for collisions (D76)
+const BODY_REACH = 1.2, BODY_R = 0.95 // the body for collisions: circles this far front and back (walls, D76), a capsule between them (round things, D174)
 const VERGE_REACH = 1.5 // m past the road edge where crests still launch the car (the shoulder)
 // Shown wheel spin is capped: faster spins strobe at 30 FPS (blurred rim swap: step 7).
 const WHEEL_SPIN_MAX = 20 // rad/s
@@ -271,6 +271,11 @@ export class Car {
     return this.reversing ? 'R' : String(this.gear + 1)
   }
 
+  // Engine speed as a share of the red line, for the rev counter.
+  get revs() {
+    return this.rpm / REDLINE
+  }
+
   reset() {
     const f = this.track.fwd[this.idx]
     this.pos.copy(this.track.pts[this.idx])
@@ -443,6 +448,8 @@ export class Car {
       const rx = Math.sin(this.heading) * off, rz = Math.cos(this.heading) * off
       for (const hit of this.track.contacts(this.pos.x + rx, this.pos.z + rz, this.pos.y, BODY_R, this.idx)) this.impulse(rx, rz, hit, off, dt)
     }
+    const ux = Math.sin(this.heading), uz = Math.cos(this.heading)
+    for (const hit of this.track.rounds(this.pos.x, this.pos.z, ux, uz, BODY_REACH, this.pos.y, BODY_R)) this.impulse(ux * hit.t, uz * hit.t, hit, hit.t, dt)
     // A puncture wears the suspension until a Spare wheel card fixes it (design.md §7, D126).
     if (this.punctured && speed > 5) this.harm(0, 0, 0.05 * dt, 0, 0, 0, 0)
     const loc = this.track.locate(this.pos.x, this.pos.z, this.idx)

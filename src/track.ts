@@ -823,8 +823,8 @@ export class Track {
     return (this.slope[b] - this.slope[a]) / ((b - a) * STEP)
   }
 
-  // What a circle of radius r at x, z (car body at height y) touches: road-edge walls, the road ends,
-  // trees, rocks and bridge piers (D76); props only at their own height, so a bridge clears them.
+  // What a circle of radius r at x, z (car body at height y) touches: road-edge walls, rock cuts and
+  // the road ends (D76). Round things are in rounds().
   contacts(x: number, z: number, y: number, r: number, hint: number): Contact[] {
     const out: Contact[] = []
     const { idx, lateral, s } = this.locate(x, z, hint)
@@ -856,18 +856,25 @@ export class Track {
     const end = (this.pts.length - 1) * STEP
     if (s < r) out.push({ nx: f.x, nz: f.z, depth: r - s, bounce: 0.2, friction: 0.5, harm: 0 })
     if (s > end - r) out.push({ nx: -f.x, nz: -f.z, depth: s - end + r, bounce: 0.2, friction: 0.5, harm: 0 })
-    for (const q of this.obstacles) {
-      const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz)
-      if (d < r + q.r && d > 1e-6 && Math.abs(y - q.y) < 3) out.push({ nx: dx / d, nz: dz / d, depth: r + q.r - d, bounce: 0.25, friction: 0.4, harm: q.harm })
+    return out
+  }
+
+  // What the car body touches among round things: trees, rocks, posts, bridge piers (props only at
+  // their own height, so a bridge clears them) and road hazards. The body is a capsule, the segment
+  // half m either side of x, z along (ux, uz), radius r, so a trunk alongside pushes straight out of
+  // the side; with two circles it caught in the gap between them and the car stuck (D174). t: where
+  // along the segment, from its middle.
+  rounds(x: number, z: number, ux: number, uz: number, half: number, y: number, r: number): (Contact & { t: number })[] {
+    const out: (Contact & { t: number })[] = []
+    const hit = (qx: number, qz: number, qr: number, bounce: number, friction: number, harm: number) => {
+      const t = Math.max(-half, Math.min(half, (qx - x) * ux + (qz - z) * uz))
+      const dx = x + ux * t - qx, dz = z + uz * t - qz, d = Math.hypot(dx, dz)
+      if (d < r + qr && d > 1e-6) out.push({ nx: dx / d, nz: dz / d, depth: r + qr - d, bounce, friction, harm, t })
     }
+    for (const q of this.obstacles) if (Math.abs(y - q.y) < 3) hit(q.x, q.z, q.r, 0.25, 0.4, q.harm)
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL)
     for (let a = cx - 1; a <= cx + 1; a++)
-      for (let b = cz - 1; b <= cz + 1; b++)
-        for (const q of this.props.get(cell(a, b)) ?? []) {
-          if (y < q.y0 - 1 || y > q.y1) continue
-          const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz)
-          if (d < r + q.r && d > 1e-6) out.push({ nx: dx / d, nz: dz / d, depth: r + q.r - d, bounce: 0.3, friction: 0.3, harm: 1 })
-        }
+      for (let b = cz - 1; b <= cz + 1; b++) for (const q of this.props.get(cell(a, b)) ?? []) if (y >= q.y0 - 1 && y <= q.y1) hit(q.x, q.z, q.r, 0.3, 0.3, 1)
     return out
   }
 

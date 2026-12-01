@@ -12,11 +12,11 @@ import type { Fx } from './data'
 import { PAYS, type Tag, WORDS } from './score'
 import { phone } from './world'
 
-// Stage HUD (design.md §12), inside the safe area: time, times table and split points top left,
-// the score top centre, big (D172), a hazard warning under it, position and damage top right, speed
-// bottom right. Updated from
-// session events; only the clock, score, speed and progress marker refresh per frame, and only when
-// they change.
+// Stage HUD (design.md §12), inside the safe area: a small clock, the score table, the podium line and
+// split points top left, the score top centre, big (D172), with the split result under it (D185),
+// position and damage top right, speed bottom right, hints low in the middle. Updated from session
+// events; only the clock, score, speed and progress marker refresh per frame, and only when they
+// change.
 
 const $ = (id: string) => document.getElementById(id)!
 const num = (n: number) => Math.round(n).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB')
@@ -33,8 +33,13 @@ export class Hud {
   private root = $('hud')
   private minimap = new Minimap($('map') as HTMLCanvasElement)
   private gauge = new Gauge($('gauge') as HTMLCanvasElement)
-  private last = { clock: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false, idle: false, warn: false }
+  private last = { clock: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false, idle: false, tags: '', ok: false }
   private msgLeft = 0 // s; runs on game time, so it waits through a card pick
+  private splitLeft = 0 // s of the split result left, game time too
+  private tipLeft = 0
+  private tips: string[] = [] // hints waiting for the current one to go
+  private third: number[] = [] // P3's score at each split and the finish: the podium line (D185)
+  private next = 0 // the split (or the finish) the podium line is for
   private cash = { shown: 0, target: 0, from: 0, tick: 0 } // the race score, counted up towards the target in ticks
   private fuse = { left: 0, tick: 0 } // the chain bar's last second ticks
   private sector = 1 // the road's average sector reference score: how big a bank is (D170)
@@ -62,18 +67,54 @@ export class Hud {
     const tr = session.track
     this.span = { from: tr.startIdx * STEP, len: (tr.finishIdx - tr.startIdx) * STEP }
     this.board()
+    this.third = (this.field[0]?.scores ?? []).map((_, k) => this.field.map((d) => d.scores[k]).sort((a, b) => b - a)[2] ?? 0)
+    this.next = 0
+    this.target()
+    $('h-chain').dataset.label = t('hud.bank')
     const ref = session.o.stage.scores ?? []
     this.sector = ref.length ? ref.reduce((a, b) => a + b, 0) / ref.length : Math.max(1, ...this.field.map((d) => d.scores[d.scores.length - 1] / d.scores.length))
     this.cash = { shown: 0, target: 0, from: 0, tick: 0 }
     $('h-cash').textContent = points(0)
     $('h-bar').innerHTML = session.shares.map((f) => `<i style="bottom:${f * 100}%"></i>`).join('') + '<b id="h-you"></b>'
-    this.last = { clock: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false, idle: false, warn: false }
-    $('h-warn').hidden = true
+    this.last = { clock: '', dmg: '', bar: -1, pot: '', mult: '', chain: -1, heat: '', short: false, idle: false, tags: '', ok: false }
     $('h-pops').replaceChildren()
+    $('h-tags').replaceChildren()
     $('h-stamp').className = ''
     $('h-count').textContent = ''
+    $('h-count').className = ''
     this.message('')
+    this.splitLeft = this.tipLeft = 0
+    this.tips = []
+    $('h-split').hidden = $('h-tip').hidden = true
     this.learn()
+  }
+
+  // The podium line (D185): what P3 has at the next split, or at the finish; gold once you have it.
+  private target() {
+    const n = this.third[this.next]
+    $('h-target').textContent = n === undefined ? '' : t(this.next < this.third.length - 1 ? 'hud.p3split' : 'hud.p3finish', { n: num(n) })
+  }
+
+  // A hint (D185), low in the middle for 4 s of game time; a second one waits its turn.
+  tip(text: string) {
+    if (this.tipLeft > 0) return void this.tips.push(text)
+    const el = $('h-tip')
+    el.textContent = text
+    el.hidden = false
+    restart(el, 'on')
+    this.tipLeft = 4
+  }
+
+  // The finish (D185): FINISH! stamps in, then the final place, large, until the newspaper.
+  finish(pos: number) {
+    $('h-pos').textContent = `P${pos}`
+    this.stamp(t('hud.finish'), 'finish')
+    setTimeout(() => {
+      const el = $('h-count')
+      el.textContent = `P${pos}`
+      el.className = `place ${pos <= 3 ? 'podium' : ''}`
+      restart(el, 'on')
+    }, 900)
   }
 
   hide() {
@@ -96,6 +137,7 @@ export class Hud {
 
   count(n: number) {
     const el = $('h-count')
+    el.classList.remove('place')
     el.textContent = n > 0 ? String(n) : t('hud.go')
     el.className = 'pop'
     void el.offsetWidth
@@ -104,9 +146,12 @@ export class Hud {
   }
 
   // Split point (D116, D157): green when ahead of the field's best score there, red otherwise. The
-  // big moment (D170): your row slides to its new place, "P5 → P3" beside the position, the gap to the
-  // leader with the split's money, and "Passed …!" when you get past the rival.
+  // big moment (D170): your row slides to its new place, "P5 → P3" beside the position, the place, gap
+  // to the leader and the split's money stamped under the score (D185), and "Passed …!" when you get
+  // past the rival.
   split(s: Split, pos: number, money: string) {
+    this.next = s.k + 1
+    this.target()
     this.mark(s)
     this.board(s.score, s.field)
     const pe = $('h-pos')
@@ -119,10 +164,18 @@ export class Hud {
       restart(mv, 'on')
     }
     this.place = pos
-    const gap = s.score - Math.max(...s.field)
-    this.message(`${t(gap > 0 ? 'hud.aheadLeader' : 'hud.behindLeader', { n: num(Math.abs(gap)) })}  ${money}`, 2.5, gap > 0 ? 'good' : 'bad')
+    const gap = s.score - Math.max(...s.field), el = $('h-split')
+    el.textContent = `P${pos}  ${t(gap > 0 ? 'hud.aheadLeader' : 'hud.behindLeader', { n: num(Math.abs(gap)) })}  ${money}`
+    el.className = gap > 0 ? 'good' : 'bad'
+    el.hidden = false
+    restart(el, 'on')
+    this.splitLeft = 3
     const rivalAhead = s.field[this.rival] > s.score
-    if (this.rivalAhead && !rivalAhead) this.queue.push([`⚔ ${t('hud.passed', { name: this.field[this.rival].name })}`, 2, 'good'])
+    if (this.rivalAhead && !rivalAhead) {
+      const msg: [string, number, string] = [`⚔ ${t('hud.passed', { name: this.field[this.rival].name })}`, 2, 'good']
+      if (this.msgLeft > 0) this.queue.push(msg)
+      else this.message(...msg)
+    }
     this.rivalAhead = rivalAhead
   }
 
@@ -143,8 +196,8 @@ export class Hud {
     if (heat !== this.last.heat) $('h-potbox').dataset.heat = this.last.heat = heat
   }
 
-  // Drift chain bar (D146), under the pot, burning down like a fuse: the share of its 3 s left; red,
-  // jittering and ticking in its last second (D170).
+  // Drift chain bar (D146), under the pot, burning down like a fuse: the share of its 3 s left; gold,
+  // jittering and ticking in its last second, with BANK beside it (D170, D185).
   chain(share: number, left: number) {
     const el = $('h-chain'), w = Math.round(share * 100)
     if (w !== this.last.chain) {
@@ -178,8 +231,17 @@ export class Hud {
     const box = $('h-pops')
     box.append(el)
     while (box.children.length > 2) box.firstElementChild!.remove()
-    setTimeout(() => el.remove(), 900)
+    setTimeout(() => el.remove(), 1400)
     audio.drift(n, tier)
+  }
+
+  // The drift in progress lights up what it is earning (D185): its tags under the chain, the ones a
+  // card or trait pays for in yellow.
+  tags(live: Tag[], fx: Fx) {
+    const key = live.join()
+    if (key === this.last.tags) return
+    this.last.tags = key
+    $('h-tags').innerHTML = live.map((tag) => `<i class="${fx[PAYS[tag]] ? 'pay' : ''}">${t(`tag.${tag}`)}</i>`).join('')
   }
 
   // The multiplier steps up: the ×N stamps in.
@@ -204,7 +266,10 @@ export class Hud {
       this.cash.from = this.cash.shown
       this.cash.target = banked
       restart($('h-cash'), 'bump')
-      if (tier) audio.sfx(tier === 2 ? 'bank-big' : 'bank')
+      if (tier) {
+        audio.sfx(tier === 2 ? 'bank-big' : 'bank')
+        audio.duck()
+      }
       if (tier === 2 && !calm) this.sparkle()
     }
     if (calm) {
@@ -228,10 +293,18 @@ export class Hud {
     return tier
   }
 
-  // A hit loses the chain (D170): the number shakes red and breaks in two, "Chain lost".
-  lost(total: number) {
+  // A hit (D185): the drift in progress is void and the multiplier drops a step; the number shakes red.
+  hit(points: number, from: number, to: number) {
     restart($('h-potbox'), 'lost')
-    this.stamp(t('hud.chainLost', { n: num(total) }), 'lost')
+    this.stamp([t('hud.hit'), points >= 10 ? `−${num(points)}` : '', to < from ? `×${from} → ×${to}` : ''].filter(Boolean).join(' · '), 'lost')
+    audio.sfx('drop')
+  }
+
+  // Put back on the road, the chain is lost (D170): the number shakes red and breaks in two, "Chain
+  // lost" with the chain as it showed, points and multiplier (D185).
+  lost(points: number, mult: number) {
+    restart($('h-potbox'), 'lost')
+    this.stamp(t('hud.chainLost', { n: mult > 1 ? `${num(points)} ×${mult}` : num(points) }), 'lost')
     audio.sfx('chain-lost')
     if (calm) return
     const pot = $('h-pot'), r = pot.getBoundingClientRect(), font = getComputedStyle(pot).font
@@ -303,6 +376,14 @@ export class Hud {
       const next = this.queue.shift()
       if (next) this.message(...next)
     }
+    if (!session.frozen && this.splitLeft > 0 && (this.splitLeft -= dt) <= 0) $('h-split').hidden = true
+    if (!session.frozen && this.tipLeft > 0 && (this.tipLeft -= dt) <= 0) {
+      $('h-tip').hidden = true
+      const next = this.tips.shift()
+      if (next) this.tip(next)
+    }
+    const ok = session.score.banked + session.score.chain >= (this.third[this.next] ?? Infinity)
+    if (ok !== this.last.ok) $('h-target').classList.toggle('ok', (this.last.ok = ok))
     const cash = this.cash
     if (cash.shown !== cash.target) {
       cash.shown = cash.shown < cash.target ? Math.min(cash.target, cash.shown + Math.max(40, (cash.target - cash.shown) * 3) * dt) : cash.target
@@ -315,7 +396,6 @@ export class Hud {
     }
     const c = clock(Math.max(0, session.clock))
     if (c !== this.last.clock) $('h-clock').textContent = this.last.clock = c
-    if (session.caution !== this.last.warn) $('h-warn').hidden = !(this.last.warn = session.caution)
     this.gauge.draw(car.speed * 3.6, car.revs, car.gearLabel, dt)
     this.damage(car.damage)
     const bar = Math.round(Math.min(1, Math.max(0, (car.s - this.span.from) / this.span.len)) * 200) / 2
@@ -324,7 +404,7 @@ export class Hud {
   }
 
   private damage(d: Damage) {
-    const key = [d.body, d.engine, d.susp, d.tyres].map((v) => (v < 34 ? 0 : v < 67 ? 1 : 2)).join()
+    const key = String(d.body < 34 ? 0 : d.body < 67 ? 1 : 2)
     if (key === this.last.dmg) return
     this.last.dmg = key
     $('h-dmg').innerHTML = damageIcon(d)

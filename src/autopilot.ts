@@ -108,8 +108,9 @@ export class Autopilot {
 }
 
 // One headless race for the toolbox (reference scores, balance runs): the pilot drives, the score
-// counts as in a race (a hit or a trip back onto the road loses the chain, splits and the finish bank
-// it), and `split(k)` runs at each split (card picks). Gives the banked score per sector.
+// counts as in a race (a hit costs the drift in progress and a step of the multiplier, a trip back
+// onto the road the chain, D185; splits and the finish bank it), and `split(k)` runs at each split
+// (card picks). Gives the banked score per sector.
 export function race(track: Track, car: Car, pilot: Autopilot, score: Score, splits: number[], split?: (k: number) => void, limit = 1500) {
   const DT = 1 / 240, end = track.finishIdx * STEP, sectors: number[] = []
   let t = 0, last = 0, resets = 0
@@ -121,7 +122,7 @@ export function race(track: Track, car: Car, pilot: Autopilot, score: Score, spl
   car.onDamage = (add, _x, _z, speed) => (add.body > 0.6 || (add.body > 0 && speed > 4)) && score.hit(speed)
   car.onReset = () => {
     resets++
-    score.hit(Infinity)
+    score.off()
   }
   while (t < limit && !car.wrecked && car.s < end) {
     car.step(DT, pilot.input(DT))

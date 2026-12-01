@@ -1,9 +1,10 @@
 import './style.css'
 import * as THREE from 'three'
 import { World, phone } from './world'
-import { loadData } from './data'
+import { loadData, loadRoad } from './data'
 import { loadProfile } from './profile'
-import { setLang } from './i18n'
+import { setLang, t } from './i18n'
+import { count, get, progress } from './load'
 import { type LookMaps, loadMaps } from './look'
 import { type CarModel, carLook } from './car'
 import { loadModels } from './models'
@@ -13,19 +14,75 @@ import { Stats } from './stats'
 import { pollMenuPad } from './ui'
 import { audio } from './audio'
 
-// Boot: renderer, data, profile and language, textures and models, then the title screen.
+// Boot (D183): renderer, then every asset with a progress bar (data, profile and language, roads,
+// textures and models, pictures, fonts, sound and music), then "Tap to start", then the title screen.
 
 const world = new World()
-const [data, profile] = await Promise.all([loadData(), loadProfile()])
-await setLang(profile.settings.lang)
-audio.volume(profile.settings.music, profile.settings.sfx)
+const loading = document.getElementById('loading')!, bar = loading.querySelector('progress')!, note = loading.querySelector('span')!
+const draw = (k: number) => {
+  bar.value = Math.max(bar.value, k) // a file found late never moves the bar back
+  note.textContent = `${Math.floor(bar.value * 100)}%`
+}
+const pictures: HTMLImageElement[] = [] // kept, so the screens' <img> tags find them decoded
+const picture = (src: string) => {
+  const img = new Image()
+  img.src = src
+  pictures.push(img)
+  return count(img.decode().catch(() => {})) // a missing picture is hidden where it shows
+}
 
-const loader = new THREE.TextureLoader()
-const models: Record<string, CarModel> = Object.fromEntries(await Promise.all(data.cars.map(async (c) => [c.id, await (await fetch(`data/cars/${c.id}.json`)).json()] as const)))
-const looks = Object.fromEntries(await Promise.all(data.cars.map(async (c) => [c.id, carLook(models[c.id], await loader.loadAsync(`textures/${models[c.id].livery}`))] as const)))
-const maps: Record<string, LookMaps> = Object.fromEntries(await Promise.all(data.countries.map(async (c) => [c.id, await loadMaps(c)] as const)))
-await Promise.all([loadModels(), loadLiveries(models)])
-document.getElementById('loading')?.remove()
+async function boot() {
+  // The small lists that name everything else; the bar pulses meanwhile.
+  const [data, profile] = await Promise.all([loadData(), loadProfile(), audio.list()])
+  await setLang(profile.settings.lang)
+  audio.volume(profile.settings.music, profile.settings.sfx)
+  const models: Record<string, CarModel> = Object.fromEntries(await Promise.all(data.cars.map(async (c) => [c.id, await (await get(`data/cars/${c.id}.json`)).json()] as const)))
+  // Everything else is asked for at once; the bar starts once all of it is counted.
+  const loader = new THREE.TextureLoader()
+  const all = Promise.all([
+    audio.preload(), // first: the music is most of the bytes
+    Promise.all(data.cars.map(async (c) => [c.id, carLook(models[c.id], await loader.loadAsync(`textures/${models[c.id].livery}`))] as const)).then(Object.fromEntries),
+    Promise.all(data.countries.map(async (c) => [c.id, await loadMaps(c)] as const)).then((m) => Object.fromEntries(m) as Record<string, LookMaps>),
+    loadModels(),
+    loadLiveries(models),
+    ...data.tracks.map((tr) => loadRoad(data, tr.road)),
+    ...data.cards.map((c) => picture(`textures/cards/${c.id}.png`)),
+    ...data.cars.flatMap((c) => [...c.crew.map((id) => picture(`textures/portrait_${id}.png`)), phone ? null : picture(`textures/gauges/${c.id}.png`)]),
+    ...['1em Racing', '500 1em Chakra', '700 1em Chakra'].map((f) => count(document.fonts.load(f), 100_000)),
+  ])
+  progress.on = draw
+  const [, looks, maps] = await all
+  return { data, profile, looks, models, maps }
+}
+
+const { data, profile, looks, models, maps } = await boot().catch((e) => {
+  // A failed download says so instead of hanging; a tap tries again.
+  console.error(e)
+  progress.on = () => {} // the other downloads go on
+  loading.classList.add('failed')
+  note.textContent = t('load.failed') === 'load.failed' ? 'Loading failed. Tap to try again.' : t('load.failed') // the text itself may be what failed
+  addEventListener('click', () => location.reload())
+  return new Promise<never>(() => {})
+})
+progress.on = () => {}
+
+// Browsers keep sound off until a tap or key; this one starts the title music with the title.
+// Browser checks (D96) go straight on.
+if (!navigator.webdriver) {
+  loading.classList.add('ready')
+  note.textContent = t(phone ? 'load.tap' : 'load.key')
+  await new Promise<void>((go) => {
+    const start = (e: Event) => {
+      e.preventDefault() // the Enter that starts must not also press PLAY on the title (D185)
+      removeEventListener('click', start)
+      removeEventListener('keydown', start)
+      go()
+    }
+    addEventListener('click', start)
+    addEventListener('keydown', start)
+  })
+}
+loading.remove()
 
 const game = new Game(world, data, profile, looks, models, maps)
 const q = new URLSearchParams(location.search)

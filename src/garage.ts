@@ -11,6 +11,7 @@ export class Garage implements Mode {
   private group = new THREE.Group()
   private angle = 0.6
   private spin = 0
+  top = false // the car high and centred, over the car select's cards (D185); else right of a side panel
 
   constructor(
     private world: World,
@@ -32,6 +33,7 @@ export class Garage implements Mode {
     this.car.mesh.position.set(0, 0, 0)
     this.car.mesh.visible = true // a stage can end mid-blink (D119)
     this.car.shadow.position.set(0, 0.01, 0)
+    this.top = false
     w.mode = this
   }
 
@@ -51,7 +53,12 @@ export class Garage implements Mode {
     this.car.shadow.rotation.set(0, this.angle, 0)
     const cam = this.world.camera
     // Frame the car slightly right of centre, so the menu panel on the left does not cover it.
-    cam.position.set(-2.4, 1.7, 6.2)
-    cam.lookAt(-2.3, 0.5, 0)
+    if (this.top) {
+      cam.position.set(0, 1.4, 6.4)
+      cam.lookAt(0, -1.2, 0)
+    } else {
+      cam.position.set(-2.4, 1.7, 6.2)
+      cam.lookAt(-2.3, 0.5, 0)
+    }
   }
 }

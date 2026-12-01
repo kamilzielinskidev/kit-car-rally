@@ -118,7 +118,7 @@
         "id": "italy-road-1",
         "name": "Colle di Nava",
         "seed": 7000,
-        "sectors": 5,
+        "sectors": 2,
         "time": [
           40,
           50

@@ -1,3 +1,5 @@
+import { get } from './load'
+
 // English and Polish (D30): all text in public/data/text/<lang>.json; `{name}` placeholders.
 
 let strings: Record<string, string> = {}
@@ -5,7 +7,7 @@ export let lang: 'en' | 'pl' = 'en'
 
 export async function setLang(l: 'en' | 'pl') {
   lang = l
-  strings = await (await fetch(`data/text/${l}.json`)).json()
+  strings = await (await get(`data/text/${l}.json`)).json()
   document.documentElement.lang = l
   document.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t!)))
 }

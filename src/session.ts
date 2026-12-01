@@ -1,31 +1,24 @@
 import * as THREE from 'three'
-import { rng, shared } from './ps1'
+import { shared } from './ps1'
 import { FOG, type LookMaps } from './look'
-import { type Obstacle, Track } from './track'
+import { Track } from './track'
 import { type Country, STEP, type Stage } from './stage/road'
 import type { Car } from './car'
 import { type Input, readInput } from './input'
 import type { Data, Fx, Weather } from './data'
 import type { Conditions, Damage, StageResult } from './run'
 import type { World } from './world'
-import { hazardMesh } from './models'
 import { Score } from './score'
 
 // One race being driven (design.md §5, §11, D120): countdown, clock, splits against the field, the
-// card moment at each split (D121), hazard warnings, road events and hazards, damage, finish or failure.
+// card moment at each split (D121), road events, damage, finish or failure.
 // A race quit midway starts over (D134).
 
 const DT = 1 / 240 // fixed physics step; tyre forces at low speed need small steps
 const COUNT = 3 // s of countdown
 const SLOW = { time: 1, scale: 0.25 } // the card moment: 1 s easing into and out of quarter speed (D121)
+const FINISH = { time: 2, scale: 0.3 } // through the line: slow motion easing back over 2 s (D185)
 const PUNCH = { time: 0.4, fov: 6 } // a big bank widens the view for a moment (D170), s and degrees
-const HAZARD: Record<string, { model: string; r: number; harm: number; speed: number }> = {
-  poland: { model: 'boar', r: 0.6, harm: 0.8, speed: 3 },
-  sweden: { model: 'moose', r: 1.1, harm: 1.6, speed: 1.6 },
-  mexico: { model: 'goat', r: 0.5, harm: 0.6, speed: 2.4 },
-  france: { model: 'cow', r: 1, harm: 1.3, speed: 1.2 },
-  italy: { model: 'vespa', r: 0.7, harm: 0.9, speed: 6 },
-}
 
 export type SessionOpts = {
   stage: Stage
@@ -38,7 +31,6 @@ export type SessionOpts = {
   rival: number // the rival's index in the field
   weatherGrip: (w: Weather) => { tarmac: number; loose: number }
   forgive: () => boolean // a wreck the car survives (Second wind, Insurance)
-  seed: number // run seed: punctures repeat with the run (D16)
 }
 
 // score: banked so far, with the chain banked at the split (D157); field: the field's scores there.
@@ -52,7 +44,6 @@ export class Session {
   private countLeft = COUNT
   hold = false // the countdown waits on the line (the controls intro, D179)
   result?: StageResult
-  caution = false // a hazard or fallen tree is close ahead
   splits: Split[] = []
   readonly shares: number[] // each split's share of the road, for the HUD bar
   onSplit?: (s: Split) => void // the split is crossed: money and the HUD
@@ -65,18 +56,15 @@ export class Session {
   brake = 0 // as last applied, for the brake lights
   private acc = 0
   readonly score: Score
-  private cautions: number[] = [] // hazard and fallen tree spots, m
   private checkpoints: number[] // s, m
   private events: RoadEvent[]
-  private hazard?: { mesh: THREE.Object3D; frames: THREE.Object3D[]; lat: number; dir: number; s: number; on: boolean; done: boolean; kind: (typeof HAZARD)[string] }
-  private logs: THREE.Object3D[] = []
-  private logObstacles: Obstacle[] = []
   private moment?: { phase: 'in' | 'hold' | 'out'; t: number; split: Split }
   private showered = false
   private camDir = new THREE.Vector3()
   private camPos = new THREE.Vector3()
   private shake = 0
   private punchLeft = 0
+  private finishLeft = 0 // s of the finish's slow motion left
   private fov: number // the camera's own
 
   constructor(
@@ -91,17 +79,12 @@ export class Session {
     car.idx = this.track.startIdx
     car.damage = { ...o.damage }
     car.weatherGrip = o.weatherGrip(o.conditions.weather)
-    car.rand = rng(o.seed)
     car.reset()
-    car.punctured = car.wrecked = false
+    car.wrecked = false
     const a = this.track.startIdx * STEP, b = this.track.finishIdx * STEP
     this.checkpoints = o.stage.splits ?? []
     this.shares = this.checkpoints.map((s) => (s - a) / (b - a))
     this.events = o.conditions.events.map((e) => ({ ...e, s: a + e.at * (b - a), done: false }))
-    for (const ev of this.events) {
-      if (ev.kind === 'hazard' || ev.kind === 'tree') this.cautions.push(ev.s)
-      if (ev.kind === 'tree') this.fallenTree(ev.s)
-    }
     this.score = new Score(this.track, o.fx)
     this.setFx(o.fx)
     this.fov = world.camera.fov
@@ -122,76 +105,6 @@ export class Session {
     this.world.camera.updateProjectionMatrix()
     this.world.scene.remove(this.track.group)
     this.track.dispose()
-    if (this.hazard) this.world.scene.remove(this.hazard.mesh)
-    for (const log of this.logs) this.world.scene.remove(log)
-    this.car.track.obstacles = []
-  }
-
-  // A log across one lane, flagged by a Caution! call (design.md §8).
-  private fallenTree(s: number) {
-    const i = Math.round(s / STEP), p = this.track.pts[i], f = this.track.fwd[i], half = this.track.half[i]
-    const side = Math.sin(s) > 0 ? 1 : -1
-    const log = hazardMesh('log')
-    // Log along the lane: from the edge to just past the centre line.
-    const mid = side * half * 0.45
-    log.position.set(p.x - f.z * mid, p.y, p.z + f.x * mid)
-    log.rotation.y = Math.atan2(f.x, f.z) + Math.PI / 2
-    this.world.scene.add(log)
-    this.logs.push(log)
-    for (let l = -0.1; l <= 1.05; l += 0.27) {
-      const lat = side * half * l
-      this.logObstacles.push({ x: p.x - f.z * lat, z: p.z + f.x * lat, y: p.y, r: 0.45, harm: 0.9 })
-    }
-    this.track.obstacles = [...this.logObstacles]
-  }
-
-  // An animal (or a Vespa) crossing at s, placed when the car gets near; one at a time.
-  private placeHazard(s: number) {
-    if (this.hazard) this.world.scene.remove(this.hazard.mesh)
-    const kind = HAZARD[this.o.country.id] ?? HAZARD.poland
-    const model = kind.model === 'goat' && Math.sin(s) > 0.3 ? 'dog' : kind.model
-    const frames = model === 'vespa' ? [hazardMesh('vespa')] : [hazardMesh(`${model}A`), hazardMesh(`${model}B`)]
-    const mesh = new THREE.Group()
-    frames.forEach((m, k) => {
-      m.visible = k === 0
-      mesh.add(m)
-    })
-    mesh.visible = false
-    this.world.scene.add(mesh)
-    const dir = Math.cos(s) > 0 ? 1 : -1
-    this.hazard = { mesh, frames, lat: 0, dir, s, on: false, done: false, kind }
-  }
-
-  private moveHazard(dt: number, now: number) {
-    const h = this.hazard
-    if (!h || h.done) return
-    const i = Math.round(h.s / STEP), p = this.track.pts[i], f = this.track.fwd[i], half = this.track.half[i]
-    if (!h.on) {
-      if (this.car.s < h.s - 75 * (1 + (this.o.fx.warn ?? 0) * 0.5)) return
-      h.on = true
-      h.lat = -h.dir * (half + 5)
-      h.mesh.visible = true
-      this.onEvent?.('hazard')
-    }
-    h.lat += h.dir * h.kind.speed * dt
-    const x = p.x - f.z * h.lat, z = p.z + f.x * h.lat
-    h.mesh.position.set(x, p.y, z)
-    h.mesh.rotation.y = Math.atan2(-f.z * h.dir, f.x * h.dir)
-    h.mesh.position.y += Math.abs(Math.sin(now / 90)) * 0.05
-    h.frames.forEach((m, k) => (m.visible = h.frames.length < 2 || (Math.floor(now / 180) % 2 === k)))
-    this.track.obstacles = [...this.logObstacles, { x, z, y: p.y, r: h.kind.r, harm: h.kind.harm }]
-    if (Math.abs(h.lat) > half + 8) {
-      h.done = true
-      h.mesh.visible = false
-      this.track.obstacles = [...this.logObstacles]
-    }
-  }
-
-  // A hazard or fallen tree ahead (D172): the warning shows from about 3 s before a point 30 m short
-  // of it (farther with the Roof light pod) until the car gets there.
-  private updateCaution() {
-    const car = this.car, reach = 30 * (1 + (this.o.fx.warn ?? 0)) + Math.max(30, car.speed * 3)
-    this.caution = this.cautions.some((s) => car.s < s && s - car.s < reach)
   }
 
   scale = 1 // game time per real time this frame (the card moment slows it)
@@ -209,6 +122,7 @@ export class Session {
     while (this.acc >= DT) {
       this.acc -= DT
       if (this.state === 'count' && !this.hold) {
+        if (this.countLeft === COUNT) this.onCount?.(COUNT)
         const before = Math.ceil(this.countLeft)
         this.countLeft -= DT
         if (Math.ceil(this.countLeft) !== before) this.onCount?.(Math.max(0, Math.ceil(this.countLeft)))
@@ -233,10 +147,7 @@ export class Session {
       if (this.moment?.phase === 'hold') break
     }
     const gdt = dt * scale // game time: visuals slow and freeze with it
-    this.nextHazard()
-    this.moveHazard(gdt, now)
     this.fogBank()
-    this.updateCaution()
     car.sync()
     this.track.animate(now / 1000)
     this.camera(gdt)
@@ -255,9 +166,16 @@ export class Session {
   }
 
   // The card moment (D121): ease into quarter speed, freeze while the cards are up, ease back out.
+  // Past the finish line: slow motion, easing back.
   private timeScale(dt: number) {
+    if (this.state === 'done') {
+      if (this.finishLeft <= 0) return 1
+      this.finishLeft = Math.max(0, this.finishLeft - dt)
+      const k = 1 - this.finishLeft / FINISH.time
+      return FINISH.scale + (1 - FINISH.scale) * k * k
+    }
     const m = this.moment
-    if (!m || this.state === 'done') return 1
+    if (!m) return 1
     m.t += dt
     if (m.phase === 'in') {
       if (m.t < SLOW.time) return 1 + (SLOW.scale - 1) * (m.t / SLOW.time)
@@ -288,16 +206,10 @@ export class Session {
     this.moment = { phase: 'in', t: 0, split: s }
   }
 
-  // The next hazard event comes into play 300 m before its spot.
-  private nextHazard() {
-    const ev = this.events.find((e) => e.kind === 'hazard' && !e.done && e.s - this.car.s < 300)
-    if (ev && this.hazard?.s !== ev.s) this.placeHazard(ev.s)
-  }
-
   private trigger(ev: RoadEvent) {
     ev.done = true
     if (ev.kind === 'shower') this.shower()
-    if (ev.kind !== 'hazard' && ev.kind !== 'tree') this.onEvent?.(ev.kind)
+    this.onEvent?.(ev.kind)
   }
 
   private shower() {
@@ -328,7 +240,10 @@ export class Session {
   private end(retired: boolean, wrecked: boolean) {
     this.state = 'done'
     if (retired || wrecked) this.score.drop()
-    else this.score.bank('finish')
+    else {
+      this.score.bank('finish')
+      this.finishLeft = FINISH.time
+    }
     this.result = {
       time: retired || wrecked ? Infinity : this.clock,
       score: this.score.banked,

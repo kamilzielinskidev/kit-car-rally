@@ -1,13 +1,13 @@
 import * as THREE from 'three'
 import { ps1Material } from './ps1'
 import type { MeshData } from './car'
+import { get } from './load'
 
-// Codex meshes besides the cars (D94): road hazards and upgrade parts, imported by
-// toolbox/import-models.mjs into public/data/models.json with their atlases in public/textures/.
-// Until a mesh exists the game uses a plain stand-in box, so nothing waits on the art.
+// Codex meshes besides the cars (D94): upgrade parts, imported by toolbox/import-models.mjs into
+// public/data/models.json with their atlases in public/textures/.
 
 type Set = { atlas: string; meshes: Record<string, MeshData> }
-export type Models = { hazards?: Set; parts?: Set; cars?: Record<string, Set> }
+export type Models = { parts?: Set; cars?: Record<string, Set> }
 
 let models: Models = {}
 const materials = new Map<string, THREE.Material>()
@@ -15,13 +15,13 @@ const geometries = new Map<string, THREE.BufferGeometry>()
 
 export async function loadModels() {
   try {
-    const r = await fetch('data/models.json')
+    const r = await get('data/models.json')
     if (r.ok) models = await r.json()
   } catch {
     models = {}
   }
   const loader = new THREE.TextureLoader()
-  const sets = [models.hazards, models.parts, ...Object.values(models.cars ?? {})].filter(Boolean) as Set[]
+  const sets = [models.parts, ...Object.values(models.cars ?? {})].filter(Boolean) as Set[]
   await Promise.all(
     sets.map(async (s) => {
       const t = await loader.loadAsync(`textures/${s.atlas}`)
@@ -52,11 +52,5 @@ function mesh(set: Set | undefined, name: string, fallback: [number, number, num
   return new THREE.Mesh(g, materials.get(set.atlas))
 }
 
-const STAND_IN: Record<string, [number, number, number, number]> = {
-  boar: [0.6, 0.8, 1.4, 0x3a2a1e], moose: [0.8, 2, 2.6, 0x4a3524], goat: [0.4, 0.8, 1.1, 0xe8e0d0], dog: [0.3, 0.55, 0.85, 0xc8a060],
-  cow: [0.8, 1.4, 2.2, 0x8a5a3a], vespa: [0.6, 1.5, 1.7, 0x9fd0c0], log: [5, 0.6, 0.6, 0x5a4028], hay: [1.2, 1.4, 1.4, 0xd8b850],
-}
-
-export const hazardMesh = (name: string) => mesh(models.hazards, name, STAND_IN[name.replace(/[AB]$/, '')] ?? [1, 1, 1, 0xff00ff])
 export const partMesh = (name: string) => (models.parts?.meshes[name] ? mesh(models.parts, name, [0, 0, 0, 0]) : null)
 export const carPartMesh = (car: string, name: string) => (models.cars?.[car]?.meshes[name] ? mesh(models.cars[car], name, [0, 0, 0, 0]) : null)

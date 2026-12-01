@@ -61,8 +61,6 @@ const cell = (a: number, b: number) => a * 100003 + b // grid cell key without b
 
 export type Location = { idx: number; lateral: number; y: number; s: number }
 export type Contact = { nx: number; nz: number; depth: number; bounce: number; friction: number; harm: number }
-// Something moving on the road (road hazards, design.md §8): a round solid the stage session moves.
-export type Obstacle = { x: number; z: number; y: number; r: number; harm: number }
 type Prop = { x: number; z: number; r: number; y0: number; y1: number } // y0..y1: height it stands over
 type Box = [number, number, number, number] // min x, min z, max x, max z
 type Crowd = { phase: number[]; uv: THREE.BufferAttribute; pos: THREE.BufferAttribute; s: number[]; y: number[]; hop: boolean }
@@ -94,7 +92,6 @@ export class Track {
   private lake: Int8Array // side of a lake edge set piece per sample (-1 left, 1 right, 0 none)
   private off: Surface
   private grid = { x0: 0, z0: 0, w: 0, h: 0, y: new Float32Array(0) }
-  obstacles: Obstacle[] = []
 
   constructor(readonly stage: Stage, private country: Country, private maps: LookMaps = {}) {
     const road = sampleRoad(stage.points, stage.width, stage.length)
@@ -860,7 +857,7 @@ export class Track {
   }
 
   // What the car body touches among round things: trees, rocks, posts, bridge piers (props only at
-  // their own height, so a bridge clears them) and road hazards. The body is a capsule, the segment
+  // their own height, so a bridge clears them). The body is a capsule, the segment
   // half m either side of x, z along (ux, uz), radius r, so a trunk alongside pushes straight out of
   // the side; with two circles it caught in the gap between them and the car stuck (D174). t: where
   // along the segment, from its middle.
@@ -871,7 +868,6 @@ export class Track {
       const dx = x + ux * t - qx, dz = z + uz * t - qz, d = Math.hypot(dx, dz)
       if (d < r + qr && d > 1e-6) out.push({ nx: dx / d, nz: dz / d, depth: r + qr - d, bounce, friction, harm, t })
     }
-    for (const q of this.obstacles) if (Math.abs(y - q.y) < 3) hit(q.x, q.z, q.r, 0.25, 0.4, q.harm)
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL)
     for (let a = cx - 1; a <= cx + 1; a++)
       for (let b = cz - 1; b <= cz + 1; b++) for (const q of this.props.get(cell(a, b)) ?? []) if (y >= q.y0 - 1 && y <= q.y1) hit(q.x, q.z, q.r, 0.3, 0.3, 1)

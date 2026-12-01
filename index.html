@@ -6,20 +6,42 @@
     <meta name="theme-color" content="#101828" />
     <title>Kit Car Rally</title>
     <link rel="icon" href="/favicon.png" />
+    <link rel="preload" href="/fonts/RacingSansOne-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <style>
+      /* Fonts and the boot loader (D183) live here, so the loader shows before the scripts and styles arrive. */
+      @font-face { font-family: 'Racing'; src: url('/fonts/RacingSansOne-Regular.ttf') format('truetype'); font-display: block; }
+      @font-face { font-family: 'Chakra'; src: url('/fonts/ChakraPetch-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+      @font-face { font-family: 'Chakra'; src: url('/fonts/ChakraPetch-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+      #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7em; background: #101828; color: #ffcf1a; font: 400 clamp(15px, 1.6vh + 8px, 28px) 'Racing', sans-serif; text-shadow: 3px 3px 0 #000; }
+      #loading b { font-size: 1.8em; font-weight: 400; }
+      #loading progress { -webkit-appearance: none; appearance: none; width: 11em; height: 0.5em; border: 2px solid #000; background: #2e3a5c; }
+      #loading progress::-webkit-progress-bar { background: #2e3a5c; }
+      #loading progress::-webkit-progress-value { background: #ffcf1a; }
+      #loading progress::-moz-progress-bar { background: #ffcf1a; }
+      #loading progress:indeterminate { animation: wait 0.8s ease-in-out infinite alternate; }
+      #loading span { min-height: 1.3em; color: #f6f2e6; }
+      #loading.ready progress { visibility: hidden; }
+      #loading.ready span { color: #ffcf1a; animation: wait 0.8s ease-in-out infinite alternate; }
+      #loading.failed span { color: #ff8a6a; }
+      @keyframes wait { to { opacity: 0.35; } }
+      @media (prefers-reduced-motion: reduce) { #loading progress, #loading span { animation: none !important; } }
+    </style>
   </head>
   <body>
     <canvas></canvas>
-    <div id="loading">Kit Car Rally</div>
+    <div id="loading"><b>Kit Car Rally</b><progress max="1"></progress><span></span></div>
     <div id="ui" hidden></div>
     <div id="hud" hidden>
       <div class="tl">
         <div id="h-clock">0:00.0</div>
         <table id="h-board"></table>
+        <div id="h-target"></div>
         <div id="h-bar"></div>
       </div>
       <div id="h-score">
         <div id="h-cash">0</div>
         <div id="h-potbox"><b id="h-pot">0</b><i id="h-mult"></i><span id="h-chain"><i></i></span></div>
+        <div id="h-tags"></div>
         <div id="h-pops"></div>
       </div>
       <div class="tr">
@@ -28,8 +50,9 @@
         <div id="h-move"></div>
         <canvas id="map"></canvas>
       </div>
-      <div id="h-warn" hidden><svg viewBox="0 0 64 64"><path d="M32 6 L60 56 L4 56 Z" fill="#ffcf1a" stroke="#000" stroke-width="4"/><path d="M32 22 v18 M32 46 v4" stroke="#000" stroke-width="7"/></svg><b data-t="hud.caution">Caution!</b></div>
       <div id="h-stamp"></div>
+      <div id="h-split" hidden></div>
+      <div id="h-tip" hidden></div>
       <canvas id="gauge"></canvas>
       <div id="h-count"></div>
       <div id="h-learn" hidden><b></b><i></i></div>

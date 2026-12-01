@@ -27,6 +27,7 @@ export class World {
   private drawn = this.last
   private budget = 0
   onFrame?: (cpuMs: number, now: number) => void
+  snap?: () => void // once, right after the next frame is drawn (the newspaper photo)
 
   constructor() {
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
@@ -69,6 +70,8 @@ export class World {
     this.mode?.update(dt, now)
     this.sky.group.position.copy(this.camera.position)
     this.renderer.render(this.scene, this.camera)
+    this.snap?.()
+    this.snap = undefined
     const cpu = performance.now() - t0
     // Resolution scaling (design.md §13, step 8): 240 → 180 px after 3 s of long frames.
     this.slow = cpu > 1000 / target - 4 ? this.slow + dt : Math.max(0, this.slow - dt)

@@ -16,9 +16,8 @@ const { Track } = await load('/src/track.ts')
 const { Car, carLook } = await load('/src/car.ts')
 const { Autopilot, SKILLS, race: drift } = await load('/src/autopilot.ts')
 const { Score } = await load('/src/score.ts')
-const { Run, ZONES } = await load('/src/run.ts')
+const { Run } = await load('/src/run.ts')
 const { newCar } = await load('/src/profile.ts')
-const { rng } = await load('/src/ps1.ts')
 
 const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'))
 const cars = read('public/data/cars.json'), countries = read('public/data/countries.json'), tracks = read('public/data/tracks.json')
@@ -27,11 +26,10 @@ const roads = new Map(tracks.map((t) => [t.road, read(`public/data/roads/${t.roa
 const data = { cars, countries, tracks, cards, shop, rules, roads }
 const looks = Object.fromEntries(cars.map((c) => [c.id, carLook(read(`public/data/cars/${c.id}.json`), new THREE.Texture())]))
 
-// Card rule: a repair when a zone is badly hurt, else the first card that is not a devil's deal.
-function pickCard(run, offers, damage, punctured) {
-  const hurt = Math.max(...ZONES.map((z) => damage[z]))
+// Card rule: a repair when the body is badly hurt, else the first card that is not a devil's deal.
+function pickCard(run, offers, damage) {
   const repair = offers.find((id) => run.card(id).repair)
-  if (repair && (hurt > 45 || (run.card(repair).repair.puncture && punctured))) return repair
+  if (repair && damage.body > 45) return repair
   return offers.find((id) => !run.card(id).repair && run.card(id).kind !== 'devil') ?? offers[0]
 }
 
@@ -43,23 +41,19 @@ function drive(road, country, def, run, skill, fx = run?.fx() ?? {}, weather = r
   car.dmgRules = rules.damage
   car.idx = track.startIdx
   car.reset()
-  car.rand = rng(run ? run.seed * 31 : 1)
   car.weatherGrip = { tarmac: rules.weather.grip[weather], loose: rules.weather.loose[weather] }
   const grip = (0.8 + 0.1 * def.grip) * (1 + (fx.grip ?? 0)) * car.weatherGrip.tarmac
   const score = new Score(track, fx)
   const split = (k) => {
     const rep = run.split({ k, time: 0, score: score.banked, field: [] })
-    for (const z of ZONES) car.damage[z] = Math.max(0, car.damage[z] - rep.patch)
-    const c = run.take(pickCard(run, run.offers(k, rep.better, car.damage, car.punctured), car.damage, car.punctured))
-    if (c.repair) {
-      for (const z of ZONES) car.damage[z] = Math.max(0, car.damage[z] - (c.repair[z] ?? 0))
-      if (c.repair.puncture) car.punctured = false
-    }
+    car.damage.body = Math.max(0, car.damage.body - rep.patch)
+    const c = run.take(pickCard(run, run.offers(k, rep.better, car.damage), car.damage))
+    if (c.repair) car.damage.body = Math.max(0, car.damage.body - c.repair.body)
     car.setSpec(def, (score.fx = run.fx()))
   }
   const r = drift(track, car, new Autopilot(track, car, SKILLS[skill] ?? skill, grip), score, road.splits ?? [], run && split)
   track.dispose()
-  return { time: r.time, score: r.score, damage: { ...car.damage }, wrecked: !Number.isFinite(r.time), retired: false, resets: r.resets, punctured: car.punctured }
+  return { time: r.time, score: r.score, damage: { ...car.damage }, wrecked: !Number.isFinite(r.time), retired: false, resets: r.resets }
 }
 
 const country = (tr) => countries.find((c) => c.id === tr.country)
@@ -76,7 +70,7 @@ if (mode === 'races') {
       const r = drive(run.road, country(tr), def, undefined, skill, run.fx(), 'dry')
       const field = run.fieldScores().map((f) => f[f.length - 1]), place = 1 + field.filter((f) => f > r.score).length
       const ref = (run.road.scores ?? []).reduce((a, b) => a + b, 0)
-      console.log(`${String(tr.no).padStart(2)} ${tr.name.padEnd(22)} ${r.wrecked ? 'WRECKED'.padEnd(8) : pct(r.score / Math.max(...field)).padEnd(8)} P${place}  ${Math.round(r.score)} pts (${pct(r.score / ref)} of the reference)  body ${r.damage.body.toFixed(0)}%  engine ${r.damage.engine.toFixed(0)}%  susp ${r.damage.susp.toFixed(0)}%  resets ${r.resets}  ${(r.time / 60).toFixed(1)} min${r.punctured ? ' punctured' : ''}`)
+      console.log(`${String(tr.no).padStart(2)} ${tr.name.padEnd(22)} ${r.wrecked ? 'WRECKED'.padEnd(8) : pct(r.score / Math.max(...field)).padEnd(8)} P${place}  ${Math.round(r.score)} pts (${pct(r.score / ref)} of the reference)  body ${r.damage.body.toFixed(0)}%  resets ${r.resets}  ${(r.time / 60).toFixed(1)} min`)
     }
   }
 }

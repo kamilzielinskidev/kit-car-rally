@@ -24,8 +24,8 @@
       "sweden": { "fog": 0.15, "snow": 0.35 }
     }
   },
-  "events": [3, 4],
-  "damage": { "free": 3, "full": 22, "half": 72, "power": 3.3, "front": [1, 0.5, 0.2, 0.1], "rear": [1, 0.15, 0.2, 0.1], "side": [1, 0.05, 0.5, 0.3], "landing": 8, "landingPct": 2.5, "puncture": [0.02, 0.3] },
+  "events": [1, 2],
+  "damage": { "free": 3, "full": 22, "half": 72, "power": 3.3 },
   "upgrades": {
     "lines": ["angle", "engine", "diff", "suspension", "body"],
     "price": [3240, 5180, 8300, 13270, 21240],

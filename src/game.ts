@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { type Data, type Line, type TrackDef, loadRoad } from './data'
 import { type CarSave, type Profile, carSave, newProfile, saveProfile } from './profile'
-import { type RunEnd, Run, type StageResult, ZONES } from './run'
+import { type RunEnd, Run, type StageResult } from './run'
 import { Car, type CarLook, type CarModel } from './car'
 import type { LookMaps } from './look'
 import { Session } from './session'
@@ -38,7 +38,7 @@ export class Game {
   private session?: Session
   private fitted: THREE.Object3D[] = []
   private debris: Debris[] = []
-  private photo = ''
+  private photo = document.createElement('canvas') // the newspaper's: the race's best drift (D185)
   private fx = new Fx()
   private rerender: () => void = () => {}
   auto?: string // ?autopilot=good: the autopilot drives every stage (testing the flow)
@@ -111,10 +111,13 @@ export class Game {
   }
 
   // Exit to the title mid-race = retire: the split money is kept (D123) and the profile saved.
-  private exitRun() {
-    if (this.run && !this.run.done) this.settle({ time: Infinity, score: this.session?.score.banked ?? 0, damage: { ...this.car.damage }, wrecked: false, retired: true })
+  // `again`: the same race again instead, from its intro (Restart, D185).
+  private exitRun(again = false) {
+    const run = this.run
+    if (run && !run.done) this.settle({ time: Infinity, score: this.session?.score.banked ?? 0, damage: { ...this.car.damage }, wrecked: false, retired: true })
     this.run = undefined
-    this.title()
+    if (again && run) void this.startRun(run.track, run.heroic)
+    else this.title()
   }
 
   // The race is over: money and records onto the profile.
@@ -141,28 +144,31 @@ export class Game {
     on(document.body, '[data-settings]', () => this.settings())
   }
 
-  // Car select (D44): difficulty stars, crew, one-line pitch, stats.
+  // Car select (D44): difficulty stars, crew, one-line pitch, stats; the cards along the bottom, the
+  // focused car turning above them (D185).
   carSelect() {
     this.backdrop()
+    this.garageView.top = true
     this.rerender = () => this.carSelect()
     const bar = (v: number) => `<span class="bar"><i style="width:${v * 20}%"></i></span>`
-    const el = screen(html`<h2>${t('cars.title')}</h2>
+    const el = screen(html`<div class="row"><button data-back>${t('back')}</button><h2>${t('cars.title')}</h2></div>
       <div class="cards">${this.data.cars
         .map(
           (c) => html`<button class="card car" data-car="${c.id}">
-          <span class="crew">${portrait(c.crew[0])}${portrait(c.crew[1])}</span>
-          <b class="name">${esc(c.name)}</b>
-          <span class="stars" aria-label="${t('cars.difficulty')} ${c.stars}/3">${'★'.repeat(c.stars)}${'☆'.repeat(3 - c.stars)}</span>
+          <span class="head"><span class="crew">${portrait(c.crew[0])}${portrait(c.crew[1])}</span>
+          <span><b class="name">${esc(c.name)}</b>
+          <span class="stars"><small>${t('cars.difficulty')}</small> ${'★'.repeat(c.stars)}${'☆'.repeat(3 - c.stars)}</span></span></span>
           <span class="pitch">${t(`car.${c.id}.pitch`)}</span>
           <span class="stats">${(['power', 'grip', 'weight', 'toughness'] as const).map((s) => `<span>${t(`stat.${s}`)}</span>${bar(c[s])}`).join('')}</span>
           <span class="trait">${t(`car.${c.id}.trait`)}</span>
         </button>`,
         )
-        .join('')}</div>
-      <div class="row"><button data-back>${t('back')}</button></div>`, () => this.title(), 'menu wide')
+        .join('')}</div>`, () => this.title(), 'carsel')
+    // A car that has never raced goes straight to its first race (D185).
     on(el, '[data-car]', (b) => {
       this.carId = b.dataset.car!
-      this.garage()
+      if (this.save.runs) this.garage()
+      else void this.startRun(this.data.tracks[0], 0)
     })
     on(el, '[data-car]', (b) => {
       this.carId = b.dataset.car!
@@ -215,8 +221,10 @@ export class Game {
     on(el, '[data-tracks]', () => this.tracks())
   }
 
+  // A race opens after a podium on the one before; races 2–5 also open once any car has one (D185).
   private unlocked(k: number) {
-    return k === 0 || !!this.save.tracks[this.data.tracks[k - 1].id]?.beaten
+    const prev = k && this.data.tracks[k - 1].id
+    return !prev || !!this.save.tracks[prev]?.beaten || (k < 5 && Object.values(this.profile.cars).some((c) => c.tracks[prev]?.beaten))
   }
 
   // Rallies (D46, D47, D127): 15 races in order, each opening after a podium on the one before; heroic
@@ -245,7 +253,7 @@ export class Game {
       const tiers = ts?.beaten ? [0, 1, 2, 3] : [0]
       const road = this.data.countries.find((c) => c.id === tr.country)!.roads.find((r) => r.id === tr.road)!
       el.querySelector('#detail')!.innerHTML = html`<h3>${tr.no}. ${esc(tr.name)}</h3>
-        <p>${t(`country.${tr.country}`)} · ${t(`surface.${this.data.countries.find((c) => c.id === tr.country)!.surface}`)} · ${t('tracks.minutes', { n: Math.round((road.sectors * (road.time[0] + road.time[1])) / 2 / 60 * 1.3) })} · ${t('tracks.splits', { n: road.sectors - 1 })}</p>
+        <p>${t(`country.${tr.country}`)} · ${t(`surface.${this.data.countries.find((c) => c.id === tr.country)!.surface}`)} · ${t('tracks.minutes', { n: Math.round((road.sectors * (road.time[0] + road.time[1])) / 2 / 60 * 1.3) })} · ${t(road.sectors === 2 ? 'tracks.split' : 'tracks.splits', { n: road.sectors - 1 })}</p>
         <p class="${avg + 0.05 < tr.level ? 'warn' : ''}">${t('tracks.level', { n: tr.level })} (${t('tracks.yours', { n: avg.toFixed(1) })})</p>
         ${ts?.best ? `<p>${t('tracks.best', { n: ts.best })}</p>` : ''}${s.pb[tr.id] ? `<p class="muted">${t('map.pb', { t: points(s.pb[tr.id]) })}</p>` : ''}
         <div class="tiers">${tiers
@@ -307,17 +315,22 @@ export class Game {
     this.raceIntro()
   }
 
-  // Race intro (design.md §2): the road, its length and the forecast.
+  // Race intro (design.md §2): the road, its length, the forecast with its road events, and the goal:
+  // what a podium takes (D185).
   raceIntro() {
     const run = this.run!, c = run.conditions, tr = run.track
     const country = this.data.countries.find((x) => x.id === tr.country)!
     this.backdrop()
     this.rerender = () => this.raceIntro()
+    const third = run.fieldScores().map((f) => f[f.length - 1]).sort((a, b) => b - a)[2]
+    const next = !run.save.tracks[tr.id]?.beaten && !run.heroic && tr.no < this.data.tracks.length
+    const events = [...new Set(c.events.map((e) => e.kind))].map((k) => t(`event.${k}`))
     const el = screen(html`<div class="intro">
       <p class="kicker">${t('intro.rally', { n: tr.no })} · ${t(`tier.${run.heroic}`)}</p>
       <h1>${esc(tr.name)}</h1>
-      <p>${t(`country.${tr.country}`)} · ${t(`surface.${country.surface}`)} · ${t('intro.km', { km: ((run.road.length - 120) / 1000).toFixed(1) })} · ${t('tracks.splits', { n: run.road.splits?.length ?? 0 })}</p>
-      <p class="cond">${t(`weather.${c.weather}`)} · ${t(`tod.${c.tod}`)}</p>
+      <p>${t(`country.${tr.country}`)} · ${t(`surface.${country.surface}`)} · ${t('intro.km', { km: ((run.road.length - 120) / 1000).toFixed(1) })} · ${t(run.road.splits?.length === 1 ? 'tracks.split' : 'tracks.splits', { n: run.road.splits?.length ?? 0 })}</p>
+      <p class="cond">${[t(`weather.${c.weather}`), t(`tod.${c.tod}`), ...events].join(' · ')}</p>
+      <p class="goal">${t(next ? 'intro.goalNext' : 'intro.goal', { n: points(Math.round(third / 100) * 100) })}</p>
       <div class="row"><button class="primary big" data-start>${t('intro.start')}</button><button data-back>${t('back')}</button></div>
     </div>`, () => {
       this.run = undefined
@@ -343,7 +356,6 @@ export class Game {
     this.car.setSpec(this.def, run.fx())
     this.car.undent()
     this.fitted = fitParts(this.car, this.models[this.carId], this.save.up)
-    this.car.pull = run.pull
     audio.exhaust = this.save.up.engine
     const rules = this.data.rules
     this.session = new Session(this.world, this.car, {
@@ -351,13 +363,12 @@ export class Game {
       country,
       maps: this.maps[country.id],
       fx: run.fx(),
-      damage: { body: 0, engine: 0, susp: 0, tyres: 0 },
+      damage: { body: 0 },
       conditions: run.conditions,
       field: run.track.field.map((d, k) => ({ name: d.name, scores: scores[k] })),
       rival: run.track.rival,
       weatherGrip: (w) => ({ tarmac: rules.weather.grip[w], loose: rules.weather.loose[w] }),
       forgive: () => run.forgive(),
-      seed: run.seed * 31,
     })
     this.world.scene.add(this.car.mesh, this.car.shadow, this.fx.group)
     this.fx.fit(this.car, this.models[this.carId])
@@ -365,15 +376,37 @@ export class Game {
     this.fx.setWeather(run.conditions.weather)
     const s = this.session
     this.car.onLand = (vy) => vy > 4 && s.hit(Math.min(0.6, (vy - 4) / 8))
-    // A hit or a trip back onto the road loses the chain (D146), knocks do not.
-    const lose = (speed = Infinity) => s.score.hit(speed)
-    this.car.onReset = lose
+    // A trip back onto the road loses the chain; a hit costs the drift in progress and a step of the
+    // multiplier, a knock nothing (D146, D185).
+    this.car.onReset = () => s.score.off()
+    // First-race hints (D185): each once per profile, the first time it happens.
+    const tip = (id: string) => {
+      if (this.auto || this.profile.tips.includes(id)) return
+      this.profile.tips.push(id)
+      this.hud.tip(t(`tip.${id}`))
+    }
     // Score feel (D170): words, stamps, flights and sounds from the score's events.
     s.score.on = {
-      drift: (p, tags, n) => this.hud.drift(p, tags, n, s.score.fx),
-      mult: (m) => this.hud.mult(m),
-      bank: (total, p, m) => this.hud.bank(total, p, m, s.score.banked) === 2 && !calm && s.punch(),
-      lost: (total) => this.hud.lost(total),
+      drift: (p, tags, n) => {
+        this.hud.drift(p, tags, n, s.score.fx)
+        tip('drift')
+      },
+      mult: (m) => {
+        this.hud.mult(m)
+        tip('mult')
+      },
+      bank: (total, p, m, cause) => {
+        if (this.hud.bank(total, p, m, s.score.banked) === 2 && !calm) s.punch()
+        if (cause === 'fuse') tip('bank')
+      },
+      hit: (p, from, to) => {
+        this.hud.hit(p, from, to)
+        tip('hit')
+      },
+      lost: (p, m) => {
+        this.hud.lost(p, m)
+        tip('off')
+      },
     }
     this.hud.show(s, this.def.id, this.def.gauge)
     // Controls intro (D179), once per profile: the countdown waits with the car held on the line until
@@ -391,15 +424,17 @@ export class Game {
     }
     s.onSplit = (sp) => {
       const rep = run.split(sp)
-      // Pit crew and spare parts patch every zone a little at each split (D125).
-      for (const z of ZONES) this.car.damage[z] = Math.max(0, this.car.damage[z] - rep.patch)
+      // Pit crew and spare parts patch the body a little at each split (D125).
+      this.car.damage.body = Math.max(0, this.car.damage.body - rep.patch)
       this.hud.split(sp, rep.position, `+${money(rep.money.reduce((a, m) => a + m.amount, 0))}`)
       audio.sfx('split')
     }
     s.onPick = (sp) => this.cards(sp.k, run.splits[sp.k]?.better ?? false)
     s.onEvent = (kind) => {
-      if (kind === 'hazard') audio.sfx(`animal-${run.track.country === 'mexico' ? 'mexico' : run.track.country}`)
-      if (kind === 'shower') this.fx.setWeather('rain')
+      if (kind === 'shower') {
+        this.fx.setWeather('rain')
+        this.hud.message(t('hud.rain'), 3)
+      }
       if (kind === 'forgiven') {
         this.hud.message(t('hud.forgiven'), 3)
         audio.sfx('alarm')
@@ -407,6 +442,8 @@ export class Game {
     }
     let crossed = 0
     let scraped = 0
+    this.photo.width = 0 // no photo yet
+    const shot = { best: 60, at: 0 } // a new best drift (of at least a "nice" one's points) is photographed, twice a second at most
     this.car.onDamage = (add, lx, lz, speed) => {
       // A hit: a dent's worth of damage, or any body damage from closing at 4 m/s or more (with the
       // steep curve (D136) a 30 km/h knock costs little but is still a hit); slower is a scrape.
@@ -416,7 +453,7 @@ export class Game {
         audio.sfx('scrape', 0.5)
       }
       if (hit) {
-        lose(speed)
+        s.score.hit(speed)
         this.car.dent(lx * 0.9, lz, Math.min(0.14, add.body / 120))
         s.hit(Math.min(1, add.body / 25))
         audio.sfx(add.body > 8 ? 'crash' : 'hit', Math.min(1, speed / 20))
@@ -431,21 +468,30 @@ export class Game {
       const ap = new Autopilot(s.track, this.car, SKILLS[this.auto] ?? SKILLS.good, (0.8 + 0.1 * this.def.grip) * this.car.weatherGrip.tarmac)
       s.input = () => ap.input(1 / 60)
     }
-    let punctured = false, wet = false
+    let wet = false, stuck = false
     this.world.mode = {
       update: (dt, now) => {
         s.update(dt, now)
         if (learn.step < 3) this.teach(learn, s, dt)
         this.hud.pot(s.score.points, s.score.mult, s.score.cap)
         this.hud.chain(s.score.share, s.score.bar)
+        this.hud.tags(s.score.live, s.score.fx)
         this.hud.frame(s, this.car, dt)
+        if (s.score.current > shot.best && now - shot.at > 500) {
+          shot.best = s.score.current
+          shot.at = now
+          this.snap()
+        }
+        // Nose against a wall with the gas held (D185): say how to back out, every time.
+        if (this.car.stuckTime > 2 && s.throttle > 0) {
+          if (!stuck && !this.auto) this.hud.tip(t(phone ? 'tip.stuck' : 'tip.stuckKeys'))
+          stuck = true
+        } else if (!this.car.stuckTime) stuck = false
         this.updateDebris(dt)
         const sc = s.score, heat = sc.points <= 0 ? 0 : sc.mult >= sc.cap ? 3 : sc.mult >= 4 ? 2 : sc.mult >= 3 ? 1 : 0
         this.fx.update(s.frozen ? 0 : dt, this.car, this.world.camera, s.throttle, s.brake, heat)
         if (sc.inCrowd && s.track.cheer(this.car.s, now / 1000)) audio.sfx('cheer', 0.3)
         audio.engine(this.car, s.state, s.throttle)
-        if (this.car.punctured && !punctured) audio.sfx('puncture')
-        punctured = this.car.punctured
         const inWater = this.car.surface.name === 'water'
         if (inWater && !wet && this.car.speed > 5) audio.sfx('splash')
         wet = inWater
@@ -476,7 +522,7 @@ export class Game {
   // back to speed.
   private cards(k: number, better: boolean) {
     const run = this.run!, s = this.session!
-    const offers = run.offers(k, better, this.car.damage, this.car.punctured)
+    const offers = run.offers(k, better, this.car.damage)
     const tag = (id: string) => {
       const c = run.card(id)
       return c.kind === 'devil' ? t('card.devil') : c.kind === 'repair' ? t('card.repair') : c.kind === run.car.id ? t('card.car') : ''
@@ -497,10 +543,7 @@ export class Game {
     if (this.auto) setTimeout(() => o.querySelector<HTMLElement>('[data-card="0"]')?.click(), 300) // browser checks drive on
     on(o, '[data-card]', (b) => {
       const c = run.take(offers[Number(b.dataset.card)])
-      if (c.repair) {
-        for (const z of ZONES) this.car.damage[z] = Math.max(0, this.car.damage[z] - (c.repair[z] ?? 0))
-        if (c.repair.puncture) this.car.punctured = false
-      }
+      if (c.repair) this.car.damage.body = Math.max(0, this.car.damage.body - c.repair.body)
       const fx = run.fx()
       this.car.setSpec(this.def, fx)
       s.setFx(fx)
@@ -521,14 +564,21 @@ export class Game {
     return ids.length ? `<p class="held">${ids.map((id) => `${t(`card.${id}`)} ${'I'.repeat(run.cards[id])}`).join(' · ')}</p>` : ''
   }
 
-  // What a card does at a level, from its fx keys (fx.<key> texts) or its repair.
+  // What a card does at a level, from its fx keys (fx.<key> texts) or its repair; a card already held
+  // shows each number as now → next (D185).
   private cardText(id: string, level: number) {
-    const c = this.run!.card(id), k = this.data.rules.cards.level[Math.min(level, 3) - 1]
-    if (c.repair) return ZONES.filter((z) => c.repair![z]).map((z) => t('fx.repair', { zone: t(`zone.${z}`), v: c.repair![z]! })).concat(c.repair.puncture ? [t('fx.puncture.fix')] : []).join(', ')
+    const c = this.run!.card(id), at = (lv: number) => this.data.rules.cards.level[Math.min(lv, 3) - 1]
+    if (c.repair) return t('fx.repair', { v: c.repair.body })
+    const vars = (key: string, x: number): Record<string, string> => {
+      const pct = Math.round(Math.abs(x) * 100), sign = x < 0 ? '−' : '+'
+      return { v: `${sign}${pct}%`, p: `${pct}%`, n: String(Math.round(x)), k: String(Math.round(x * 3.6)), d: Math.abs(x).toFixed(1), sd: `${sign}${Math.abs(x).toFixed(1)}`, m: money(key === 'sponsorDecal' ? x * this.run!.trackMult : x) }
+    }
     return Object.entries(c.fx ?? {})
       .map(([key, v]) => {
-        const x = v * k, pct = Math.round(Math.abs(x) * 100), sign = x < 0 ? '−' : '+'
-        return t(`fx.${key}`, { v: `${sign}${pct}%`, p: `${pct}%`, n: Math.round(x), d: Math.abs(x).toFixed(1), sd: `${sign}${Math.abs(x).toFixed(1)}`, m: money(key === 'sponsorDecal' ? x * this.run!.trackMult : x) })
+        const next = vars(key, v * at(level))
+        if (level < 2) return t(`fx.${key}`, next)
+        const now = vars(key, v * at(level - 1))
+        return t(`fx.${key}`, Object.fromEntries(Object.entries(next).map(([k, x]) => [k, `${now[k]} → ${x}`])))
       })
       .join(', ')
   }
@@ -570,25 +620,31 @@ export class Game {
     this.debris = []
   }
 
+  // The next frame, as drawn, becomes the newspaper photo.
+  private snap() {
+    this.world.snap = () => {
+      const c = this.world.canvas, p = this.photo
+      p.width = c.width
+      p.height = c.height
+      p.getContext('2d')!.drawImage(c, 0, 0)
+    }
+  }
+
   private finished(res: StageResult) {
-    const s = this.session!
+    const s = this.session!, run = this.run
     audio.sfx(res.wrecked ? 'crash' : res.retired ? 'fail' : 'finish')
     if (!res.wrecked && !res.retired) audio.sfx('cheer', 0.7)
     if (res.wrecked) this.hud.message(t('hud.wreck'), 3)
-    else if (!res.retired) this.hud.board(res.score, s.o.field.map((d) => d.scores[d.scores.length - 1]))
-    // Keep one frame for the newspaper photo.
-    this.world.onFrame = () => {
-      try {
-        this.photo = this.world.canvas.toDataURL('image/png')
-      } catch {
-        this.photo = ''
-      }
-      this.world.onFrame = undefined
+    else if (!res.retired) {
+      const finals = s.o.field.map((d) => d.scores[d.scores.length - 1])
+      this.hud.board(res.score, finals)
+      this.hud.finish(1 + finals.filter((f) => f > res.score).length) // through the line in slow motion (D185)
     }
+    if (!this.photo.width) this.snap() // no drift good enough for the newspaper: the finish, then
     window.setTimeout(() => {
-      if (!this.run || this.session !== s) return // exited meanwhile
+      if (this.run !== run || this.session !== s) return // exited meanwhile
       this.raceEnd(res)
-    }, res.retired ? 0 : 1800)
+    }, res.retired ? 0 : 3000)
   }
 
   // Race end (D67, D124): newspaper front page with the final standings, the money of the race and
@@ -609,11 +665,21 @@ export class Game {
         return html`<tr class="${st.player ? 'me' : st.rival ? 'rival' : ''}"><td>${i + 1}</td><td>${st.player ? `<b>${t('results.you')}</b>` : esc(st.name)}${st.rival ? ' ⚔' : ''}</td><td>${gap}</td></tr>`
       })
       .join('')
+    let photo = ''
+    try {
+      if (this.photo.width) photo = this.photo.toDataURL('image/png')
+    } catch {
+      // no photo, an empty frame instead
+    }
+    // The buttons sit in the masthead, so a phone sees them without scrolling; after a race without a
+    // podium, Race again comes first (D185).
+    const again = !end.podium
     const el = screen(html`<div class="paper">
-      <div class="mast"><b>${t('paper.name')}</b><span>${new Date().toLocaleDateString(lang === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long' })} 1998 · ${t('paper.price')}</span></div>
+      <div class="mast"><b>${t('paper.name')}</b><span>${new Date().toLocaleDateString(lang === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long' })} 1998 · ${t('paper.price')}</span>
+        <span class="row"><button class="${again ? 'primary' : ''}" data-again>${t('end.again')}</button><button class="${again ? '' : 'primary'}" data-garage>${t('end.garage')}</button></span></div>
       <h1>${esc(head)}</h1>
       <div class="paper-body">
-        ${this.photo ? `<img class="photo" src="${this.photo}" alt="">` : '<div class="photo"></div>'}
+        ${photo ? `<img class="photo" src="${photo}" alt="">` : '<div class="photo"></div>'}
         <div>
           <p class="sub">${esc(sub)}</p>
           ${end.position ? `<p>${t('end.position')}: <b>P${end.position}</b> · <span data-count>${points(end.score)}</span> · ${clock(end.time)}${end.pb ? ` · <span class="good">${t('results.pb')}</span>` : ''}</p>` : ''}
@@ -623,11 +689,14 @@ export class Game {
         </div>
         ${end.position ? `<table class="standings">${table}</table>` : ''}
       </div>
-      <div class="row"><button class="primary" data-garage>${t('end.garage')}</button></div>
     </div>`, null, 'run paperbg')
     on(el, '[data-garage]', () => {
       this.run = undefined
       this.garage()
+    })
+    on(el, '[data-again]', () => {
+      this.run = undefined
+      void this.startRun(run.track, run.heroic)
     })
     // The score counts up in ticks, then the tally appears (D170).
     const count = el.querySelector<HTMLElement>('[data-count]')
@@ -663,17 +732,13 @@ export class Game {
     const short = car.split(' ').slice(1).join(' ')
     if (end.failed === 'wreck') return t('paper.wreck', { car: short, village })
     if (end.failed) return t('paper.retire', { car: short, village })
-    if (end.position > 3 && run.conditions.events.some((e) => e.kind === 'hazard')) {
-      const animal = { poland: 'boar', sweden: 'moose', mexico: 'goat', france: 'cow', italy: 'vespa' }[run.track.country]!
-      return t('paper.animal', { animal: t(`animal.${animal}`), village })
-    }
     if (end.position === 1) return run.save.up.body >= 5 ? t('paper.plywood', { car: short, village }) : t('paper.win', { car: short, village })
     if (end.position <= 3) return t('paper.podium', { car: short, village, pos: end.position })
     if (run.conditions.weather !== 'dry') return t('paper.weather', { village, weather: t(`weather.${run.conditions.weather}`).toLowerCase() })
     return t('paper.mid', { car: short, village, pos: end.position })
   }
 
-  // Pause (D50): resume, settings, retire run, exit to main menu (= retire).
+  // Pause (D50): resume, restart (D185), settings, retire run, exit to main menu (= retire).
   pause() {
     this.world.paused = true
     audio.pause(true)
@@ -684,21 +749,24 @@ export class Game {
     }
     const o = openOverlay(html`<h2>${t('pause.title')}</h2>
       <div class="col"><button class="primary" data-resume>${t('pause.resume')}</button>
+      <button data-restart>${t('pause.restart')}</button>
       <button data-settings>${t('title.settings')}</button>
       <button class="danger" data-retire>${t('pause.retire')}</button>
       <button class="danger" data-exit>${t('pause.exit')}</button></div>
       <p class="muted">${t('pause.retireNote')}</p>`, resume)
     on(o, '[data-resume]', resume)
     on(o, '[data-settings]', () => this.settings(() => this.pause()))
-    const retire = async (exit: boolean) => {
+    // Exit = retire (D51); restart = retire, then the same race again.
+    const retire = async (then?: 'exit' | 'again') => {
       if (!(await confirmBox(`${t('confirm')} ${t('pause.retireNote')}`, t('yes'), t('no')))) return this.pause()
       this.world.paused = false
       audio.pause(false)
       this.session?.retire()
-      if (exit) this.exitRun() // exit = retire (D51)
+      if (then) this.exitRun(then === 'again')
     }
-    on(o, '[data-retire]', () => retire(false))
-    on(o, '[data-exit]', () => retire(true))
+    on(o, '[data-retire]', () => retire())
+    on(o, '[data-restart]', () => retire('again'))
+    on(o, '[data-exit]', () => retire('exit'))
   }
 
   // Settings (D50): language, music and sound volume, vibration (Android), reset progress.
@@ -752,7 +820,7 @@ export class Game {
     })
   }
 
-  // Dev drive (?race=italy-road-1&car=ae86&heroic=1&tod=night&weather=rain&event=hazard): one race
+  // Dev drive (?race=italy-road-1&car=ae86&heroic=1&tod=night&weather=rain&event=fogbank): one race
   // straight away, for testing and screenshots.
   async dev(q: URLSearchParams) {
     // ?race=jump-test: the jump test road (D141), raced against the first Polish field;

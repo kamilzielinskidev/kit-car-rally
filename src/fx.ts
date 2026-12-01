@@ -9,6 +9,7 @@ import type { Weather } from './data'
 // speed instead of strobing spokes. All camera-facing quads through the PS1 sprite shader.
 
 const N = 420
+const NEAR = [2, 5] // m from the camera: dust gone at the first, full size from the second (D185)
 
 function puff(): THREE.DataTexture {
   const s = 16, d = new Uint8Array(s * s * 4)
@@ -61,7 +62,8 @@ class Particles {
     Object.assign(q, { vx: 0, vy: 0, vz: 0, grow: 0, h: 1, gravity: 0, r: 1, g: 1, b: 1 }, p, { life: p.max ?? 1 })
   }
 
-  update(dt: number) {
+  // eye: the camera; puffs near it shrink away, so dust and smoke never blank the screen.
+  update(dt: number, eye?: THREE.Vector3) {
     const pos = this.pos.array as Float32Array, cor = this.corner.array as Float32Array, col = this.col.array as Float32Array
     this.ps.forEach((p, i) => {
       let s = 0
@@ -72,6 +74,7 @@ class Particles {
         p.y += p.vy * dt
         p.z += p.vz * dt
         s = Math.max(0, p.size + p.grow * (p.max - p.life))
+        if (eye) s *= THREE.MathUtils.clamp((Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) - NEAR[0]) / (NEAR[1] - NEAR[0]), 0, 1)
       }
       const w = s / 2, h = (s * p.h) / 2
       for (let k = 0, o = i * 12; k < 4; k++, o += 3) {
@@ -196,15 +199,15 @@ export class Fx {
     car.mesh.updateMatrixWorld()
     if (on) for (const l of this.lamps.front) this.glow.emit({ ...xyz(world(l)), max: dt * 1.01, size: 0.55, r: 1, g: 0.92, b: 0.7 })
     if (on || brake > 0.1) for (const l of this.lamps.rear) this.glow.emit({ ...xyz(world(l)), max: dt * 1.01, size: brake > 0.1 ? 0.5 : 0.3, r: 1, g: 0.15, b: 0.1 })
-    // Exhaust flames on lift-off at high revs (D48 level 5; out while the engine is red, D63).
-    if (this.flames && this.lastThrottle > 0.5 && throttle < 0.1 && car.rpm > 4500 && car.damage.engine < 67) this.flame = 0.45
+    // Exhaust flames on lift-off at high revs (D48 level 5).
+    if (this.flames && this.lastThrottle > 0.5 && throttle < 0.1 && car.rpm > 4500) this.flame = 0.45
     this.lastThrottle = throttle
     if (this.flame > 0) {
       this.flame -= dt
       if (Math.random() < 0.7) this.glow.emit({ ...xyz(world([this.lamps.exhaust[0], this.lamps.exhaust[1], this.lamps.exhaust[2] - 0.35])), max: 0.06, size: 0.35 + Math.random() * 0.3, r: 1, g: 0.55, b: 0.1 })
     }
     for (const b of this.blur) b.visible = sp > 11
-    this.dust.update(dt)
+    this.dust.update(dt, cam.position)
     this.sky.update(dt)
     this.glow.update(dt)
   }

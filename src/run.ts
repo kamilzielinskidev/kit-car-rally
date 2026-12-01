@@ -9,12 +9,10 @@ import type { Split } from './session'
 // drive whole races headless. Randomness comes only from the run seed (D16): same seed, same weather,
 // events, field noise and card offers.
 
-export type Zone = 'body' | 'engine' | 'susp' | 'tyres'
-export const ZONES: Zone[] = ['body', 'engine', 'susp', 'tyres']
-export type Damage = Record<Zone, number> // damage %, 0 = new; body at 100 = wreck
+export type Damage = { body: number } // body damage %, 0 = new, 100 = wreck; the only zone left (D185)
 
 export type TimeOfDay = 'day' | 'dawn' | 'dusk' | 'night'
-export type EventKind = 'hazard' | 'fogbank' | 'shower' | 'tree'
+export type EventKind = 'fogbank' | 'shower'
 export type StageEvent = { kind: EventKind; at: number } // at: share of the road
 export type Conditions = { weather: Weather; tod: TimeOfDay; events: StageEvent[] }
 
@@ -47,7 +45,6 @@ export type RunEnd = {
 }
 
 const hash = (...k: (string | number)[]) => k.join('|').split('').reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7)
-const EVENTS: [EventKind, number][] = [['hazard', 0.41], ['tree', 0.24], ['fogbank', 0.175], ['shower', 0.175]]
 
 export class Run {
   money = 0 // earned this race (paid at the splits)
@@ -60,9 +57,10 @@ export class Run {
   failed?: RunEnd['failed']
   readonly conditions: Conditions
   readonly trackMult: number
-  readonly pull: number // side a damaged suspension pulls to
   private lastScore = 0 // banked score at the last split
   private field?: number[][]
+  private offered: string[] = [] // the cards on show now
+  private declined = new Set<string>() // offered and passed over: not offered again this race (D185)
 
   constructor(
     readonly data: Data,
@@ -74,7 +72,6 @@ export class Run {
   ) {
     const rules = data.rules
     this.trackMult = 1 + rules.trackMoneyStep * (track.no - 1)
-    this.pull = rng(hash(seed, 'pull'))() < 0.5 ? -1 : 1
     this.rerolls = this.shop('reroll')
     // Weather, time of day and road events are new on every attempt (D128).
     const r = rng(hash(seed, 'conditions'))
@@ -83,11 +80,11 @@ export class Run {
     const t = r()
     // Night only in heroic (D65): about half the races there.
     const tod: TimeOfDay = this.heroic >= 1 && t < 0.5 ? 'night' : t < 0.6 ? 'day' : t < 0.8 ? 'dawn' : 'dusk'
-    // One event in each of n equal slots of the road, clear of its first and last 6%.
+    // One event in each of n equal slots of the road, clear of its first and last 6%: a shower only
+    // when the forecast says damp, otherwise a fog bank; the race intro names them (D185).
     const [lo, hi] = rules.events, n = lo + Math.floor(r() * (hi - lo + 1)), events: StageEvent[] = []
     for (let k = 0; k < n; k++) {
-      let w = r()
-      const kind = EVENTS.find(([, p]) => (w -= p) < 0)?.[0] ?? 'hazard'
+      const kind: EventKind = weather === 'damp' && r() < 0.5 ? 'shower' : 'fogbank'
       events.push({ kind, at: 0.06 + (0.88 * (k + 0.2 + 0.6 * r())) / n })
     }
     this.conditions = { weather, tod, events }
@@ -154,7 +151,9 @@ export class Run {
       if (fx) add(fx, this.rules.cards.level[level - 1])
     }
     add({ chainStart: this.shop('chain-starter'), chainTime: this.per('fuse') })
-    if (this.heroic >= 3) out.noteLate = (out.noteLate ?? 0) + 1 // Hungover co-driver (design.md §9)
+    // Heroic rules, stacking (D185): II halves the drift assist, III cuts the chain bar by 1 s.
+    if (this.heroic >= 2) add({ driftAssist: -0.5 })
+    if (this.heroic >= 3) add({ chainTime: -1 })
     return out
   }
 
@@ -188,40 +187,59 @@ export class Run {
   }
 
   // Cards on offer at a split (D122): 3 (4 with the shop's Fourth card), rarer after a strong split
-  // and with Lucky draw; the shared pool, the car's own cards, devil's deals and
-  // repairs (more likely the more damage there is, a spare wheel with a puncture). Cards at their highest level are left out.
-  offers(k: number, better: boolean, damage: Damage, punctured = false): string[] {
+  // and with Lucky draw; the shared pool, the car's own cards, devil's deals, and repairs and survival
+  // cards, both more likely the more damage there is. Cards at their highest level are left out, and
+  // (D185) cards passed over earlier in the race, and money cards at the first split; the second pick
+  // always has a devil's deal, and a pick ahead of the leader at least one rare.
+  offers(k: number, better: boolean, damage: Damage): string[] {
     const r = rng(hash(this.seed, 'offer', k, this.rerolls))
     const c = this.rules.cards, lucky = 1 + this.per('lucky-draw')
     const country = this.data.countries.find((x) => x.id === this.track.country)!
     const fits = (x: Card) =>
       (x.kind === 'shared' || x.kind === 'devil' || x.kind === 'repair' || x.kind === this.car.id) &&
       (this.cards[x.id] ?? 0) < (x.repair ? Infinity : x.max ?? 3) &&
+      !this.declined.has(x.id) &&
+      !(k === 0 && x.group === 'money') &&
       (!x.night || this.conditions.tod === 'night') &&
       (!x.surface || x.surface.includes(country.surface) || !!x.countries?.includes(country.id))
-    const hurt = Math.max(damage.body, (damage.engine + damage.susp + damage.tyres) / 2)
+    const hurt = damage.body
     const weight = (x: Card) =>
       c.rarity[better ? 1 : 0][x.rarity - 1] * (x.rarity > 1 ? lucky : 1) *
-      (x.kind === 'devil' ? c.devilWeight : x.kind === this.car.id ? c.carWeight : x.repair ? c.repairWeight * (punctured && x.repair.puncture ? 4 : Math.min(3, hurt / 15)) : 1)
+      (x.kind === 'devil' ? c.devilWeight : x.kind === this.car.id ? c.carWeight : x.repair ? c.repairWeight * Math.min(3, hurt / 15) : x.group === 'survival' ? 0.3 + Math.min(2, hurt / 20) : 1)
     const pool = this.data.cards.filter(fits)
     const out: string[] = []
-    for (let n = 3 + this.shop('fourth-card'); n > 0 && pool.length; n--) {
-      let roll = r() * pool.reduce((a, x) => a + weight(x), 0)
-      const i = Math.max(0, pool.findIndex((x) => (roll -= weight(x)) < 0))
-      out.push(pool.splice(i, 1)[0].id)
+    const draw = (from: Card[]) => {
+      let roll = r() * from.reduce((a, x) => a + weight(x), 0)
+      const x = from[Math.max(0, from.findIndex((x) => (roll -= weight(x)) < 0))]
+      pool.splice(pool.indexOf(x), 1)
+      out.push(x.id)
     }
-    return out
+    const devils = pool.filter((x) => x.kind === 'devil')
+    if (k === 1 && devils.length) draw(devils)
+    for (let n = 3 + this.shop('fourth-card') - out.length; n > 0 && pool.length; n--) draw(pool)
+    const rare = pool.filter((x) => x.rarity > 1)
+    if (better && rare.length && !out.some((id) => this.card(id).rarity > 1)) {
+      out.pop()
+      draw(rare)
+    }
+    return (this.offered = out)
+  }
+
+  private decline(but?: string) {
+    for (const id of this.offered) if (id !== but && !this.card(id).repair) this.declined.add(id)
   }
 
   reroll(): boolean {
     if (this.rerolls <= 0) return false
     this.rerolls--
+    this.decline()
     return true
   }
 
   // Take a card: a level up, or an instant repair the caller applies to the car.
   take(id: string): Card {
     const c = this.card(id)
+    this.decline(id)
     if (!c.repair) this.cards[id] = (this.cards[id] ?? 0) + 1
     this.refresh()
     return c

@@ -13,7 +13,6 @@ const { Track } = await load('/src/track.ts')
 const { Car, carLook } = await load('/src/car.ts')
 const { Autopilot, SKILLS, race } = await load('/src/autopilot.ts')
 const { Score } = await load('/src/score.ts')
-const { rng } = await load('/src/ps1.ts')
 const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'))
 const countries = read('public/data/countries.json'), rules = read('public/data/rules.json'), golf = read('public/data/cars.json')[0]
 const looks = { [golf.id]: carLook(read(`public/data/cars/${golf.id}.json`), new THREE.Texture()) }
@@ -25,7 +24,6 @@ function reference(road, country) {
   const car = new Car(track, golf, looks)
   car.setSpec(golf, {})
   car.dmgRules = rules.damage
-  car.rand = rng(1)
   car.idx = track.startIdx
   car.reset()
   const r = race(track, car, new Autopilot(track, car, SKILLS.good, 0.8 + 0.1 * golf.grip), new Score(track), road.splits ?? [])
